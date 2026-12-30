@@ -1,8 +1,8 @@
-import { useThree } from '@react-three/fiber';
-import { useLayoutEffect, useRef } from 'react';
+import { useRef } from 'react';
 import type { DirectionalLight } from 'three';
 
 import { CENTRO_DEL_SUELO } from '../configuracion/medidas';
+import { useSombrasFijas } from './useSombrasFijas';
 
 const LUZ_CALIDA = '#fff0dc';
 const LUZ_DEL_CIELO = '#fffaf3';
@@ -16,20 +16,9 @@ const PIXELES_DEL_MAPA_DE_SOMBRAS = 2048;
 const SUAVIDAD_DEL_BORDE = 4;
 
 export function Luces() {
-  const leerEstado = useThree(({ get }) => get);
   const principal = useRef<DirectionalLight>(null);
   const { x, z } = CENTRO_DEL_SUELO;
-
-  useLayoutEffect(() => {
-    const { gl, invalidate } = leerEstado();
-    const luz = principal.current;
-    if (!luz) return;
-    luz.target.position.set(x, 0, z);
-    luz.target.updateMatrixWorld();
-    gl.shadowMap.autoUpdate = false;
-    gl.shadowMap.needsUpdate = true;
-    invalidate();
-  }, [leerEstado, x, z]);
+  useSombrasFijas(principal);
 
   return (
     <>

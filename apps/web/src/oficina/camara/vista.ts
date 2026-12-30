@@ -1,6 +1,6 @@
 import type { OrthographicCamera } from 'three';
 
-import { CENTRO_DEL_SUELO, ELEVACION_DE_LA_CAMARA } from '../configuracion/medidas';
+import { CENTRO_DEL_SUELO } from '../configuracion/medidas';
 import {
   ALTURA_DE_LA_MIRADA,
   calcularZoomCompleto,
@@ -9,19 +9,11 @@ import {
 } from './encaje';
 import { GIRO_DE_FRENTE, GIRO_MAXIMO, limitar, limitarALaOficina } from './limites';
 import { avanzarMuelle, crearMuelle, estaParado, llegarDeGolpe, type Muelle } from './muelle';
-
-const DISTANCIA = 60;
-const DISTANCIA_EN_PLANTA = DISTANCIA * Math.cos(ELEVACION_DE_LA_CAMARA);
-const ALTURA = ALTURA_DE_LA_MIRADA + DISTANCIA * Math.sin(ELEVACION_DE_LA_CAMARA);
+import { calcularPosicionDeLaCamara, llevarAlSuelo, type PuntoDePantalla } from './suelo';
 
 const SUAVIDAD = { alVolar: 0.3, conRueda: 0.18, alArrastrar: 0.08 };
 const SEGUNDOS_DEL_PRIMER_FOTOGRAMA = 1 / 60;
 const MOVIMIENTO_INVISIBLE = 1e-4;
-
-export interface PuntoDePantalla {
-  x: number;
-  y: number;
-}
 
 export class VistaDeLaOficina {
   private readonly x = crearMuelle(CENTRO_DEL_SUELO.x);
@@ -53,7 +45,7 @@ export class VistaDeLaOficina {
 
   desplazar(x: number, y: number): void {
     this.suavidad.suelo = SUAVIDAD.alArrastrar;
-    const enElSuelo = this.medirEnElSuelo({ x, y });
+    const enElSuelo = llevarAlSuelo({ x, y }, this.giro.valor);
     this.x.destino -= enElSuelo.x / this.zoom;
     this.z.destino -= enElSuelo.z / this.zoom;
     this.mantenerEnLaOficina();
@@ -99,13 +91,10 @@ export class VistaDeLaOficina {
   }
 
   colocar(camara: OrthographicCamera): void {
-    const [x, z, giro] = [this.x.valor, this.z.valor, this.giro.valor];
-    camara.position.set(
-      x + Math.sin(giro) * DISTANCIA_EN_PLANTA,
-      ALTURA,
-      z + Math.cos(giro) * DISTANCIA_EN_PLANTA,
-    );
-    camara.lookAt(x, ALTURA_DE_LA_MIRADA, z);
+    const mirada = { x: this.x.valor, z: this.z.valor };
+    const { x, y, z } = calcularPosicionDeLaCamara(mirada, this.giro.valor);
+    camara.position.set(x, y, z);
+    camara.lookAt(mirada.x, ALTURA_DE_LA_MIRADA, mirada.z);
     camara.zoom = this.zoom;
     camara.updateProjectionMatrix();
   }
@@ -116,7 +105,7 @@ export class VistaDeLaOficina {
 
   private sujetarLoQueHayBajoElCursor(zoomAnterior: number): void {
     const metrosPorPixel = 1 / zoomAnterior - 1 / this.zoom;
-    const { x, z } = this.medirEnElSuelo(this.cursor);
+    const { x, z } = llevarAlSuelo(this.cursor, this.giro.valor);
     this.x.valor += x * metrosPorPixel;
     this.x.destino += x * metrosPorPixel;
     this.z.valor += z * metrosPorPixel;
@@ -126,11 +115,5 @@ export class VistaDeLaOficina {
   private mantenerEnLaOficina(): void {
     this.x.destino = limitarALaOficina('x', this.x.destino, this.zoom, this.zoomCompleto);
     this.z.destino = limitarALaOficina('z', this.z.destino, this.zoom, this.zoomCompleto);
-  }
-
-  private medirEnElSuelo({ x, y }: PuntoDePantalla): { x: number; z: number } {
-    const haciaLaCamara = y / Math.sin(ELEVACION_DE_LA_CAMARA);
-    const [seno, coseno] = [Math.sin(this.giro.valor), Math.cos(this.giro.valor)];
-    return { x: x * coseno + haciaLaCamara * seno, z: haciaLaCamara * coseno - x * seno };
   }
 }
