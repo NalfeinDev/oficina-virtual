@@ -5,12 +5,8 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  comprobarDocker,
-  comprobarPuertoLibre,
-  leerEntornoLocal,
-  RequisitoIncumplido,
-} from './requisitos.ts';
+import { RequisitoIncumplido } from './requisito-incumplido.ts';
+import { comprobarPuertoLibre, leerEntornoLocal } from './requisitos.ts';
 
 describe('leerEntornoLocal', () => {
   let carpeta: string;
@@ -91,19 +87,5 @@ describe('comprobarPuertoLibre', () => {
     });
 
     await expect(comprobar()).resolves.toBeUndefined();
-  });
-});
-
-describe('comprobarDocker', () => {
-  it('pide abrir Docker Desktop si no responde', async () => {
-    await expect(comprobarDocker('false')).rejects.toThrow('Abre Docker Desktop');
-  });
-
-  it('también si ni siquiera está instalado', async () => {
-    await expect(comprobarDocker('programa-que-no-existe')).rejects.toThrow(RequisitoIncumplido);
-  });
-
-  it('no protesta si responde', async () => {
-    await expect(comprobarDocker('true')).resolves.toBeUndefined();
   });
 });

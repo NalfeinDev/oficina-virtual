@@ -7,15 +7,9 @@ import {
   ErrorDeEntorno,
   leerEntorno,
 } from '../../apps/api/src/configuracion/entorno.ts';
-import { ejecutar } from './ejecutar.ts';
+import { RequisitoIncumplido } from './requisito-incumplido.ts';
 
-const ESPERA_A_DOCKER_EN_MS = 15_000;
 const PUERTO_DE_LA_BASE_POR_DEFECTO = 5433;
-
-/** Algo que tiene que arreglar una persona: el mensaje dice qué pasa y qué hacer. */
-export class RequisitoIncumplido extends Error {
-  override readonly name = 'RequisitoIncumplido';
-}
 
 type Variables = Record<string, string | undefined>;
 
@@ -43,15 +37,6 @@ export function leerEntornoLocal(archivo: string, delSistema: Variables): Entorn
     if (!(error instanceof ErrorDeEntorno)) throw error;
     throw new RequisitoIncumplido(`${error.message}\nCompara tu .env con .env.example.`);
   }
-}
-
-export async function comprobarDocker(programa = 'docker'): Promise<void> {
-  const { codigo } = await ejecutar(programa, ['info'], { limiteEnMs: ESPERA_A_DOCKER_EN_MS });
-  if (codigo === 0) return;
-  throw new RequisitoIncumplido(
-    'Docker no responde, y la base de datos lo necesita.\n' +
-      'Abre Docker Desktop, espera a que termine de arrancar y repite el comando.',
-  );
 }
 
 interface PuertoNecesario {

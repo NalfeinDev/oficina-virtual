@@ -5,13 +5,10 @@ import { concurrently } from 'concurrently';
 
 import { PUERTO_WEB } from '../../apps/web/puerto-de-desarrollo.ts';
 import { levantarBase } from './base-de-datos.ts';
+import { comprobarDocker } from './docker.ts';
 import { ejecutar, RAIZ_DEL_REPOSITORIO } from './ejecutar.ts';
-import {
-  comprobarDocker,
-  comprobarPuertoLibre,
-  leerEntornoLocal,
-  RequisitoIncumplido,
-} from './requisitos.ts';
+import { contarLoQueFalte, RequisitoIncumplido } from './requisito-incumplido.ts';
+import { comprobarPuertoLibre, leerEntornoLocal } from './requisitos.ts';
 
 const CARPETA_API = path.join(RAIZ_DEL_REPOSITORIO, 'apps/api');
 
@@ -30,7 +27,7 @@ async function preparar(): Promise<void> {
     comoCambiarlo: '¿Tienes otro "pnpm dev" en marcha? Ese puerto es fijo: hay que dejarlo libre.',
   });
 
-  await comprobarDocker();
+  await comprobarDocker('la base de datos');
   escribir('Esperando a la base de datos…');
   await levantarBase(entorno.puertoDeLaBase);
 
@@ -89,11 +86,7 @@ function escribir(texto: string): void {
   process.stdout.write(`${texto}\n`);
 }
 
-try {
+await contarLoQueFalte(async () => {
   await preparar();
   await vigilar();
-} catch (error) {
-  if (!(error instanceof RequisitoIncumplido)) throw error;
-  process.stderr.write(`\n✖ ${error.message.replaceAll('\n', '\n  ')}\n\n`);
-  process.exitCode = 1;
-}
+});

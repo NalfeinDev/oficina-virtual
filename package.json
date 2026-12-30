@@ -10,7 +10,10 @@
   "scripts": {
     "dev": "node herramientas/src/comprobar-node.js && node herramientas/src/desarrollo.ts",
     "verificar": "node herramientas/src/comprobar-node.js && node herramientas/src/verificar.ts",
-    "bd:sembrar": "echo 'Todavía no hay tablas que rellenar: llegan con la fase 2.' >&2; exit 1",
+    "bd:sembrar": "echo 'Todavía no hay tablas que rellenar.' >&2; exit 1",
+    "secretos": "node herramientas/src/comprobar-node.js && node herramientas/src/buscar-en-historial.ts",
+    "auditar": "pnpm audit --prod --audit-level high",
+    "prepare": "git config core.hooksPath .githooks",
     "compilar": "pnpm -r compilar",
     "compilar:contratos": "pnpm --filter @oficina/contratos compilar",
     "tipos": "pnpm compilar:contratos && pnpm -r --parallel tipos",

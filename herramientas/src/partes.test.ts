@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ejecutarPartes, type Parte, redactarResumen } from './partes.ts';
+import { ejecutarPartes, ejecutarYContar, orden, type Parte, redactarResumen } from './partes.ts';
 
 function parte(nombre: string, codigo: number | null, despuesDe?: string[]) {
   return {
@@ -10,6 +10,12 @@ function parte(nombre: string, codigo: number | null, despuesDe?: string[]) {
     ),
     ...(despuesDe && { despuesDe }),
   } satisfies Parte;
+}
+
+async function contar(partes: Parte[]): Promise<string> {
+  const escribir = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+  await ejecutarYContar(partes);
+  return escribir.mock.calls.map(([texto]) => String(texto)).join('');
 }
 
 describe('ejecutarPartes', () => {
@@ -59,6 +65,35 @@ describe('ejecutarPartes', () => {
     expect(() => ejecutarPartes([parte('a', 0, ['b']), parte('b', 0)], () => {})).toThrow(
       '"a" depende de "b"',
     );
+  });
+});
+
+describe('ejecutarYContar', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it('si todo pasa, no enseña las salidas ni termina con error', async () => {
+    const texto = await contar([parte('a', 0)]);
+
+    expect(texto).not.toContain('salida de a');
+    expect(texto).toContain('Todo en verde');
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it('si algo falla, enseña solo su salida y termina con error', async () => {
+    const texto = await contar([parte('a', 0), parte('b', 1)]);
+
+    expect(texto).toContain('salida de b');
+    expect(texto).not.toContain('salida de a');
+    expect(process.exitCode).toBe(1);
+  });
+
+  it('una orden de pnpm que no existe cuenta como fallo', async () => {
+    await contar([orden('inventada', ['orden-que-no-existe'])]);
+
+    expect(process.exitCode).toBe(1);
   });
 });
 
