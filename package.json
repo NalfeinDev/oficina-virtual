@@ -7,6 +7,13 @@
   "engines": {
     "node": ">=26 <27"
   },
+  "scripts": {
+    "compilar": "pnpm -r compilar",
+    "compilar:contratos": "pnpm --filter @oficina/contratos compilar",
+    "tipos": "pnpm compilar:contratos && pnpm -r --parallel tipos",
+    "test": "pnpm compilar:contratos && pnpm -r --parallel test",
+    "test:api": "pnpm compilar:contratos && pnpm --filter @oficina/api test:api"
+  },
   "devDependencies": {
     "typescript": "~6.0.3"
   }

@@ -1,0 +1,36 @@
+{
+  "name": "@oficina/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "compilar": "nest build",
+    "compilar:vigilar": "nest build --watch",
+    "arrancar": "node --env-file-if-exists=../../.env dist/main.js",
+    "arrancar:vigilar": "node --watch --env-file-if-exists=../../.env dist/main.js",
+    "tipos": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --coverage",
+    "test:api": "vitest run --config vitest.config.integracion.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.7.6",
+    "@nestjs/core": "^12.7.6",
+    "@nestjs/platform-express": "^12.7.6",
+    "@oficina/contratos": "workspace:*",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.1.0",
+    "@nestjs/schematics": "^12.1.0",
+    "@nestjs/testing": "^12.7.6",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "supertest": "^7.3.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

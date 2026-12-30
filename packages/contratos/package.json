@@ -11,6 +11,7 @@
   },
   "scripts": {
     "compilar": "tsc -p tsconfig.build.json",
+    "compilar:vigilar": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "tipos": "tsc -p tsconfig.json",
     "test": "vitest run --coverage"
   },
