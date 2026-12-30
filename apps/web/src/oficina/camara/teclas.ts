@@ -3,7 +3,6 @@ import type { VistaDeLaOficina } from './vista';
 const PIXELES_POR_SEGUNDO = 700;
 const ACERCAMIENTO_POR_SEGUNDO = 1.2;
 const GIRO_POR_SEGUNDO = 0.5;
-const CENTRO_DE_LA_VENTANA = { x: 0, y: 0 };
 
 export type VistaConTeclas = Pick<VistaDeLaOficina, 'acercar' | 'desplazar' | 'girar'>;
 export type Movimiento = (vista: VistaConTeclas, segundos: number) => void;
@@ -16,7 +15,7 @@ const desplazarHacia =
 const acercarHacia =
   (sentido: number): Movimiento =>
   (vista, segundos) =>
-    vista.acercar(sentido * ACERCAMIENTO_POR_SEGUNDO * segundos, CENTRO_DE_LA_VENTANA);
+    vista.acercar(sentido * ACERCAMIENTO_POR_SEGUNDO * segundos);
 
 const girarHacia =
   (sentido: number): Movimiento =>

@@ -4,7 +4,7 @@ const TECLAS = [
   ['Flechas', 'Moverte, si estás cerca'],
   ['+ y −', 'Acercar y alejar'],
   ['Mayús + ← o →', 'Girar'],
-  ['Inicio', 'Ver toda la oficina'],
+  ['Inicio o Esc', 'Ver toda la oficina'],
 ] as const;
 
 export function AyudaDeTeclas() {

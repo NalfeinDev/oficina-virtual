@@ -8,6 +8,7 @@ import type { VistaDeLaOficina } from './vista';
 export function useTecladoDeCamara(
   vista: VistaDeLaOficina,
   zonaConFoco: RefObject<HTMLElement | null>,
+  alVerTodo: () => void,
 ): Teclado {
   const leerEstado = useThree(({ get }) => get);
   const [teclado] = useState(() => crearTeclado(vista));
@@ -15,10 +16,10 @@ export function useTecladoDeCamara(
   useLayoutEffect(() => {
     if (!zonaConFoco.current) return undefined;
     return escucharTeclado(zonaConFoco.current, teclado, {
-      verTodo: () => vista.verTodo(),
+      verTodo: alVerTodo,
       pedirFotograma: () => leerEstado().invalidate(),
     });
-  }, [vista, teclado, zonaConFoco, leerEstado]);
+  }, [teclado, zonaConFoco, alVerTodo, leerEstado]);
 
   return teclado;
 }

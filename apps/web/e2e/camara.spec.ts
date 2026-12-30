@@ -40,6 +40,7 @@ async function arrastrar(page: Page, boton: 'left' | 'right', x: number, y: numb
 prueba.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
+  await page.getByRole('button', { name: 'Departamentos' }).click();
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
   await esperarQuieta(page);
 });

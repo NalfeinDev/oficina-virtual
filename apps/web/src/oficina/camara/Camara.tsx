@@ -1,14 +1,7 @@
-import type { RefObject } from 'react';
+import { type OpcionesDeLaCamara, useCamaraOficina } from './useCamaraOficina';
 
-import { type MandoDeLaCamara, useCamaraOficina } from './useCamaraOficina';
-
-interface PropiedadesCamara {
-  mando: RefObject<MandoDeLaCamara | null>;
-  zonaConFoco: RefObject<HTMLElement | null>;
-}
-
-export function Camara({ mando, zonaConFoco }: PropiedadesCamara) {
-  useCamaraOficina(mando, zonaConFoco);
+export function Camara(opciones: OpcionesDeLaCamara) {
+  useCamaraOficina(opciones);
 
   return null;
 }

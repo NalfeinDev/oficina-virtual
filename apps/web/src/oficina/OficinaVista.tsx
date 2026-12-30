@@ -1,13 +1,16 @@
-import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
+import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { Canvas } from '@react-three/fiber';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
 import { AyudaDeTeclas, ID_DE_LA_AYUDA } from './camara/AyudaDeTeclas';
 import { Camara } from './camara/Camara';
 import { Escena } from './escena/Escena';
+import { ListaDeDepartamentos } from './lista/ListaDeDepartamentos';
 import { MedidorOpcional } from './medidor/MedidorOpcional';
 import { ColocarRotulos } from './rotulos/ColocarRotulos';
 import { Rotulos } from './rotulos/Rotulos';
+import { ElegirZonas } from './seleccion/ElegirZonas';
+import { useTeclaEscape } from './seleccion/useTeclaEscape';
 import { useOficinaVista } from './useOficinaVista';
 
 const DESCRIPCION = `Oficina vista desde arriba, con nueve zonas: ${DEPARTAMENTOS.map(
@@ -16,12 +19,20 @@ const DESCRIPCION = `Oficina vista desde arriba, con nueve zonas: ${DEPARTAMENTO
 
 const PIXELES_POR_PUNTO: [minimo: number, maximo: number] = [1, 2];
 
-export function OficinaVista() {
-  const { colores, contenedorDeRotulos, mandoDeLaCamara, zonaConFoco, verTodaLaOficina } =
-    useOficinaVista();
+interface PropiedadesOficinaVista {
+  elegido: Departamento | undefined;
+  claveDelViaje: string;
+  alElegir: (departamento: Departamento | undefined) => void;
+}
+
+export function OficinaVista({ elegido, claveDelViaje, alElegir }: PropiedadesOficinaVista) {
+  const { lista, colores, contenedorDeRotulos, zonaConFoco } = useOficinaVista();
+  const verTodo = () => alElegir(undefined);
+  useTeclaEscape(verTodo);
 
   return (
     <div className="relative isolate h-dvh overflow-hidden bg-fondo">
+      <ListaDeDepartamentos estaAbierta={lista.estaAbierta} alAbrirOPlegar={lista.abrirOPlegar} />
       <figure aria-label={DESCRIPCION} className="h-full">
         <div
           ref={zonaConFoco}
@@ -40,18 +51,25 @@ export function OficinaVista() {
             frameloop="demand"
             className="cursor-grab touch-none active:cursor-grabbing"
           >
-            <Camara mando={mandoDeLaCamara} zonaConFoco={zonaConFoco} />
-            <Escena colores={colores} />
+            <Camara
+              elegido={elegido}
+              claveDelViaje={claveDelViaje}
+              tapadoALaIzquierda={lista.pixelesOcupados}
+              zonaConFoco={zonaConFoco}
+              alVerTodo={verTodo}
+            />
+            <Escena colores={colores} elegido={elegido} />
             <ColocarRotulos contenedor={contenedorDeRotulos} />
+            <ElegirZonas contenedorDeRotulos={contenedorDeRotulos} alElegir={alElegir} />
           </Canvas>
         </div>
-        <Rotulos contenedor={contenedorDeRotulos} />
+        <Rotulos contenedor={contenedorDeRotulos} elegido={elegido} />
       </figure>
       <div className="absolute bottom-4 left-4 flex gap-2">
         <button
           type="button"
           className="min-h-11 cursor-pointer rounded-xl bg-white px-4 text-sm font-bold text-tinta shadow-md hover:bg-fondo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta"
-          onClick={verTodaLaOficina}
+          onClick={verTodo}
         >
           Ver toda la oficina
         </button>

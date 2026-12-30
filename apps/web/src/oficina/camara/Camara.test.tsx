@@ -1,6 +1,7 @@
+import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 import { type RootState, useThree } from '@react-three/fiber';
 import { act, create } from '@react-three/test-renderer';
-import { createRef, Profiler, type ProfilerOnRenderCallback } from 'react';
+import { Profiler, type ProfilerOnRenderCallback } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { COLORES_DE_PRUEBA } from '../../pruebas/colores-de-prueba';
@@ -8,7 +9,6 @@ import { simularPreferenciaDeMovimiento } from '../../pruebas/movimiento-de-prue
 import { Escena } from '../escena/Escena';
 import { Camara } from './Camara';
 import { calcularZoomCompleto } from './encaje';
-import type { MandoDeLaCamara } from './useCamaraOficina';
 
 beforeEach(() => {
   simularPreferenciaDeMovimiento(false);
@@ -18,24 +18,26 @@ afterEach(() => {
 });
 
 async function montarCamara() {
+  const alVerTodo = vi.fn<() => void>();
   const alPintar = vi.fn<ProfilerOnRenderCallback>();
-  const mando = createRef<MandoDeLaCamara>();
   const zonaConFoco = { current: document.createElement('div') };
   let leerEstado: (() => RootState) | undefined;
   function Espia() {
     leerEstado = useThree(({ get }) => get);
     return null;
   }
-  const escena = await create(
+  const pintar = (elegido?: Departamento, claveDelViaje = 'inicio') => (
     <Profiler id="escena" onRender={alPintar}>
-      <Camara mando={mando} zonaConFoco={zonaConFoco} />
+      <Camara {...{ elegido, claveDelViaje, tapadoALaIzquierda: 0, zonaConFoco, alVerTodo }} />
       <Escena colores={COLORES_DE_PRUEBA} />
       <Espia />
-    </Profiler>,
-    { orthographic: true, width: 1000, height: 1000 },
+    </Profiler>
   );
+  const escena = await create(pintar(), { orthographic: true, width: 1000, height: 1000 });
+  const irA = (elegido: Departamento | undefined, clave: string) =>
+    escena.update(pintar(elegido, clave));
   if (!leerEstado) throw new Error('La escena no se ha montado');
-  return { ...escena, mando, zonaConFoco, leerEstado, alPintar };
+  return { ...escena, irA, alVerTodo, zonaConFoco, leerEstado, alPintar };
 }
 
 it('la cámara de la escena se adapta a la ventana', async () => {
@@ -48,7 +50,7 @@ it('la cámara de la escena se adapta a la ventana', async () => {
 });
 
 it('mover la cámara no vuelve a renderizar nada en React', async () => {
-  const { leerEstado, mando, alPintar, advanceFrames, unmount } = await montarCamara();
+  const { leerEstado, alPintar, advanceFrames, unmount } = await montarCamara();
   const pintadosAlAbrir = alPintar.mock.calls.length;
   await advanceFrames(1, 0.01);
   const antes = leerEstado().camera.zoom;
@@ -56,10 +58,6 @@ it('mover la cámara no vuelve a renderizar nada en React', async () => {
   leerEstado().gl.domElement.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 }));
   await advanceFrames(30, 1 / 60);
   expect(leerEstado().camera.zoom).toBeGreaterThan(antes);
-
-  mando.current?.verTodo();
-  await advanceFrames(200, 1 / 60);
-  expect(leerEstado().camera.zoom).toBeCloseTo(antes);
 
   expect(pintadosAlAbrir).toBeGreaterThan(0);
   expect(alPintar).toHaveBeenCalledTimes(pintadosAlAbrir);
@@ -87,5 +85,50 @@ it('con una tecla pulsada se mueve sin parar, y al soltarla se para', async () =
   expect(new Set(zooms).size).toBe(5);
   expect(leerEstado().camera.zoom).toBe(parada);
   expect(alPintar).toHaveBeenCalledTimes(pintadosAlAbrir);
+  await unmount();
+});
+
+it('va a la zona elegida, y al quitar la selección vuelve a la oficina completa', async () => {
+  const { leerEstado, irA, advanceFrames, unmount } = await montarCamara();
+  await advanceFrames(1, 0.01);
+  leerEstado().camera.updateMatrixWorld();
+  const completa = leerEstado().camera.matrixWorld.toArray();
+  const zoomCompleto = leerEstado().camera.zoom;
+
+  await irA('salud', 'a-salud');
+  await advanceFrames(200, 1 / 60);
+  expect(leerEstado().camera.zoom).toBeGreaterThan(zoomCompleto * 1.5);
+
+  await irA(undefined, 'a-la-oficina');
+  await advanceFrames(200, 1 / 60);
+  expect(leerEstado().camera.zoom).toBeCloseTo(zoomCompleto);
+  leerEstado().camera.updateMatrixWorld();
+  for (const [i, valor] of leerEstado().camera.matrixWorld.toArray().entries()) {
+    expect(valor).toBeCloseTo(completa[i] ?? NaN, 2);
+  }
+  await unmount();
+});
+
+it('elegir otra vez la misma zona vuelve a ella', async () => {
+  const { leerEstado, irA, advanceFrames, unmount } = await montarCamara();
+  await irA('salud', 'primera');
+  await advanceFrames(200, 1 / 60);
+  const enLaZona = leerEstado().camera.zoom;
+  leerEstado().gl.domElement.dispatchEvent(new WheelEvent('wheel', { deltaY: 120 }));
+  await advanceFrames(200, 1 / 60);
+  expect(leerEstado().camera.zoom).toBeLessThan(enLaZona);
+
+  await irA('salud', 'segunda');
+  await advanceFrames(200, 1 / 60);
+
+  expect(leerEstado().camera.zoom).toBeCloseTo(enLaZona);
+  await unmount();
+});
+
+it('Inicio pide ver toda la oficina', async () => {
+  const { zonaConFoco, alVerTodo, unmount } = await montarCamara();
+  zonaConFoco.current.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home' }));
+
+  expect(alVerTodo).toHaveBeenCalledOnce();
   await unmount();
 });

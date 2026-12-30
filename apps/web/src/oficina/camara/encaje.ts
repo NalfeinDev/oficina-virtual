@@ -51,3 +51,7 @@ export function calcularZoomCompleto({ width, height }: Tamanio): number {
 export function calcularZoomMaximo({ width, height }: Tamanio): number {
   return Math.min(width, height) / METROS_VISIBLES_DE_CERCA;
 }
+
+export function calcularAcercamientoMaximo(tamanio: Tamanio): number {
+  return Math.log(calcularZoomMaximo(tamanio) / calcularZoomCompleto(tamanio));
+}

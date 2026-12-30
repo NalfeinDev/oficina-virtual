@@ -18,6 +18,10 @@ export function avanzarMuelle(muelle: Muelle, segundos: number, suavidad: number
   muelle.velocidad = (muelle.velocidad - frecuencia * impulso * segundos) * freno;
 }
 
+export function frenarMuelle(muelle: Muelle, suavidad: number): void {
+  muelle.destino = muelle.valor + (muelle.velocidad * suavidad) / 2;
+}
+
 export function llegarDeGolpe(muelle: Muelle): void {
   muelle.valor = muelle.destino;
   muelle.velocidad = 0;

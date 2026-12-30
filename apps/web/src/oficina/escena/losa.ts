@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Shape } from 'three';
+import { ExtrudeGeometry, type Path, Shape } from 'three';
 
 import { RADIO_DE_ESQUINA } from '../configuracion/medidas';
 
@@ -11,7 +11,25 @@ interface MedidasDeLosa {
 }
 
 export function crearGeometriaDeLosa({ ancho, fondo, alto }: MedidasDeLosa): ExtrudeGeometry {
-  const geometria = new ExtrudeGeometry(dibujarRectanguloRedondeado(ancho, fondo), {
+  return levantar(dibujarRectanguloRedondeado(ancho, fondo, RADIO_DE_ESQUINA), alto);
+}
+
+export function crearGeometriaDeMarco(
+  { ancho, fondo, alto }: MedidasDeLosa,
+  grosor: number,
+): ExtrudeGeometry {
+  const forma = dibujarRectanguloRedondeado(
+    ancho + grosor * 2,
+    fondo + grosor * 2,
+    RADIO_DE_ESQUINA + grosor,
+  );
+  const hueco: Path = dibujarRectanguloRedondeado(ancho, fondo, RADIO_DE_ESQUINA);
+  forma.holes.push(hueco);
+  return levantar(forma, alto);
+}
+
+function levantar(forma: Shape, alto: number): ExtrudeGeometry {
+  const geometria = new ExtrudeGeometry(forma, {
     depth: alto,
     bevelEnabled: false,
     curveSegments: SEGMENTOS_DE_CURVA,
@@ -21,8 +39,7 @@ export function crearGeometriaDeLosa({ ancho, fondo, alto }: MedidasDeLosa): Ext
   return geometria;
 }
 
-function dibujarRectanguloRedondeado(ancho: number, fondo: number): Shape {
-  const radio = RADIO_DE_ESQUINA;
+function dibujarRectanguloRedondeado(ancho: number, fondo: number, radio: number): Shape {
   const x = ancho / 2;
   const y = fondo / 2;
 

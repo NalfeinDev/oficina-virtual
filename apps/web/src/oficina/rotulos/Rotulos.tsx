@@ -1,8 +1,14 @@
+import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 import type { RefObject } from 'react';
 
 import { type LugarConRotulo, LUGARES_CON_ROTULO } from './lugares-con-rotulo';
 
-export function Rotulos({ contenedor }: { contenedor: RefObject<HTMLDivElement | null> }) {
+interface PropiedadesRotulos {
+  contenedor: RefObject<HTMLDivElement | null>;
+  elegido?: Departamento | undefined;
+}
+
+export function Rotulos({ contenedor, elegido }: PropiedadesRotulos) {
   return (
     <div
       ref={contenedor}
@@ -12,6 +18,7 @@ export function Rotulos({ contenedor }: { contenedor: RefObject<HTMLDivElement |
       {LUGARES_CON_ROTULO.map((lugar) => (
         <div
           key={lugar.id}
+          data-elegido={lugar.id === elegido || undefined}
           className="group invisible absolute top-0 left-0 text-center whitespace-nowrap text-tinta will-change-transform data-formato:visible"
         >
           {lugar.avatar ? <RotuloDeDepartamento {...lugar} /> : <RotuloDiscreto {...lugar} />}
@@ -23,7 +30,7 @@ export function Rotulos({ contenedor }: { contenedor: RefObject<HTMLDivElement |
 
 function RotuloDeDepartamento({ avatar, nombre }: LugarConRotulo) {
   return (
-    <div className="rounded-xl bg-white/90 px-2 py-0.5 shadow-sm">
+    <div className="rounded-xl bg-white/90 px-2 py-0.5 shadow-sm group-data-elegido:bg-tinta group-data-elegido:text-white">
       <p className="text-sm leading-5 font-bold">{avatar}</p>
       <p className="text-xs leading-4 group-data-[formato=corto]:hidden">{nombre}</p>
     </div>
