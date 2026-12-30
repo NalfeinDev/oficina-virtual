@@ -6,8 +6,8 @@ export default defineConfig({
     include: ['src/**/*.spec.ts'],
     coverage: {
       include: ['src/**/*.ts'],
-      exclude: ['src/main.ts', 'src/configurar-aplicacion.ts', 'src/**/*.module.ts'],
-      thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
+      exclude: ['src/main.ts'],
+      thresholds: { statements: 98, branches: 98, functions: 98, lines: 98 },
     },
   },
 });

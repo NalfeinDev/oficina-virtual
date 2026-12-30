@@ -16,7 +16,7 @@ export default defineConfig(({ command, mode }) => {
   return {
     plugins: [
       react(),
-      babel({ presets: [reactCompilerPreset()] }),
+      ...(mode === 'test' ? [] : [babel({ presets: [reactCompilerPreset()] })]),
       tailwindcss(),
       ponerNombreEnElTitulo(),
     ],
@@ -37,8 +37,8 @@ export default defineConfig(({ command, mode }) => {
       setupFiles: ['src/pruebas/preparar.ts'],
       coverage: {
         include: ['src/**/*.{ts,tsx}'],
-        exclude: ['src/main.tsx', 'src/pruebas/**'],
-        thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
+        exclude: ['src/main.tsx'],
+        thresholds: { statements: 98, branches: 98, functions: 98, lines: 98 },
       },
     },
   };

@@ -1,6 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useState } from 'react';
-import { type Camera, OrthographicCamera } from 'three';
 
 import { crearNitidez } from './nitidez';
 import { crearReloj } from './reloj';
@@ -22,7 +21,8 @@ export function useMovimientoDeCamara(vista: VistaDeLaOficina, teclado: Teclado)
   useFrame(({ camera, viewport, invalidate }) => {
     const segundos = medirSegundos();
     const hayTeclasPulsadas = teclado.avanzar(segundos);
-    const sigueEnMarcha = moverCamara(vista, camera, segundos, !prefiereMenosMovimiento);
+    const sigueEnMarcha = vista.avanzar(segundos, !prefiereMenosMovimiento);
+    vista.colocar(camera);
     if (sigueEnMarcha || hayTeclasPulsadas) {
       nitidez.alMoverse(viewport.dpr);
       invalidate();
@@ -30,16 +30,4 @@ export function useMovimientoDeCamara(vista: VistaDeLaOficina, teclado: Teclado)
       nitidez.alPararse();
     }
   }, ANTES_QUE_LOS_ROTULOS);
-}
-
-function moverCamara(
-  vista: VistaDeLaOficina,
-  camara: Camera,
-  segundos: number,
-  conInercia: boolean,
-): boolean {
-  if (!(camara instanceof OrthographicCamera)) return false;
-  const sigueEnMarcha = vista.avanzar(segundos, conInercia);
-  vista.colocar(camara);
-  return sigueEnMarcha;
 }

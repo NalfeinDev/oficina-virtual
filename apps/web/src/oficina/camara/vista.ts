@@ -33,6 +33,11 @@ import {
 } from './suelo';
 
 export const SEGUNDOS_DEL_PRIMER_FOTOGRAMA = 1 / 60;
+type CamaraConZoom = Pick<
+  OrthographicCamera,
+  'position' | 'lookAt' | 'zoom' | 'updateProjectionMatrix'
+>;
+
 const CENTRO_DEL_HUECO: PuntoDePantalla = { x: 0, y: 0 };
 
 export class VistaDeLaOficina {
@@ -114,7 +119,7 @@ export class VistaDeLaOficina {
     return this.enMarcha;
   }
 
-  colocar(camara: OrthographicCamera): void {
+  colocar(camara: CamaraConZoom): void {
     const giro = this.ejes.giro.valor;
     const desvio = llevarAlSuelo({ x: this.hueco.desvioDelCentro / this.zoom, y: 0 }, giro);
     const mirada = { x: this.ejes.x.valor - desvio.x, z: this.ejes.z.valor - desvio.z };

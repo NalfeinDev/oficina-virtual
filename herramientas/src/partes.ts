@@ -1,4 +1,5 @@
 import { ejecutar } from './ejecutar.ts';
+import { escribir } from './escribir.ts';
 
 export interface Parte {
   nombre: string;
@@ -30,10 +31,6 @@ export async function ejecutarYContar(partes: Parte[]): Promise<void> {
 function contar({ nombre, estado, salida }: ParteTerminada): void {
   if (estado === 'bien') escribir(`✔ ${nombre}`);
   else escribir(`\n✖ ${nombre}\n${salida}\n`);
-}
-
-function escribir(texto: string): void {
-  process.stdout.write(`${texto}\n`);
 }
 
 export async function ejecutarPartesDeUnaEnUna(

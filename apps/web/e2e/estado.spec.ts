@@ -32,3 +32,12 @@ prueba('avisa si la API está caída y se recupera al reintentar', async ({ page
 
   await expect(page.getByText('Todo funciona.')).toBeVisible();
 });
+
+prueba('la web compilada lleva React Compiler', async ({ page }) => {
+  const [respuesta] = await Promise.all([
+    page.waitForResponse(/assets\/index-.*\.js$/),
+    page.goto('/estado'),
+  ]);
+
+  expect(await respuesta.text()).toContain('react.memo_cache_sentinel');
+});

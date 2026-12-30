@@ -132,3 +132,19 @@ it('Inicio pide ver toda la oficina', async () => {
   expect(alVerTodo).toHaveBeenCalledOnce();
   await unmount();
 });
+
+it('un momento después de pararse pide otro fotograma, ya con toda la nitidez', async () => {
+  const { leerEstado, advanceFrames, unmount } = await montarCamara();
+  vi.useFakeTimers();
+  await advanceFrames(200, 1 / 60);
+  const { gl } = leerEstado();
+  const pedirFotograma = vi.spyOn(leerEstado(), 'invalidate');
+  expect(gl.getPixelRatio()).toBe(1);
+
+  vi.advanceTimersByTime(300);
+  vi.useRealTimers();
+
+  expect(gl.getPixelRatio()).toBe(2);
+  expect(pedirFotograma).toHaveBeenCalledOnce();
+  await unmount();
+});

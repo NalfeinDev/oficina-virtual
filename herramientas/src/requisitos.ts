@@ -26,8 +26,8 @@ export function leerEntornoLocal(archivo: string, delSistema: Variables): Entorn
     );
   }
 
-  const variables: Variables = { ...parseEnv(readFileSync(archivo, 'utf8')), ...delSistema };
   try {
+    const variables: Variables = { ...parseEnv(readFileSync(archivo, 'utf8')), ...delSistema };
     return {
       ...leerEntorno(variables),
       puertoDeLaBase: Number(variables['BD_PUERTO'] || PUERTO_DE_LA_BASE_POR_DEFECTO),

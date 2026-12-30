@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import type { DirectionalLight } from 'three';
 
 import { CENTRO_DEL_SUELO } from '../configuracion/medidas';
@@ -16,15 +15,14 @@ const PIXELES_DEL_MAPA_DE_SOMBRAS = 2048;
 const SUAVIDAD_DEL_BORDE = 4;
 
 export function Luces() {
-  const principal = useRef<DirectionalLight>(null);
   const { x, z } = CENTRO_DEL_SUELO;
-  useSombrasFijas(principal);
+  useSombrasFijas();
 
   return (
     <>
       <hemisphereLight args={[LUZ_DEL_CIELO, REBOTE_DEL_SUELO, INTENSIDAD_AMBIENTE]} />
       <directionalLight
-        ref={principal}
+        onUpdate={apuntarAlCentro}
         color={LUZ_CALIDA}
         intensity={INTENSIDAD_PRINCIPAL}
         position={[x + DESDE_DONDE_ILUMINA.x, DESDE_DONDE_ILUMINA.y, z + DESDE_DONDE_ILUMINA.z]}
@@ -40,4 +38,9 @@ export function Luces() {
       />
     </>
   );
+}
+
+function apuntarAlCentro({ target }: DirectionalLight): void {
+  target.position.set(CENTRO_DEL_SUELO.x, 0, CENTRO_DEL_SUELO.z);
+  target.updateMatrixWorld();
 }

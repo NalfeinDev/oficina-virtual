@@ -1,5 +1,4 @@
 import { comprobarComentarios } from './comentarios/comentarios-prohibidos.ts';
+import { contarResultado } from './contar-resultado.ts';
 
-const { codigo, salida } = await comprobarComentarios();
-process.stdout.write(`${salida}\n`);
-if (codigo !== 0) process.exitCode = 1;
+contarResultado(await comprobarComentarios());

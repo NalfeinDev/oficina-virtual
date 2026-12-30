@@ -1,10 +1,12 @@
 import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
+import { useThree } from '@react-three/fiber';
 import { create } from '@react-three/test-renderer';
-import { Color, Mesh } from 'three';
+import { Color, DirectionalLight, Mesh, Vector3, type WebGLRenderer } from 'three';
 import { expect, it } from 'vitest';
 
 import { COLORES_DE_PRUEBA } from '../../pruebas/colores-de-prueba';
 import { suavizarColor } from '../configuracion/colores';
+import { CENTRO_DEL_SUELO } from '../configuracion/medidas';
 import { calcularCentroDeZona } from '../configuracion/plano';
 import { ZONAS_COMUNES } from '../zonas-comunes/zonas-comunes';
 import { COMPOSICIONES } from '../zonas/composiciones';
@@ -107,5 +109,26 @@ it('el marco señala la zona elegida, con su color, y pasa a la siguiente', asyn
     expect(marco.position).toMatchObject(calcularCentroDeZona(id));
     expect(marco).toHaveProperty('material.color', new Color(COLORES_DE_PRUEBA.zonas[id]));
   }
+  await unmount();
+});
+
+it('la luz apunta al centro de la oficina, y las sombras se calculan una sola vez', async () => {
+  let pintor: WebGLRenderer | undefined;
+  function Espia() {
+    pintor = useThree(({ gl }) => gl);
+    return null;
+  }
+  const { scene, unmount } = await create(
+    <>
+      <Escena colores={COLORES_DE_PRUEBA} />
+      <Espia />
+    </>,
+  );
+  const luz = scene.findByType('DirectionalLight').instance;
+  if (!(luz instanceof DirectionalLight)) throw new Error('Falta la luz');
+
+  expect(luz.target.getWorldPosition(new Vector3())).toMatchObject({ ...CENTRO_DEL_SUELO, y: 0 });
+  expect(new Vector3().setFromMatrixPosition(luz.target.matrixWorld).x).toBe(CENTRO_DEL_SUELO.x);
+  expect(pintor?.shadowMap).toMatchObject({ autoUpdate: false, needsUpdate: true });
   await unmount();
 });

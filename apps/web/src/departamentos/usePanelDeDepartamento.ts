@@ -22,15 +22,14 @@ export function usePanelDeDepartamento(elegido: Departamento | undefined) {
 
 type Referencia = RefObject<HTMLElement | null>;
 
-function decidirFocoAlAbrir(panel: Referencia, origenDelFoco: Referencia): HTMLElement | false {
-  const conFoco = document.activeElement;
-  if (!panel.current || !(conFoco instanceof HTMLElement)) return false;
-  if (panel.current.contains(conFoco)) return false;
+function decidirFocoAlAbrir(panel: Referencia, origenDelFoco: Referencia) {
+  const conFoco = document.querySelector<HTMLElement>(':focus');
+  if (conFoco && panel.current?.contains(conFoco)) return false;
   origenDelFoco.current = conFoco;
-  return conFoco.matches('a, button') && panel.current;
+  return conFoco?.matches('a, button') ? panel.current : false;
 }
 
-function decidirFocoAlCerrar(panel: Referencia, origenDelFoco: Referencia): HTMLElement | false {
-  const estaEnElPanel = panel.current?.contains(document.activeElement) ?? false;
-  return estaEnElPanel && (origenDelFoco.current ?? false);
+function decidirFocoAlCerrar(panel: Referencia, origenDelFoco: Referencia) {
+  const estaEnElPanel = panel.current?.contains(document.activeElement);
+  return estaEnElPanel ? (origenDelFoco.current ?? false) : false;
 }

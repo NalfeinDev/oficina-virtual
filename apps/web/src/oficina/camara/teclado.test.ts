@@ -152,3 +152,13 @@ describe('zoom y giro', () => {
     expect(prueba.camara.zoom).toBeCloseTo(calcularZoomCompleto(VENTANA));
   });
 });
+
+it('soltar una tecla que se pulsó fuera de la escena no mueve nada', () => {
+  acercarse();
+  const { x, z } = prueba.camara.position;
+  soltar('ArrowRight');
+
+  expect(teclado.avanzar(1 / 60)).toBe(false);
+  pasar(0.3);
+  expect(prueba.camara.position).toMatchObject({ x, z });
+});

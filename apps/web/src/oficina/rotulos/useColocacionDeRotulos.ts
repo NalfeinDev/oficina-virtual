@@ -1,6 +1,6 @@
-import { type Size, useFrame } from '@react-three/fiber';
+import { type RootState, useFrame } from '@react-three/fiber';
 import type { RefObject } from 'react';
-import { type Camera, Vector3 } from 'three';
+import { Vector3 } from 'three';
 
 import { LUGARES_CON_ROTULO } from './lugares-con-rotulo';
 import { situarRotulo } from './posicion-de-rotulo';
@@ -13,7 +13,11 @@ export function useColocacionDeRotulos(contenedor: RefObject<HTMLElement | null>
   });
 }
 
-function colocarRotulos(contenedor: HTMLElement, camara: Camera, tamanio: Size): void {
+function colocarRotulos(
+  contenedor: HTMLElement,
+  camara: RootState['camera'],
+  tamanio: RootState['size'],
+): void {
   camara.updateMatrixWorld();
 
   for (const [indice, lugar] of LUGARES_CON_ROTULO.entries()) {

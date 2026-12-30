@@ -17,10 +17,10 @@ interface Tamanio {
 export function situarRotulo(
   enPantalla: Vector3,
   lugar: LugarConRotulo,
-  camara: Camera,
+  camara: Camera & { zoom: number },
   tamanio: Tamanio,
 ): FormatoDeRotulo | undefined {
-  const zoom = 'zoom' in camara && typeof camara.zoom === 'number' ? camara.zoom : 1;
+  const { zoom } = camara;
   const formato = elegirFormato(lugar.avatar !== undefined, zoom);
   if (!formato) return undefined;
 

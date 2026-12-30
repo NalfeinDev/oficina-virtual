@@ -1,6 +1,6 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 import { useThree } from '@react-three/fiber';
-import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
+import { type RefObject, useLayoutEffect, useState } from 'react';
 
 import { calcularCentroDeZona } from '../configuracion/plano';
 import { useGestosDeCamara } from './useGestosDeCamara';
@@ -18,7 +18,6 @@ export interface OpcionesDeLaCamara {
 
 export function useCamaraOficina(opciones: OpcionesDeLaCamara): void {
   const { elegido, claveDelViaje, tapadoALaIzquierda, zonaConFoco, alVerTodo } = opciones;
-  const ultimoViaje = useRef<string>(undefined);
   const [vista] = useState(() => new VistaDeLaOficina());
   const leerEstado = useThree(({ get }) => get);
   const tamanio = useThree(({ size }) => size);
@@ -29,11 +28,10 @@ export function useCamaraOficina(opciones: OpcionesDeLaCamara): void {
   }, [vista, tamanio, tapadoALaIzquierda, leerEstado]);
 
   useLayoutEffect(() => {
-    if (ultimoViaje.current === claveDelViaje) return;
-    ultimoViaje.current = claveDelViaje;
     if (elegido) vista.enfocar(calcularCentroDeZona(elegido));
     else vista.verTodo();
     leerEstado().invalidate();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- elegir otra vez la misma zona vuelve a ella
   }, [vista, elegido, claveDelViaje, leerEstado]);
 
   useGestosDeCamara(vista);

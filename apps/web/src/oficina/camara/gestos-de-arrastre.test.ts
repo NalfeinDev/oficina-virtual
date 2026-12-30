@@ -10,6 +10,8 @@ import {
 import { CENTRO_DEL_SUELO, SUELO } from '../configuracion/medidas';
 import { GIRO_DE_FRENTE, GIRO_MAXIMO } from './limites';
 
+const CENTRAL = 4;
+
 let prueba: CamaraDePrueba;
 
 beforeEach(() => {
@@ -90,5 +92,24 @@ describe('giro', () => {
       .sub(prueba.buscarPuntoDelSuelo(CENTRO));
     expect(Math.atan2(haciaX, haciaZ)).toBeCloseTo(GIRO_DE_FRENTE + giro);
     expect(prueba.camara.position.y).toBeCloseTo(altura);
+  });
+});
+
+describe('lo que no mueve la cámara', () => {
+  it('arrastrar con el botón central', () => {
+    for (let i = 0; i < 5; i++) prueba.rueda(-120);
+    prueba.dejarQuieta();
+    const antes = prueba.camara.position.clone();
+    prueba.arrastrar(CENTRAL, 200, 100);
+    prueba.dejarQuieta();
+
+    expect(prueba.camara.position.distanceTo(antes)).toBeCloseTo(0);
+  });
+
+  it('el botón derecho no abre el menú del navegador, porque gira', () => {
+    const menu = new MouseEvent('contextmenu', { cancelable: true });
+    prueba.elemento.dispatchEvent(menu);
+
+    expect(menu.defaultPrevented).toBe(true);
   });
 });

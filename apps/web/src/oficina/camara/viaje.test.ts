@@ -1,4 +1,4 @@
-import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
+import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { Vector3 } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -14,7 +14,9 @@ import { ALTO_MAXIMO_SOBRE_LA_PLATAFORMA, CENTRO_DEL_SUELO } from '../configurac
 import { calcularCentroDeZona } from '../configuracion/plano';
 import { calcularZoomCompleto } from './encaje';
 
+const ESTRECHA = { width: 700, height: 900 };
 const ANCHO_LIBRE = VENTANA.width - calcularHuecoDelPanel(VENTANA).derecha;
+const ALTO_LIBRE_EN_LA_ESTRECHA = ESTRECHA.height - calcularHuecoDelPanel(ESTRECHA).abajo;
 const MEDIA_ZONA = 3.5;
 let prueba: CamaraDePrueba;
 
@@ -28,6 +30,18 @@ function situar(x: number, y: number, z: number) {
     x: ((punto.x + 1) / 2) * VENTANA.width,
     y: ((1 - punto.y) / 2) * VENTANA.height,
   };
+}
+
+function situarEnLaEstrecha(id: Departamento) {
+  const { width, height } = ESTRECHA;
+  const { x, z } = calcularCentroDeZona(id);
+  const camara = prueba.camara.clone();
+  camara.left = -width / 2;
+  camara.right = width / 2;
+  camara.updateProjectionMatrix();
+  const medio = new Vector3(x, ALTO_MAXIMO_SOBRE_LA_PLATAFORMA / 2, z).project(camara);
+
+  return { x: ((medio.x + 1) / 2) * width, y: ((1 - medio.y) / 2) * height };
 }
 
 describe('viaje a una zona', () => {
@@ -93,32 +107,42 @@ describe('viaje a una zona', () => {
   });
 
   it('en una ventana estrecha queda centrada por encima del panel', () => {
-    const { x, z } = calcularCentroDeZona('gastos');
-    prueba.vista.adaptarALaVentana({ width: 700, height: 900 });
-    prueba.vista.enfocar({ x, z });
+    prueba.vista.adaptarALaVentana(ESTRECHA);
+    prueba.vista.enfocar(calcularCentroDeZona('gastos'));
     prueba.dejarQuieta();
-    const medio = new Vector3(x, ALTO_MAXIMO_SOBRE_LA_PLATAFORMA / 2, z);
-    const { top, right, bottom, left } = prueba.camara;
-    Object.assign(prueba.camara, { left: -350, right: 350, top: 450, bottom: -450 });
-    prueba.camara.updateProjectionMatrix();
-    medio.project(prueba.camara);
-    Object.assign(prueba.camara, { top, right, bottom, left });
 
-    expect(medio.x).toBeCloseTo(0);
-    expect(((1 - medio.y) / 2) * 900).toBeCloseTo((900 - 292) / 2);
+    const { x, y } = situarEnLaEstrecha('gastos');
+    expect(x).toBeCloseTo(ESTRECHA.width / 2, 0);
+    expect(y).toBeCloseTo(ALTO_LIBRE_EN_LA_ESTRECHA / 2, 0);
   });
 
-  it('si cambia la ventana, la zona sigue centrada', () => {
-    prueba.vista.enfocar(calcularCentroDeZona('hogar'));
+  it('si ya se ha movido la cámara a mano, cambiar la ventana no la devuelve a la zona', () => {
+    prueba.vista.enfocar(calcularCentroDeZona('coordinacion'));
     prueba.dejarQuieta();
-    const zoom = prueba.camara.zoom;
-    prueba.vista.adaptarALaVentana({ width: 1000, height: 900 });
+    prueba.arrastrar(IZQUIERDO, 200, 0);
+    prueba.dejarQuieta();
+    const dondeLaDejaron = prueba.camara.position.clone();
+    prueba.vista.adaptarALaVentana({ ...VENTANA, height: VENTANA.height + 1 });
     prueba.dejarQuieta();
 
-    expect(prueba.camara.zoom).toBeLessThan(zoom);
+    expect(prueba.camara.position.distanceTo(dondeLaDejaron)).toBeLessThan(0.1);
+  });
+
+  it('si la ventana se estrecha, la zona se vuelve a centrar, y al ensancharla vuelve igual', () => {
+    prueba.vista.enfocar(calcularCentroDeZona('hogar'));
+    prueba.dejarQuieta();
+    const { zoom } = prueba.camara;
+    const posicion = prueba.camara.position.clone();
+    prueba.vista.adaptarALaVentana(ESTRECHA);
+    prueba.dejarQuieta();
+    const { x, y } = situarEnLaEstrecha('hogar');
+    expect(x).toBeCloseTo(ESTRECHA.width / 2, 0);
+    expect(y).toBeCloseTo(ALTO_LIBRE_EN_LA_ESTRECHA / 2, 0);
+
     prueba.vista.adaptarALaVentana(VENTANA);
     prueba.dejarQuieta();
     expect(prueba.camara.zoom).toBeCloseTo(zoom);
+    expect(prueba.camara.position.distanceTo(posicion)).toBeLessThan(0.01);
   });
 });
 

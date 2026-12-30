@@ -19,6 +19,10 @@ describe('comentarios prohibidos', () => {
     ]);
   });
 
+  it('los da en el orden en que aparecen', () => {
+    expect(buscarLineas('a.ts', '// a\nconst a = 1; // b\n// c')).toEqual([1, 2, 3]);
+  });
+
   it.each([
     ['al final de la línea', 'a.ts', 'const a = 1; // uno'],
     ['de bloque', 'a.ts', 'const a = /* uno */ 1;'],
@@ -36,6 +40,10 @@ describe('comentarios prohibidos', () => {
     ['en HTML', 'a.html', '<p></p><!-- uno -->'],
     ['en YAML', 'compose.yaml', 'a: 1 # uno'],
     ['en YAML tras un apóstrofo', 'a.yml', "a: l'hora # it's"],
+    ['en CSS, aunque no se cierre', 'a.css', 'a {}\n/* uno'],
+    ['en YAML tras unas comillas escapadas', 'a.yaml', String.raw`a: "b \" # c" # uno`],
+    ['en YAML tras un texto de varias líneas', 'a.yaml', 'a: "b\n  c" # uno'],
+    ['en .gitignore con sangría', '.gitignore', 'dist\n  # uno'],
     ['en un Dockerfile', 'Dockerfile', '# uno\nFROM alpine'],
     ['en .gitignore', '.gitignore', '# uno\ndist'],
     ['en un guion sin extensión', '.githooks/pre-commit', '#!/bin/sh\n# uno\necho a'],
@@ -52,6 +60,7 @@ describe('lo que parece un comentario y no lo es', () => {
     ['una URL en JSON', 'a.json', '{ "a": "https://ejemplo.es" }'],
     ['una URL en YAML', 'a.yaml', 'a: https://ejemplo.es/#b'],
     ['una almohadilla entre comillas', 'a.yaml', 'a: "b # c"'],
+    ['una almohadilla dentro de un patrón', '.gitignore', 'dist\ntmp/#copia'],
     ['un color', 'a.css', 'a { color: #fff; background: url("/* a */"); }'],
     ['un guion doble entre comillas', 'a.sql', "SELECT '-- a';"],
     ['un tipo de archivo que no se revisa', 'README.md', '# Título'],
@@ -85,6 +94,7 @@ describe('excepciones', () => {
     ['una versión sin SHA', '.github/workflows/a.yml', '- uses: a/b@v7 # v7.0.1'],
     ['un SHA con versión fuera de GitHub', 'a.yml', `- uses: a/b@${SHA} # v7.0.1`],
     ['una variable que ya trae valor', '.env.example', '# El puerto\nPUERTO=3000'],
+    ['una explicación de nada, al final', '.env.example', '# Suelta'],
     ['una explicación demasiado larga', '.env.example', `# ${'a'.repeat(80)}\nCLAVE=`],
   ])('no permite %s', (_caso, archivo, contenido) => {
     expect(buscarLineas(archivo, contenido)).toHaveLength(1);

@@ -1,5 +1,5 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
-import { Mesh, MeshLambertMaterial, type Object3D } from 'three';
+import { type BufferGeometry, Mesh, MeshLambertMaterial, type Object3D } from 'three';
 
 import { suavizarColor } from '../configuracion/colores';
 import { pedirMaterialCompartido } from '../escena/materiales';
@@ -24,14 +24,25 @@ export function crearSenialDeZona({ escena, lienzo, pedirFotograma }: Lugar) {
   };
 }
 
-function aclararPlataforma(escena: Object3D, departamento: Departamento): (() => void) | undefined {
-  const plataforma = escena.getObjectByName(departamento)?.getObjectByName('plataforma');
-  if (!(plataforma instanceof Mesh)) return undefined;
-  const { material } = plataforma;
-  if (!(material instanceof MeshLambertMaterial)) return undefined;
+type Plataforma = Mesh<BufferGeometry, MeshLambertMaterial>;
 
-  plataforma.material = pedirMaterialCompartido(suavizarColor(`#${material.color.getHexString()}`));
-  return () => {
-    plataforma.material = material;
-  };
+function aclararPlataforma(escena: Object3D, departamento: Departamento): () => void {
+  const deshacer: (() => void)[] = [];
+  escena.getObjectByName(departamento)?.traverse((objeto) => {
+    if (!esPlataforma(objeto)) return;
+    const { material } = objeto;
+    objeto.material = pedirMaterialCompartido(suavizarColor(`#${material.color.getHexString()}`));
+    deshacer.push(() => {
+      objeto.material = material;
+    });
+  });
+  return () => deshacer.forEach((volver) => volver());
+}
+
+function esPlataforma(objeto: Object3D): objeto is Plataforma {
+  return (
+    objeto.name === 'plataforma' &&
+    objeto instanceof Mesh &&
+    objeto.material instanceof MeshLambertMaterial
+  );
 }

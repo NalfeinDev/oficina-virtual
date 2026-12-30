@@ -59,6 +59,10 @@ describe('dirección de cada departamento', () => {
       'el botón',
       () => userEvent.click(screen.getByRole('button', { name: 'Ver toda la oficina' })),
     ],
+    [
+      'cerrar el panel',
+      () => userEvent.click(screen.getByRole('button', { name: 'Cerrar el panel' })),
+    ],
   ])('%s quita la selección', async (_, quitar) => {
     const enrutador = await abrir('/gastos');
     await quitar();

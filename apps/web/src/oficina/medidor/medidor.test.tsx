@@ -1,12 +1,13 @@
 import { flushGlobalEffects } from '@react-three/fiber';
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MedidorOpcional } from './MedidorOpcional';
 import { escribirResumen, resumirFotogramas } from './resumen';
 
 afterEach(() => {
   history.replaceState(null, '', '/');
+  vi.unstubAllEnvs();
 });
 
 function pintarFotograma(instante: number) {
@@ -49,5 +50,24 @@ describe('medidor', () => {
     for (const instante of [9000, 9010, 9020, 9300]) pintarFotograma(instante);
     expect(medidor).toHaveTextContent('peor 280,0 ms');
     expect(medidor).toHaveTextContent('en marcha');
+  });
+
+  it('si se para antes de medir nada, sigue pidiendo que se mueva la cámara', async () => {
+    history.replaceState(null, '', '/?fps');
+    render(<MedidorOpcional />);
+    const medidor = await screen.findByLabelText('Rendimiento');
+    flushGlobalEffects('tail', 1000);
+
+    expect(medidor).toHaveTextContent('Mueve la cámara para medir');
+  });
+
+  it('en la web publicada no existe, aunque se pida', async () => {
+    history.replaceState(null, '', '/?fps');
+    vi.stubEnv('MODE', 'production');
+    vi.resetModules();
+    const publicado = await import('./MedidorOpcional');
+    const { container } = render(<publicado.MedidorOpcional />);
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

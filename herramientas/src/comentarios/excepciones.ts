@@ -21,20 +21,24 @@ export function esExcepcion(archivo: string, contenido: string, comentario: Come
   if (DIRECTIVA_DE_PRETTIER.test(texto)) return true;
   if (ARCHIVO_DE_CODIGO.test(archivo)) return DIRECTIVAS_DE_CODIGO.some((d) => d.test(texto));
 
-  const lineas = contenido.split('\n');
-  if (FLUJO_DE_GITHUB.test(archivo)) return ACCION_CON_SHA_Y_VERSION.test(lineas[linea - 1] ?? '');
-  if (EJEMPLO_DE_ENTORNO.test(archivo)) return explicaUnaVariableSinValor(lineas, comentario);
+  if (FLUJO_DE_GITHUB.test(archivo))
+    return ACCION_CON_SHA_Y_VERSION.test(leerLinea(contenido, linea));
+  if (EJEMPLO_DE_ENTORNO.test(archivo)) return explicaUnaVariableSinValor(contenido, comentario);
   return false;
 }
 
-function explicaUnaVariableSinValor(lineas: string[], { linea, texto }: Comentario): boolean {
-  const esLineaPropia = lineas[linea - 1] === texto;
-  const anterior = lineas[linea - 2] ?? '';
-  const siguiente = lineas[linea] ?? '';
+function explicaUnaVariableSinValor(contenido: string, { linea, texto }: Comentario): boolean {
+  const esLineaPropia = leerLinea(contenido, linea) === texto;
+  const anterior = leerLinea(contenido, linea - 1);
+  const siguiente = leerLinea(contenido, linea + 1);
   return (
     esLineaPropia &&
     texto.length <= LARGO_MAXIMO_DE_UNA_LINEA_CORTA &&
     !anterior.startsWith('#') &&
     VARIABLE_SIN_VALOR.test(siguiente)
   );
+}
+
+function leerLinea(contenido: string, linea: number): string {
+  return contenido.split('\n')[linea - 1] ?? '';
 }

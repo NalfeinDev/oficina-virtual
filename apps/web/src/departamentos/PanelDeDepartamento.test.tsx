@@ -1,5 +1,5 @@
 import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, it } from 'vitest';
@@ -73,7 +73,7 @@ it('al elegir otro departamento cambia el contenido del mismo panel', async () =
 
   expect(buscarPanel()).toBe(panel);
   expect(panel).toHaveAccessibleName('Gastos y ahorro');
-  expect(panel).toHaveFocus();
+  await waitFor(() => expect(panel).toHaveFocus());
 });
 
 it('si la página se repinta, el panel sigue igual y no le quita el foco a nadie', async () => {
@@ -88,4 +88,43 @@ it('si la página se repinta, el panel sigue igual y no le quita el foco a nadie
   expect(buscarPanel()).toBe(panel);
   expect(panel).toHaveAccessibleName('Salud y bienestar');
   expect(conFoco).toHaveFocus();
+});
+
+it('abierto desde su dirección no toma el foco, y al cerrarlo no salta a ningún sitio', async () => {
+  const usuaria = userEvent.setup();
+  render(<Oficina alEmpezar="salud" />);
+  expect(document.body).toHaveFocus();
+
+  await usuaria.click(screen.getByRole('button', { name: 'Cerrar el panel' }));
+
+  await waitFor(() => expect(buscarPanel()).not.toBeInTheDocument());
+  expect(document.body).toHaveFocus();
+});
+
+it('si el foco se ha ido a otro sitio, al cerrar el panel se queda donde está', async () => {
+  const usuaria = userEvent.setup();
+  render(<Oficina />);
+  await usuaria.click(screen.getByRole('button', { name: 'Ir a salud' }));
+  await waitFor(() => expect(buscarPanel()).toHaveFocus());
+  screen.getByRole('application').focus();
+
+  await act(async () => screen.getByRole('button', { name: 'Cerrar el panel' }).click());
+
+  await waitFor(() => expect(buscarPanel()).not.toBeInTheDocument());
+  expect(screen.getByRole('application')).toHaveFocus();
+});
+
+it('si cambia el departamento con el foco ya dentro del panel, el foco no se mueve', async () => {
+  const usuaria = userEvent.setup();
+  render(<Oficina />);
+  await usuaria.click(screen.getByRole('button', { name: 'Ir a salud' }));
+  await waitFor(() => expect(buscarPanel()).toHaveFocus());
+  await usuaria.tab();
+  const cerrar = screen.getByRole('button', { name: 'Cerrar el panel' });
+  expect(cerrar).toHaveFocus();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Ir a gastos' }));
+
+  expect(buscarPanel()).toHaveAccessibleName('Gastos y ahorro');
+  expect(cerrar).toHaveFocus();
 });
