@@ -1,23 +1,38 @@
-import { LADO_DEL_SUELO } from '../configuracion/medidas';
+import {
+  ALTO_DE_PLATAFORMA,
+  ALTO_DEL_SUELO,
+  ALTO_MAXIMO,
+  BORDE_DE_LAS_ZONAS,
+  ELEVACION_DE_LA_CAMARA,
+  FONDO_DEL_SUELO,
+  FRENTE_DEL_SUELO,
+} from '../configuracion/medidas';
 
-/** Altura de la cámara sobre el horizonte. */
-export const ELEVACION = Math.PI / 6;
-
-/** Deja sitio a lo que sobresale del suelo y un respiro alrededor. */
-const ALTURA_RESERVADA = 3;
-const MARGEN = 1;
-
-/** Vista de esquina, la oficina es un rombo: tan ancho como la diagonal del suelo. */
-const ANCHO_VISIBLE = LADO_DEL_SUELO * Math.SQRT2 + MARGEN * 2;
-const ALTO_VISIBLE =
-  LADO_DEL_SUELO * Math.SQRT2 * Math.sin(ELEVACION) +
-  ALTURA_RESERVADA * Math.cos(ELEVACION) +
-  MARGEN * 2;
+/** Aire alrededor de la oficina, en metros. */
+const AIRE = 0.8;
 
 interface Tamanio {
   width: number;
   height: number;
 }
+
+/** Altura en pantalla, en metros, de un punto que está en la diagonal de la oficina. */
+function calcularAlturaEnPantalla(xz: number, y: number): number {
+  return y * Math.cos(ELEVACION_DE_LA_CAMARA) - xz * Math.SQRT2 * Math.sin(ELEVACION_DE_LA_CAMARA);
+}
+
+/** Lo más alto que puede verse es una pared en la esquina del fondo. */
+const ARRIBA = Math.max(
+  calcularAlturaEnPantalla(-BORDE_DE_LAS_ZONAS, ALTO_DE_PLATAFORMA + ALTO_MAXIMO),
+  calcularAlturaEnPantalla(FONDO_DEL_SUELO, 0),
+);
+const ABAJO = calcularAlturaEnPantalla(FRENTE_DEL_SUELO, -ALTO_DEL_SUELO);
+
+const ANCHO_VISIBLE = (FRENTE_DEL_SUELO - FONDO_DEL_SUELO) * Math.SQRT2 + AIRE * 2;
+const ALTO_VISIBLE = ARRIBA - ABAJO + AIRE * 2;
+
+/** Altura del punto al que mira la cámara para que sobre lo mismo por arriba que por abajo. */
+export const ALTURA_DE_LA_MIRADA = (ARRIBA + ABAJO) / 2 / Math.cos(ELEVACION_DE_LA_CAMARA);
 
 /** Píxeles por metro para que la oficina completa quepa en el lienzo. */
 export function calcularZoomCompleto({ width, height }: Tamanio): number {

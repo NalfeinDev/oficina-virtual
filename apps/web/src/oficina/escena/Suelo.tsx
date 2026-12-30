@@ -1,12 +1,17 @@
-import { ALTO_DEL_SUELO, LADO_DEL_SUELO } from '../configuracion/medidas';
+import { ALTO_DEL_SUELO, FONDO_DEL_SUELO, FRENTE_DEL_SUELO } from '../configuracion/medidas';
 import { crearGeometriaDeLosa } from './losa';
+import { pedirMaterial } from './materiales';
 
-const GEOMETRIA = crearGeometriaDeLosa(LADO_DEL_SUELO, ALTO_DEL_SUELO);
+const GEOMETRIA = crearGeometriaDeLosa(FRENTE_DEL_SUELO - FONDO_DEL_SUELO, ALTO_DEL_SUELO);
+const CENTRO = (FRENTE_DEL_SUELO + FONDO_DEL_SUELO) / 2;
 
 export function Suelo({ color }: { color: string }) {
   return (
-    <mesh name="suelo" geometry={GEOMETRIA}>
-      <meshLambertMaterial color={color} />
-    </mesh>
+    <mesh
+      name="suelo"
+      geometry={GEOMETRIA}
+      material={pedirMaterial(color)}
+      position={[CENTRO, 0, CENTRO]}
+    />
   );
 }

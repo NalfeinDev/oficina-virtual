@@ -1,20 +1,31 @@
 import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { create } from '@react-three/test-renderer';
-import { Color } from 'three';
+import { Color, Mesh } from 'three';
 import { expect, it } from 'vitest';
 
 import { COLORES_DE_PRUEBA } from '../../pruebas/colores-de-prueba';
+import { suavizarColor } from '../configuracion/colores';
 import { calcularCentroDeZona } from '../configuracion/plano';
+import { COMPOSICIONES } from '../zonas/composiciones';
 import { Escena } from './Escena';
 
-it('cada departamento tiene su plataforma, en su sitio y de su color', async () => {
+/** Con esto queda sitio para lo que falta por añadir hasta el máximo de 150. */
+const MAXIMO_DE_MALLAS = 100;
+
+it('cada departamento tiene su zona, en su sitio y con su color suavizado', async () => {
   const { scene, unmount } = await create(<Escena colores={COLORES_DE_PRUEBA} />);
 
   for (const id of DEPARTAMENTOS) {
-    const plataforma = scene.findByProps({ name: id }).instance;
+    const zona = scene.findByProps({ name: id });
+    const color = new Color(suavizarColor(COLORES_DE_PRUEBA.zonas[id]));
 
-    expect(plataforma.position).toMatchObject(calcularCentroDeZona(id));
-    expect(plataforma).toHaveProperty('material.color', new Color(COLORES_DE_PRUEBA.zonas[id]));
+    expect(zona.instance.position).toMatchObject(calcularCentroDeZona(id));
+    expect(zona.findByProps({ name: 'plataforma' }).instance).toHaveProperty(
+      'material.color',
+      color,
+    );
+    expect(zona.findAllByProps({ name: 'personaje' })).toHaveLength(1);
+    expect(zona.findAllByProps({ name: 'pared' })).toHaveLength(COMPOSICIONES[id].paredes.length);
   }
   await unmount();
 });
@@ -25,8 +36,36 @@ it('cambiar el color de una zona no toca las demás', async () => {
   await update(<Escena colores={{ ...COLORES_DE_PRUEBA, zonas }} />);
 
   for (const id of DEPARTAMENTOS) {
-    const plataforma = scene.findByProps({ name: id }).instance;
-    expect(plataforma).toHaveProperty('material.color', new Color(zonas[id]));
+    const plataforma = scene.findByProps({ name: id }).findByProps({ name: 'plataforma' }).instance;
+    expect(plataforma).toHaveProperty('material.color', new Color(suavizarColor(zonas[id])));
   }
+  await unmount();
+});
+
+it.each([
+  ['madera', 'suelo', 'personaje'],
+  ['personaje', 'personaje', 'suelo'],
+] as const)('cambiar el color de %s solo cambia: %s', async (color, cambia, sigueIgual) => {
+  const { scene, update, unmount } = await create(<Escena colores={COLORES_DE_PRUEBA} />);
+  const leerMateriales = (name: string) =>
+    scene
+      .findAll(({ instance }) => instance instanceof Mesh && instance.name === name)
+      .map(({ instance }) => (instance instanceof Mesh ? instance.material : undefined));
+  const antes = leerMateriales(sigueIgual);
+  await update(<Escena colores={{ ...COLORES_DE_PRUEBA, [color]: '#112233' }} />);
+
+  for (const material of leerMateriales(cambia)) {
+    expect(material).toHaveProperty('color', new Color('#112233'));
+  }
+  expect(leerMateriales(sigueIgual)).toEqual(antes);
+  await unmount();
+});
+
+it('la oficina completa no se pasa de mallas', async () => {
+  const { scene, unmount } = await create(<Escena colores={COLORES_DE_PRUEBA} />);
+
+  const mallas = scene.findAll(({ instance }) => instance instanceof Mesh);
+  expect(mallas.length).toBeGreaterThan(DEPARTAMENTOS.length);
+  expect(mallas.length).toBeLessThanOrEqual(MAXIMO_DE_MALLAS);
   await unmount();
 });

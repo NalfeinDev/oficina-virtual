@@ -2,6 +2,8 @@ import type { ColoresDeLaEscena } from '../oficina/configuracion/colores';
 
 export const COLORES_DE_PRUEBA: ColoresDeLaEscena = {
   madera: '#e6cfa8',
+  personaje: '#4a4039',
+  muebles: { madera: '#a87850', claro: '#f3eee6', planta: '#5c9a56', cristal: '#d3efe2' },
   zonas: {
     coordinacion: '#a0b0c0',
     salud: '#a0b0c1',
@@ -18,7 +20,13 @@ export const COLORES_DE_PRUEBA: ColoresDeLaEscena = {
 /** jsdom no carga `tema.css`. Se quitan con `quitarColoresDelTema`. */
 export function ponerColoresDelTema(): void {
   const { style } = document.documentElement;
-  style.setProperty('--color-madera', COLORES_DE_PRUEBA.madera);
+  const { madera, personaje, muebles } = COLORES_DE_PRUEBA;
+  style.setProperty('--color-madera', madera);
+  style.setProperty('--color-personaje', personaje);
+  style.setProperty('--color-mueble-madera', muebles.madera);
+  style.setProperty('--color-mueble-claro', muebles.claro);
+  style.setProperty('--color-planta', muebles.planta);
+  style.setProperty('--color-cristal', muebles.cristal);
   for (const [id, color] of Object.entries(COLORES_DE_PRUEBA.zonas)) {
     style.setProperty(`--color-departamento-${id}`, color);
   }

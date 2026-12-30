@@ -1,7 +1,13 @@
 import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { describe, expect, it } from 'vitest';
 
-import { LADO_DE_ZONA, LADO_DEL_SUELO } from './medidas';
+import {
+  ALTO_DE_PLATAFORMA,
+  ELEVACION_DE_LA_CAMARA,
+  FONDO_DEL_SUELO,
+  FRENTE_DEL_SUELO,
+  LADO_DE_ZONA,
+} from './medidas';
 import { calcularCentroDeZona } from './plano';
 
 const ANCHO_DE_PASILLO = 2;
@@ -24,10 +30,11 @@ describe('plano de la oficina', () => {
     }
   });
 
-  it('todas las zonas caben en el suelo', () => {
-    for (const { x, z } of centros) {
-      const extremo = Math.max(Math.abs(x), Math.abs(z)) + LADO_DE_ZONA / 2;
-      expect(extremo).toBeLessThan(LADO_DEL_SUELO / 2);
-    }
+  it('la madera asoma 1 m por delante, y por detrás 1 m más lo que tapan las plataformas', () => {
+    const borde = Math.max(...centros.map(({ x }) => x)) + LADO_DE_ZONA / 2;
+    const tapado = ALTO_DE_PLATAFORMA / Math.tan(ELEVACION_DE_LA_CAMARA) / Math.SQRT2;
+
+    expect(FRENTE_DEL_SUELO - borde).toBeCloseTo(1);
+    expect(-FONDO_DEL_SUELO - borde).toBeCloseTo(1 + tapado);
   });
 });

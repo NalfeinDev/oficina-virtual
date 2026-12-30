@@ -6,7 +6,14 @@
  */
 @theme static {
   --color-fondo: #f6efe6;
+  --color-tinta: #3b3129;
+
   --color-madera: #e6cfa8;
+  --color-mueble-madera: #a87850;
+  --color-mueble-claro: #f3eee6;
+  --color-planta: #5c9a56;
+  --color-cristal: #d3efe2;
+  --color-personaje: #4a4039;
 
   --color-departamento-coordinacion: #8b6fe8;
   --color-departamento-salud: #f0956b;

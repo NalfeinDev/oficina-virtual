@@ -2,26 +2,14 @@ import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
 import { render, screen } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 
-import { ponerColoresDelTema, quitarColoresDelTema } from '../pruebas/colores-de-prueba';
+import { prepararLienzo } from '../pruebas/preparar-lienzo';
 import { rutas } from './rutas';
 
-/** jsdom no lo tiene. Sin medidas, el lienzo no llega a pedir WebGL. */
-class ObservadorQuieto implements ResizeObserver {
-  observe = vi.fn<ResizeObserver['observe']>();
-  unobserve = vi.fn<ResizeObserver['unobserve']>();
-  disconnect = vi.fn<ResizeObserver['disconnect']>();
-}
-
-beforeEach(() => {
-  vi.stubGlobal('ResizeObserver', ObservadorQuieto);
-  ponerColoresDelTema();
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-  quitarColoresDelTema();
-});
+prepararLienzo();
+// Cargar Three.js tarda: si contase como espera de la prueba, fallaría con el equipo ocupado.
+beforeAll(() => import('./PaginaOficina'));
 
 it('en la raíz avisa de que está abriendo y enseña la oficina', async () => {
   render(<RouterProvider router={createMemoryRouter(rutas, { initialEntries: ['/'] })} />);

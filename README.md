@@ -4,7 +4,7 @@
 
 Una oficina virtual en 3D para organizar la vida personal de una sola persona. Cada departamento (gastos, estudios, agenda, salud…) tendrá su zona y un personaje que avisa cuando algo necesita atención. El personaje prepara y avisa; la decisión siempre es de la persona.
 
-**Está en desarrollo.** De momento existen los cimientos (el monorepo, la API, la web, la base de datos y todas las comprobaciones) y el plano de la oficina en 3D: el suelo y las nueve zonas, cada una de su color, todavía sin muebles ni personajes y sin poder moverse por ella.
+**Está en desarrollo.** De momento existen los cimientos (el monorepo, la API, la web, la base de datos y todas las comprobaciones) y la oficina en 3D hecha con cubos: nueve zonas, cada una con su color, sus muebles y su rótulo. Todavía no hay modelos ni personajes, ni se puede mover la cámara.
 
 ## Tecnologías
 
@@ -110,6 +110,6 @@ La primera vez, `pnpm verificar` y `pnpm test:e2e` tardan más: descargan la ima
 
 ## Próximos pasos
 
-1. Completar la oficina en 3D con formas sencillas, para probar la distribución, y moverse por ella.
+1. Moverse por la oficina en 3D y abrir cada departamento.
 2. Acceso con contraseña y segundo factor.
 3. Tareas, notas y avisos, y después cada departamento.
