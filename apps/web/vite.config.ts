@@ -1,7 +1,8 @@
+import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { loadEnv } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 import { PUERTO_WEB } from './puerto-de-desarrollo.js';
@@ -14,7 +15,12 @@ export default defineConfig(({ command, mode }) => {
   const proxy: Record<string, string> = necesitaLaApi ? { '/api': leerDireccionDeLaApi(mode) } : {};
 
   return {
-    plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
+    plugins: [
+      react(),
+      babel({ presets: [reactCompilerPreset()] }),
+      tailwindcss(),
+      ponerNombreEnElTitulo(),
+    ],
     server: {
       port: PUERTO_WEB,
       strictPort: true,
@@ -35,6 +41,14 @@ export default defineConfig(({ command, mode }) => {
     },
   };
 });
+
+/** `index.html` no puede importar la constante, así que se rellena al servirlo y al compilarlo. */
+function ponerNombreEnElTitulo(): Plugin {
+  return {
+    name: 'nombre-en-el-titulo',
+    transformIndexHtml: (html) => html.replace('%NOMBRE_APLICACION%', NOMBRE_APLICACION),
+  };
+}
 
 /** Las mismas variables que lee la API. Se quedan aquí: no llegan al navegador. */
 function leerDireccionDeLaApi(modo: string): string {

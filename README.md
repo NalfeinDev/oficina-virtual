@@ -1,4 +1,4 @@
-# La oficina de mi vida
+# Oficina virtual
 
 [![Verificar](https://github.com/NalfeinDev/oficina-virtual/actions/workflows/verificar.yml/badge.svg)](https://github.com/NalfeinDev/oficina-virtual/actions/workflows/verificar.yml)
 
