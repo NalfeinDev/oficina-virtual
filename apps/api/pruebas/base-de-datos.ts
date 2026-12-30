@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { DockerComposeEnvironment, Wait } from 'testcontainers';
 import type { TestProject } from 'vitest/node';
 
+import { ejecutarPrisma } from './prisma.js';
+
 const RAIZ_DEL_REPOSITORIO = fileURLToPath(new URL('../../../', import.meta.url));
 const PUERTO_DE_POSTGRES = 5432;
 const PUERTO_LIBRE_CUALQUIERA = '0';
@@ -35,11 +37,9 @@ export default async function prepararBaseDePruebas(proyecto: TestProject) {
     .up(['postgres']);
 
   const contenedor = entorno.getContainer('postgres-1');
-  proyecto.provide('baseDePruebas', {
-    servidor: contenedor.getHost(),
-    puerto: contenedor.getMappedPort(PUERTO_DE_POSTGRES),
-    contrasenas,
-  });
+  const puerto = contenedor.getMappedPort(PUERTO_DE_POSTGRES);
+  await ejecutarPrisma(['migrate', 'deploy'], puerto, contrasenas.oficina_migraciones);
+  proyecto.provide('baseDePruebas', { servidor: contenedor.getHost(), puerto, contrasenas });
 
   return () => entorno.down({ removeVolumes: true });
 }

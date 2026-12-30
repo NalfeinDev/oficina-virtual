@@ -1,10 +1,41 @@
-import { Module, StandardSchemaSerializerInterceptor } from '@nestjs/common';
-import { APP_INTERCEPTOR } from '@nestjs/core';
+import { type DynamicModule, Module } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
+import { EntradaValidadaPipe } from './comun/contratos/entrada-validada.pipe.js';
+import { SalidaValidadaInterceptor } from './comun/contratos/salida-validada.interceptor.js';
+import { FiltroDeErrores } from './comun/errores/filtro-de-errores.js';
+import { RelojModule } from './comun/fechas/reloj.js';
+import { LIMITE_GLOBAL } from './comun/guards/limite-de-peticiones.js';
+import { OrigenGuard } from './comun/guards/origen.guard.js';
+import { ConfiguracionModule } from './configuracion/configuracion.module.js';
+import type { Entorno } from './configuracion/entorno.js';
+import { PrismaModule } from './infraestructura/prisma/prisma.module.js';
+import { RegistrosModule } from './infraestructura/registros/registros.module.js';
+import { AccesoModule } from './modulos/acceso/acceso.module.js';
+import { SesionGuard } from './modulos/acceso/guards/sesion.guard.js';
 import { ServicioModule } from './modulos/servicio/servicio.module.js';
 
 @Module({
-  imports: [ServicioModule],
-  providers: [{ provide: APP_INTERCEPTOR, useClass: StandardSchemaSerializerInterceptor }],
+  imports: [
+    RegistrosModule,
+    RelojModule,
+    PrismaModule,
+    ThrottlerModule.forRoot(LIMITE_GLOBAL),
+    AccesoModule,
+    ServicioModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: OrigenGuard },
+    { provide: APP_GUARD, useClass: SesionGuard },
+    { provide: APP_PIPE, useClass: EntradaValidadaPipe },
+    { provide: APP_INTERCEPTOR, useClass: SalidaValidadaInterceptor },
+    { provide: APP_FILTER, useClass: FiltroDeErrores },
+  ],
 })
-export class AppModule {}
+export class AppModule {
+  static con(entorno: Entorno): DynamicModule {
+    return { module: AppModule, imports: [ConfiguracionModule.con(entorno)] };
+  }
+}

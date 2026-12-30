@@ -8,6 +8,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RequisitoIncumplido } from './requisito-incumplido.ts';
 import { comprobarPuertoLibre, leerEntornoLocal } from './requisitos.ts';
 
+const COMPLETO = `DIRECCION=127.0.0.1
+PUERTO=3000
+BD_CONTRASENA_APP=inventada
+CLAVES_DE_CIFRADO=1:${'a'.repeat(64)}
+ORIGEN_PUBLICO=http://localhost:5173
+`;
+
 describe('leerEntornoLocal', () => {
   let carpeta: string;
   let archivo: string;
@@ -37,21 +44,17 @@ describe('leerEntornoLocal', () => {
   });
 
   it('usa el 5433 para la base si no se dice otro', () => {
-    writeFileSync(archivo, 'DIRECCION=127.0.0.1\nPUERTO=3000\n');
+    writeFileSync(archivo, COMPLETO);
 
-    expect(leerEntornoLocal(archivo, {})).toEqual({
-      DIRECCION: '127.0.0.1',
-      PUERTO: 3000,
-      puertoDeLaBase: 5433,
-    });
+    expect(leerEntornoLocal(archivo, {})).toMatchObject({ PUERTO: 3000, BD_PUERTO: 5433 });
   });
 
   it('da prioridad a las variables del sistema, como hace Node', () => {
-    writeFileSync(archivo, 'DIRECCION=127.0.0.1\nPUERTO=3000\nBD_PUERTO=5440\n');
+    writeFileSync(archivo, `${COMPLETO}BD_PUERTO=5440\n`);
 
     expect(leerEntornoLocal(archivo, { PUERTO: '3001' })).toMatchObject({
       PUERTO: 3001,
-      puertoDeLaBase: 5440,
+      BD_PUERTO: 5440,
     });
   });
 });

@@ -9,29 +9,20 @@ import {
 } from '../../apps/api/src/configuracion/entorno.ts';
 import { RequisitoIncumplido } from './requisito-incumplido.ts';
 
-const PUERTO_DE_LA_BASE_POR_DEFECTO = 5433;
-
 type Variables = Record<string, string | undefined>;
 
-export interface EntornoLocal extends Entorno {
-  puertoDeLaBase: number;
-}
-
-export function leerEntornoLocal(archivo: string, delSistema: Variables): EntornoLocal {
+export function leerEntornoLocal(archivo: string, delSistema: Variables): Entorno {
   if (!existsSync(archivo)) {
     throw new RequisitoIncumplido(
       'Falta el archivo .env en la raíz del repositorio.\n' +
         'Créalo con: cp .env.example .env\n' +
-        'Después rellena las dos contraseñas; el propio archivo explica cómo.',
+        'Después rellena lo que está vacío; el propio archivo explica cómo.',
     );
   }
 
   try {
     const variables: Variables = { ...parseEnv(readFileSync(archivo, 'utf8')), ...delSistema };
-    return {
-      ...leerEntorno(variables),
-      puertoDeLaBase: Number(variables['BD_PUERTO'] || PUERTO_DE_LA_BASE_POR_DEFECTO),
-    };
+    return leerEntorno(variables);
   } catch (error) {
     if (!(error instanceof ErrorDeEntorno)) throw error;
     throw new RequisitoIncumplido(`${error.message}\nCompara tu .env con .env.example.`);

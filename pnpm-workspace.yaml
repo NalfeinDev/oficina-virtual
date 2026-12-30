@@ -8,6 +8,8 @@ minimumReleaseAgeExclude: []
 
 strictDepBuilds: true
 allowBuilds:
+  '@prisma/engines': false
+  prisma: false
   msw: false
   cpu-features: false
   protobufjs: false

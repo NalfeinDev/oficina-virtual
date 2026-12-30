@@ -35,7 +35,7 @@ Las teclas de la cámara funcionan con la oficina seleccionada: un clic en ella 
 | Interfaz | shadcn/ui sobre Base UI, iconos de Lucide, letra Nunito servida desde la propia web |
 | 3D | React Three Fiber 9, Three.js |
 | API | NestJS 12, Zod 4 |
-| Base de datos | PostgreSQL 18, en Docker |
+| Base de datos | PostgreSQL 18, en Docker, con migraciones de Prisma 7 |
 | Base común | Node 26, TypeScript 6 estricto, pnpm |
 | Pruebas | Vitest, Testing Library, MSW, Testcontainers, Playwright, axe |
 | Calidad | oxlint, Prettier, dependency-cruiser, Gitleaks, CodeQL |
@@ -47,7 +47,7 @@ apps/api/             API con NestJS
 apps/web/             web con React
 packages/contratos/   esquemas Zod que comparten la API y la web
 herramientas/         lo que hay detrás de los comandos de desarrollo
-docker/postgres/      usuarios y permisos de la base de datos
+docker/postgres/      usuarios de la base de datos
 ```
 
 El código está en español: nombres, pruebas y commits.
@@ -56,7 +56,21 @@ El código está en español: nombres, pruebas y commits.
 
 ### Un solo contrato para la API y la web
 
-Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. La API valida con él lo que envía, la web valida lo que recibe y los tipos de TypeScript salen del mismo sitio. Si una respuesta lleva un campo de más, la API falla en lugar de enviarlo: así no se escapa un dato interno por descuido.
+Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. La API valida con él lo que envía, la web valida lo que recibe y los tipos de TypeScript salen del mismo sitio. Si una respuesta lleva un campo de más, la API falla en lugar de enviarlo: así no se escapa un dato interno por descuido. Una ruta que se olvida del esquema, al recibir o al responder, falla también, y una prueba las recorre todas.
+
+### Todo está cerrado salvo lo que se abre a mano
+
+Cualquier ruta de la API exige una sesión, y las públicas se marcan una a una. Una prueba las recorre todas y falla si aparece una pública que no esté en la lista. Lo que modifica datos comprueba además que la petición salga de la propia web, y hay un límite de peticiones por IP.
+
+La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. La pantalla para entrar todavía no existe.
+
+### Lo sensible va cifrado, y su clave se puede cambiar
+
+Los campos sensibles se cifran uno a uno con AES-256-GCM antes de llegar a la base de datos. Cada dato queda ligado a su tabla, su campo, su fila y su dueña: si alguien lo copia a otro sitio, no se descifra. Lleva además la versión de la clave, y por eso se puede cambiar sin parar la aplicación ni perder datos.
+
+### Los registros no guardan datos personales
+
+Cada petición deja una línea con el método, la ruta declarada, el estado, la duración y un identificador, que es el mismo que ve la usuaria si algo falla. De un error se guardan el tipo, el código y la traza, pero no el mensaje: los de la base de datos llevan los datos dentro.
 
 ### Los límites entre carpetas se comprueban
 
@@ -64,7 +78,9 @@ La web y la API no pueden importarse entre sí, un módulo de la API solo puede 
 
 ### La aplicación no es dueña de su base de datos
 
-Hay dos usuarios de PostgreSQL: uno para las migraciones, que crea las tablas, y otro para la aplicación, que solo puede leer y escribir en ellas. El de la aplicación no puede crear, cambiar ni borrar tablas. El superusuario se queda sin contraseña al inicializar, de modo que no puede entrar por la red. Está en [`01-usuarios.sql`](docker/postgres/01-usuarios.sql).
+Hay dos usuarios de PostgreSQL: uno para las migraciones, que crea las tablas, y otro para la aplicación, que no puede crear, cambiar ni borrar ninguna. No recibe permisos por defecto: cada migración le da los justos para cada tabla, y una prueba falla si tiene alguno de más. El superusuario se queda sin contraseña al inicializar, de modo que no puede entrar por la red. Está en [`01-usuarios.sql`](docker/postgres/01-usuarios.sql).
+
+El registro de auditoría va más allá: la aplicación añade filas y las lee, pero no puede cambiarlas, borrarlas ni elegir su fecha. Lo que pasa de 90 días lo borra una función de la base de datos que no admite parámetros y solo hace eso.
 
 ### Pruebas contra piezas reales
 
@@ -74,6 +90,8 @@ Hay dos usuarios de PostgreSQL: uno para las migraciones, que crea las tablas, y
 ### Precauciones con las dependencias
 
 Una versión publicada hace menos de siete días no se instala, los scripts de instalación están bloqueados salvo permiso expreso y las acciones de GitHub están fijadas por SHA. Antes de cada commit, Gitleaks busca secretos.
+
+Prisma necesita un programa aparte para las migraciones y lo descarga de su servidor. Aquí no se ejecuta sin comprobar: su huella SHA-256 está guardada en [`huellas.ts`](herramientas/src/prisma/huellas.ts), una por plataforma, y si no coincide o falta la de ese equipo, el comando se para.
 
 ## Cómo arrancarlo
 
@@ -105,13 +123,15 @@ openssl rand -hex 32
 
 Se aplican al crear la base de datos: cambiarlas después en el `.env` no las cambia dentro.
 
+Falta también la clave con la que se cifran los datos sensibles, `CLAVES_DE_CIFRADO`. Se genera con el mismo comando y lleva delante su número de versión: `1:` y las 64 cifras. Si se pierde, lo cifrado con ella no se recupera.
+
 **3. Arrancar**
 
 ```sh
 pnpm dev
 ```
 
-Levanta la base de datos, la API y la web, con recarga al guardar. Abre <http://localhost:5173> para ver la oficina. En <http://localhost:5173/estado>, si la API responde, pone «Todo funciona.».
+Levanta la base de datos, aplica las migraciones pendientes y arranca la API y la web, con recarga al guardar. Abre <http://localhost:5173> para ver la oficina. En <http://localhost:5173/estado>, si la API responde, pone «Todo funciona.».
 
 `Ctrl+C` para la API y la web. La base de datos sigue en marcha; se para con `docker compose stop`.
 
@@ -121,6 +141,10 @@ Levanta la base de datos, la API y la web, con recarga al guardar. Abre <http://
 |---|---|
 | `pnpm dev` | Arranca todo para desarrollar |
 | `pnpm medir` | Compila la web y la abre con un medidor de fps. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
+| `pnpm bd:migrar` | Aplica las migraciones pendientes. `pnpm dev` ya lo hace |
+| `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
+| `pnpm clave:cambiar` | Cifra de nuevo los datos sensibles con la clave más reciente |
+| `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
 | `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |
 | `pnpm lint` | oxlint, formato y límites entre carpetas |
 | `pnpm formatear` | Aplica el formato |
@@ -134,6 +158,43 @@ Levanta la base de datos, la API y la web, con recarga al guardar. Abre <http://
 | `pnpm auditar` | Busca fallos conocidos en las dependencias de producción |
 
 La primera vez, `pnpm verificar` y `pnpm test:e2e` tardan más: descargan la imagen de Playwright, que ocupa casi 4 GB.
+
+## Cambiar la clave de cifrado
+
+1. Genera otra con `openssl rand -hex 32` y añádela a `CLAVES_DE_CIFRADO` con el número siguiente, sin quitar la anterior: `1:…,2:…`. La de número más alto es la que se usa para escribir.
+2. Reinicia la API. Desde ahora escribe con la nueva y lee con las dos.
+3. Ejecuta `pnpm clave:cambiar`. Se puede cortar y repetir sin peligro; al terminar dice si queda algo por cambiar.
+4. Cuando diga que las anteriores ya no hacen falta, quítalas y reinicia. Las copias de seguridad antiguas siguen necesitando la suya: guárdala mientras existan.
+
+## Actualizar Prisma
+
+Al cambiar la versión de Prisma, o al usarlo en una plataforma nueva, los comandos de la base de datos se paran hasta guardar las huellas:
+
+1. Cambia la versión exacta en `apps/api/package.json` y ejecuta `pnpm install`.
+2. Mira la versión del motor y la plataforma de tu equipo:
+
+   ```sh
+   cd apps/api && node -e "
+   const { createRequire } = require('node:module');
+   const prisma = createRequire(require.resolve('prisma/package.json'));
+   const motores = createRequire(prisma.resolve('@prisma/engines'));
+   console.log(prisma('@prisma/engines').enginesVersion);
+   motores('@prisma/get-platform').getBinaryTargetForCurrentPlatform().then(console.log);
+   "
+   ```
+
+3. Por **cada** plataforma de `huellas.ts`, calcula la huella y compárala con la que publica Prisma. Tienen que ser iguales:
+
+   ```sh
+   motor=https://binaries.prisma.sh/all_commits/VERSION/PLATAFORMA/schema-engine
+   curl -fsSL "$motor.gz" | gunzip | sha256sum
+   curl -fsSL "$motor.sha256"
+   ```
+
+4. Repite el paso 3 desde otra red. Las dos huellas salen del mismo servidor, así que esto no descarta que lo hayan comprometido, pero sí que alguien altere la descarga por el camino.
+5. Cambia la versión y todas las huellas en `herramientas/src/prisma/huellas.ts`, en el mismo commit que la versión de Prisma, y ejecuta `pnpm verificar`.
+
+Para una plataforma nueva bastan los pasos 2 a 5, con su huella añadida a las demás.
 
 ## Próximos pasos
 

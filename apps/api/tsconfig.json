@@ -10,5 +10,11 @@
     "rootDir": ".",
     "outDir": "dist"
   },
-  "include": ["src", "pruebas", "vitest.config.ts", "vitest.config.integracion.ts"]
+  "include": [
+    "src",
+    "pruebas",
+    "prisma.config.ts",
+    "vitest.config.ts",
+    "vitest.config.integracion.ts"
+  ]
 }

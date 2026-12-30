@@ -7,6 +7,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { arrancar } from './arranque.js';
 
 const DIRECCION = '127.0.0.1';
+const ENTORNO = {
+  DIRECCION,
+  BD_CONTRASENA_APP: 'inventada',
+  CLAVES_DE_CIFRADO: `1:${'a'.repeat(64)}`,
+  ORIGEN_PUBLICO: 'http://localhost:5173',
+};
 
 let ocupante: Server;
 let puerto: string;
@@ -32,7 +38,7 @@ afterEach(async () => {
 it('atiende en la dirección y el puerto de las variables, y solo dentro de /api', async () => {
   ocupante.close();
   await once(ocupante, 'close');
-  aplicacion = await arrancar({ DIRECCION, PUERTO: puerto });
+  aplicacion = await arrancar({ ...ENTORNO, PUERTO: puerto });
 
   const respuesta = await fetch(`http://${DIRECCION}:${puerto}/api/servicio/estado`);
   expect(await respuesta.json()).toEqual({ estado: 'bien' });
@@ -41,7 +47,7 @@ it('atiende en la dirección y el puerto de las variables, y solo dentro de /api
 
 it('si falta una variable lo explica sin traza y termina con error', async () => {
   const registrar = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
-  aplicacion = await arrancar({ DIRECCION });
+  aplicacion = await arrancar(ENTORNO);
 
   expect(aplicacion).toBeUndefined();
   expect(registrar).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Falta PUERTO.'));
@@ -49,5 +55,5 @@ it('si falta una variable lo explica sin traza y termina con error', async () =>
 });
 
 it('no esconde los demás errores, como un puerto ocupado', async () => {
-  await expect(arrancar({ DIRECCION, PUERTO: puerto })).rejects.toThrow('EADDRINUSE');
+  await expect(arrancar({ ...ENTORNO, PUERTO: puerto })).rejects.toThrow('EADDRINUSE');
 });

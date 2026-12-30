@@ -1,0 +1,157 @@
+import { Controller, Get, HttpCode, HttpStatus, Post, SerializeOptions } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { afterEach, expect, it } from 'vitest';
+import { z } from 'zod';
+
+import { Publica } from './comun/decoradores/publica.js';
+import { UsuariaActual } from './comun/decoradores/usuaria-actual.js';
+import { PETICIONES_POR_MINUTO } from './comun/guards/limite-de-peticiones.js';
+import { crearAplicacion, ORIGEN } from '../pruebas/apoyo/crear-aplicacion.js';
+import { listarRutas } from '../pruebas/apoyo/rutas.js';
+
+const RUTAS_PUBLICAS = ['GET /servicio/estado'];
+
+@Controller('puertas')
+class ControladorDePuertas {
+  @Get()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  cerrada(): void {}
+
+  @Publica()
+  @Post()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  publica(): void {}
+
+  @Publica()
+  @Get('sin-usuaria')
+  @SerializeOptions({ schema: z.string() })
+  sinUsuaria(@UsuariaActual() usuariaId: string) {
+    return usuariaId;
+  }
+}
+
+let aplicacion: NestExpressApplication;
+
+afterEach(() => aplicacion.close());
+
+async function abrir(proxies: string[] = []) {
+  ({ aplicacion } = await crearAplicacion({
+    controladores: [ControladorDePuertas],
+    entorno: { PROXIES_DE_CONFIANZA: proxies },
+  }));
+  return request(aplicacion.getHttpServer());
+}
+
+it('solo son públicas las rutas de la lista permitida', async () => {
+  ({ aplicacion } = await crearAplicacion());
+
+  const publicas = listarRutas(aplicacion).filter(({ esPublica }) => esPublica);
+
+  expect(publicas.map(({ nombre }) => nombre)).toEqual(RUTAS_PUBLICAS);
+});
+
+it('todas las demás responden 401 sin sesión', async () => {
+  const api = await abrir();
+  const cerradas = listarRutas(aplicacion).filter(({ esPublica }) => !esPublica);
+
+  expect(cerradas.map(({ nombre }) => nombre)).toContain('GET /puertas');
+  for (const { nombre, metodo, direccion } of cerradas) {
+    const { status, body } = await api[metodo](`/api${direccion}`).set('Origin', ORIGEN);
+    expect({ nombre, status, codigo: body.codigo }).toEqual({
+      nombre,
+      status: 401,
+      codigo: 'SIN_SESION',
+    });
+  }
+});
+
+it.each(['__Host-sesion=', 'otra=abc'])('la cookie «%s» no llega a la base', async (cookie) => {
+  const api = await abrir();
+
+  expect((await api.get('/api/puertas').set('Cookie', cookie)).status).toBe(401);
+});
+
+it('si la base no responde, no se abre: falla sin contar nada', async () => {
+  const api = await abrir();
+
+  const respuesta = await api.get('/api/puertas').set('Cookie', '__Host-sesion=inventada');
+
+  expect(respuesta.status).toBe(500);
+  expect(respuesta.body.codigo).toBe('ERROR_INTERNO');
+});
+
+it('una ruta pública que pide la usuaria falla en vez de inventarla', async () => {
+  const api = await abrir();
+
+  expect((await api.get('/api/puertas/sin-usuaria')).status).toBe(500);
+});
+
+it.each([
+  ['el propio', ORIGEN, 204],
+  ['ausente', undefined, 403],
+  ['ajeno', 'https://malo.test', 403],
+  ['nulo', 'null', 403],
+  ['que solo empieza igual', `${ORIGEN}.malo.test`, 403],
+  ['con otro protocolo', 'http://oficina.test', 403],
+])('modificar algo con un origen %s', async (_caso, origen, estado) => {
+  const api = await abrir();
+  const peticion = api.post('/api/puertas');
+
+  const respuesta = await (origen ? peticion.set('Origin', origen) : peticion);
+
+  expect(respuesta.status).toBe(estado);
+});
+
+it.each(['/api/servicio/estado', '/api/no-existe'])(
+  'las cabeceras de seguridad van también en %s',
+  async (ruta) => {
+    const { headers } = await (await abrir()).get(ruta);
+
+    expect(headers).toMatchObject({
+      'cache-control': 'no-store',
+      'content-security-policy': "default-src 'none';frame-ancestors 'none'",
+      'referrer-policy': 'no-referrer',
+      'x-content-type-options': 'nosniff',
+    });
+    expect(headers['strict-transport-security']).toMatch(/^max-age=31536000/);
+    expect(headers).not.toHaveProperty('x-powered-by');
+    expect(headers).not.toHaveProperty('access-control-allow-origin');
+  },
+);
+
+async function gastarElLimite(api: Awaited<ReturnType<typeof abrir>>, ip: string) {
+  for (let i = 0; i < PETICIONES_POR_MINUTO; i += 1) {
+    await api.get('/api/servicio/estado').set('X-Forwarded-For', ip);
+  }
+}
+
+it('pasado el límite responde 429, y cuenta igual en todas las rutas', async () => {
+  const api = await abrir();
+  await gastarElLimite(api, '203.0.113.1');
+
+  const respuesta = await api.get('/api/puertas');
+
+  expect(respuesta.status).toBe(429);
+  expect(respuesta.body.codigo).toBe('DEMASIADAS_PETICIONES');
+  expect(Number(respuesta.headers['retry-after'])).toBeGreaterThan(0);
+});
+
+it('quien llama no puede cambiar de IP para saltarse el límite', async () => {
+  const api = await abrir();
+  await gastarElLimite(api, '203.0.113.1');
+
+  const respuesta = await api.get('/api/servicio/estado').set('X-Forwarded-For', '203.0.113.2');
+
+  expect(respuesta.status).toBe(429);
+});
+
+it('detrás de un servidor de confianza cuenta cada IP, y en IPv6 el bloque /64', async () => {
+  const api = await abrir(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+  await gastarElLimite(api, '2001:db8:0:1::1');
+  const pedirDesde = async (ip: string) =>
+    (await api.get('/api/servicio/estado').set('X-Forwarded-For', ip)).status;
+
+  expect(await pedirDesde('2001:db8:0:1:ffff::9')).toBe(429);
+  expect(await pedirDesde('2001:db8:0:2::1')).toBe(200);
+});

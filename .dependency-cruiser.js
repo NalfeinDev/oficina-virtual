@@ -130,7 +130,7 @@ export default {
     },
   ],
   options: {
-    doNotFollow: { path: 'node_modules' },
+    doNotFollow: { path: ['node_modules', '^apps/api/src/generado/'] },
     exclude: { path: '(^|/)(dist|dist-desarrollo|dist-medir|coverage)/' },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
