@@ -77,7 +77,9 @@ export function OficinaEn3D({
           elegido && 'max-lateral:-translate-y-[calc(var(--spacing-alto-panel)+1rem)]',
         )}
       >
-        <Button onClick={alVerTodo}>Ver toda la oficina</Button>
+        <Button variant="flotante" onClick={alVerTodo}>
+          Ver toda la oficina
+        </Button>
         <AyudaDeTeclas />
       </div>
     </>

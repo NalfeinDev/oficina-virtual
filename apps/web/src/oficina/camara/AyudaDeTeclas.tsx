@@ -12,7 +12,9 @@ const TECLAS = [
 export function AyudaDeTeclas() {
   return (
     <>
-      <Button popoverTarget={ID_DE_LA_AYUDA}>Teclas</Button>
+      <Button variant="flotante" popoverTarget={ID_DE_LA_AYUDA}>
+        Teclas
+      </Button>
       <div
         id={ID_DE_LA_AYUDA}
         popover="auto"

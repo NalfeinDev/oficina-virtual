@@ -3,19 +3,21 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
 
 const buttonVariants = cva(
-  'inline-flex min-h-toque shrink-0 cursor-pointer items-center justify-center gap-3 rounded-control text-sm font-bold text-tinta outline-tinta transition-colors select-none hover:bg-fondo focus-visible:outline-3',
+  'inline-flex min-h-toque shrink-0 cursor-pointer items-center justify-center gap-3 rounded-control text-sm font-bold outline-tinta transition-colors select-none focus-visible:outline-3',
   {
     variants: {
       variant: {
-        flotante: 'bg-superficie shadow-superficie focus-visible:outline-offset-2',
-        suave: 'focus-visible:-outline-offset-3',
+        principal: 'bg-tinta text-superficie hover:bg-tinta-suave focus-visible:outline-offset-2',
+        flotante:
+          'bg-superficie text-tinta shadow-superficie hover:bg-fondo focus-visible:outline-offset-2',
+        suave: 'text-tinta hover:bg-fondo focus-visible:-outline-offset-3',
       },
       size: {
         texto: 'px-4',
         icono: 'w-toque',
       },
     },
-    defaultVariants: { variant: 'flotante', size: 'texto' },
+    defaultVariants: { variant: 'principal', size: 'texto' },
   },
 );
 

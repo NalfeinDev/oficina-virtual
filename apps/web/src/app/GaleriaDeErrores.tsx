@@ -1,5 +1,8 @@
+import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { Link, useParams } from 'react-router';
 
+import { AgenteDibujado } from '../compartido/agentes/AgenteDibujado';
+import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
 import { type Fallo, FALLOS } from '../compartido/errores/fallos';
 import { PaginaDeError } from '../compartido/errores/PaginaDeError';
 import { PantallaDeError } from '../compartido/errores/PantallaDeError';
@@ -27,6 +30,20 @@ export function GaleriaDeErrores() {
               alPulsar={noHacerNada}
               identificador={nombre === 'inesperado' ? IDENTIFICADOR_INVENTADO : undefined}
             />
+          </li>
+        ))}
+      </ul>
+      <h2 className="mt-8 mb-4 text-xl font-bold">Agentes</h2>
+      <ul className="flex flex-wrap gap-4">
+        {DEPARTAMENTOS.map((id) => (
+          <li
+            key={id}
+            className="rounded-superficie bg-superficie p-3 text-center shadow-superficie"
+          >
+            <svg aria-hidden viewBox="10 0 104 112" className="h-36">
+              <AgenteDibujado agente={id} expresion="mediaSonrisa" />
+            </svg>
+            {FICHAS_DE_DEPARTAMENTOS[id].avatar}
           </li>
         ))}
       </ul>

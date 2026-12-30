@@ -22,7 +22,7 @@ export function PantallaDeError({
   identificador,
   tituloDeLaPagina,
 }: PropiedadesPantallaDeError) {
-  const { dibujo, frase, explicacion, boton } = FALLOS[fallo];
+  const { expresion, dibujo, frase, explicacion, boton } = FALLOS[fallo];
   const Titulo = tituloDeLaPagina ? 'h1' : 'h2';
 
   return (
@@ -30,7 +30,7 @@ export function PantallaDeError({
       role={tituloDeLaPagina ? undefined : 'alert'}
       className="mx-auto flex max-w-sm flex-col items-center gap-4 p-5 text-center text-tinta"
     >
-      <IlustracionDeError agente={agente} dibujo={dibujo} />
+      <IlustracionDeError agente={agente} expresion={expresion} dibujo={dibujo} />
       <div>
         <p className="text-lg leading-7">«{frase}»</p>
         <p className="text-sm text-tinta-suave">{FICHAS_DE_DEPARTAMENTOS[agente].avatar}</p>
