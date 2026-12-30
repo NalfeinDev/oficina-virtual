@@ -12,7 +12,7 @@ import { avanzarMuelle, crearMuelle, estaParado, llegarDeGolpe, type Muelle } fr
 import { calcularPosicionDeLaCamara, llevarAlSuelo, type PuntoDePantalla } from './suelo';
 
 const SUAVIDAD = { alVolar: 0.3, conRueda: 0.18, alArrastrar: 0.08 };
-const SEGUNDOS_DEL_PRIMER_FOTOGRAMA = 1 / 60;
+export const SEGUNDOS_DEL_PRIMER_FOTOGRAMA = 1 / 60;
 const MOVIMIENTO_INVISIBLE = 1e-4;
 
 export class VistaDeLaOficina {

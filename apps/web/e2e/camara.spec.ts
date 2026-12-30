@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
+import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
 import { prueba } from './apoyo/prueba.js';
 
 const JUNTO_A_KIRO = { x: 640, y: 480 };
@@ -126,4 +127,56 @@ prueba('el medidor de fps no llega a la versión publicada', async ({ page }) =>
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
 
   await expect(page.getByLabel('Rendimiento')).toBeHidden();
+});
+
+prueba('solo con el teclado: acercar, desplazar, girar y volver', async ({ page }) => {
+  const alAbrir = await medir(page, 'Kiro');
+  await page.keyboard.press('Tab');
+  const escena = page.getByRole('application', { name: 'Cámara de la oficina' });
+  await expect(escena).toBeFocused();
+  const marco = await escena.evaluate((zona) => getComputedStyle(zona, '::after').outlineStyle);
+  expect(marco).toBe('solid');
+
+  await page.keyboard.press('+', { delay: 600 });
+  await esperarQuieta(page);
+  const deCerca = await medir(page, 'Kiro');
+  await page.keyboard.press('ArrowRight', { delay: 100 });
+  await esperarQuieta(page);
+  const desplazado = await medir(page, 'Kiro');
+  expect(desplazado.x).toBeLessThan(deCerca.x - 20);
+  expect(desplazado.y).toBeCloseTo(deCerca.y, 0);
+
+  await page.keyboard.press('Shift+ArrowRight', { delay: 200 });
+  await esperarQuieta(page);
+  expect(await medir(page, 'Kiro')).not.toEqual(desplazado);
+
+  await page.keyboard.press('Home');
+  await expect(buscarRotulo(page, 'Emma')).toBeVisible();
+  await esperarQuieta(page);
+  const alVolver = await medir(page, 'Kiro');
+  expect(alVolver.x).toBeCloseTo(alAbrir.x, 0);
+  expect(alVolver.y).toBeCloseTo(alAbrir.y, 0);
+});
+
+prueba('las teclas no hacen nada si el foco no está en la oficina', async ({ page }) => {
+  const antes = await medir(page, 'Kiro');
+  await page.getByRole('button', { name: 'Teclas' }).focus();
+  await page.keyboard.press('+', { delay: 300 });
+  await esperarQuieta(page);
+
+  expect(await medir(page, 'Kiro')).toEqual(antes);
+});
+
+prueba('la ayuda de las teclas se abre con el teclado y se cierra con Esc', async ({ page }) => {
+  const boton = page.getByRole('button', { name: 'Teclas' });
+  const ayuda = page.getByText('Mayús + ← o →');
+  await expect(ayuda).toBeHidden();
+  await boton.focus();
+  await page.keyboard.press('Enter');
+  await expect(ayuda).toBeVisible();
+  expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
+
+  await page.keyboard.press('Escape');
+  await expect(ayuda).toBeHidden();
+  await expect(boton).toBeFocused();
 });

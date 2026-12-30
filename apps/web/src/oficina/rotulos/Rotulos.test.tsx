@@ -10,6 +10,8 @@ import { ColocarRotulos } from './ColocarRotulos';
 import { LUGARES_CON_ROTULO } from './lugares-con-rotulo';
 import { Rotulos } from './Rotulos';
 
+const SIN_TECLADO = { current: null };
+
 beforeEach(() => {
   simularPreferenciaDeMovimiento(true);
 });
@@ -22,7 +24,7 @@ async function colocarEn(width: number, height: number) {
   render(<Rotulos contenedor={contenedor} />);
   const { advanceFrames, unmount } = await create(
     <>
-      <Camara mando={createRef()} />
+      <Camara mando={createRef()} zonaConFoco={SIN_TECLADO} />
       <ColocarRotulos contenedor={contenedor} />
     </>,
     { orthographic: true, width, height },
@@ -87,7 +89,7 @@ describe('rótulos', () => {
     }
     const { advanceFrames, unmount } = await create(
       <>
-        <Camara mando={createRef()} />
+        <Camara mando={createRef()} zonaConFoco={SIN_TECLADO} />
         <ColocarRotulos contenedor={contenedor} />
         <Espia />
       </>,
@@ -114,7 +116,7 @@ describe('rótulos', () => {
     const camara = { orthographic: true, width: 1440, height: 900 };
     const pintar = () => (
       <>
-        <Camara mando={createRef()} />
+        <Camara mando={createRef()} zonaConFoco={SIN_TECLADO} />
         <ColocarRotulos contenedor={contenedor} />
       </>
     );

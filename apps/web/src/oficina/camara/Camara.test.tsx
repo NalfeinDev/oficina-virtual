@@ -20,6 +20,7 @@ afterEach(() => {
 async function montarCamara() {
   const alPintar = vi.fn<ProfilerOnRenderCallback>();
   const mando = createRef<MandoDeLaCamara>();
+  const zonaConFoco = { current: document.createElement('div') };
   let leerEstado: (() => RootState) | undefined;
   function Espia() {
     leerEstado = useThree(({ get }) => get);
@@ -27,14 +28,14 @@ async function montarCamara() {
   }
   const escena = await create(
     <Profiler id="escena" onRender={alPintar}>
-      <Camara mando={mando} />
+      <Camara mando={mando} zonaConFoco={zonaConFoco} />
       <Escena colores={COLORES_DE_PRUEBA} />
       <Espia />
     </Profiler>,
     { orthographic: true, width: 1000, height: 1000 },
   );
   if (!leerEstado) throw new Error('La escena no se ha montado');
-  return { ...escena, mando, leerEstado, alPintar };
+  return { ...escena, mando, zonaConFoco, leerEstado, alPintar };
 }
 
 it('la cámara de la escena se adapta a la ventana', async () => {
@@ -61,6 +62,30 @@ it('mover la cámara no vuelve a renderizar nada en React', async () => {
   expect(leerEstado().camera.zoom).toBeCloseTo(antes);
 
   expect(pintadosAlAbrir).toBeGreaterThan(0);
+  expect(alPintar).toHaveBeenCalledTimes(pintadosAlAbrir);
+  await unmount();
+});
+
+it('con una tecla pulsada se mueve sin parar, y al soltarla se para', async () => {
+  const { leerEstado, zonaConFoco, alPintar, advanceFrames, unmount } = await montarCamara();
+  const pintadosAlAbrir = alPintar.mock.calls.length;
+  await advanceFrames(1, 0.01);
+  const zooms = [leerEstado().camera.zoom];
+  const tecla = { key: '+', code: 'NumpadAdd' };
+
+  zonaConFoco.current.dispatchEvent(new KeyboardEvent('keydown', tecla));
+  for (let i = 0; i < 4; i++) {
+    await advanceFrames(5, 1 / 60);
+    zooms.push(leerEstado().camera.zoom);
+  }
+  zonaConFoco.current.dispatchEvent(new KeyboardEvent('keyup', tecla));
+  await advanceFrames(200, 1 / 60);
+  const parada = leerEstado().camera.zoom;
+  await advanceFrames(5, 1 / 60);
+
+  expect(zooms).toEqual(zooms.toSorted((uno, otro) => uno - otro));
+  expect(new Set(zooms).size).toBe(5);
+  expect(leerEstado().camera.zoom).toBe(parada);
   expect(alPintar).toHaveBeenCalledTimes(pintadosAlAbrir);
   await unmount();
 });

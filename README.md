@@ -4,7 +4,7 @@
 
 Una oficina virtual en 3D para organizar la vida personal de una sola persona. Cada departamento (gastos, estudios, agenda, salud…) tendrá su zona y un personaje que avisa cuando algo necesita atención. El personaje prepara y avisa; la decisión siempre es de la persona.
 
-**Está en desarrollo.** De momento existen los cimientos (el monorepo, la API, la web, la base de datos y todas las comprobaciones) y la oficina en 3D hecha con cubos: nueve zonas, cada una con su color, sus muebles y su rótulo, y al fondo una cafetería y una sala de juegos. La cámara se mueve con el ratón: rueda para acercar, arrastrar para desplazarse y botón derecho para girar. Todavía no hay modelos ni personajes.
+**Está en desarrollo.** De momento existen los cimientos (el monorepo, la API, la web, la base de datos y todas las comprobaciones) y la oficina en 3D hecha con cubos: nueve zonas, cada una con su color, sus muebles y su rótulo, y al fondo una cafetería y una sala de juegos. La cámara se mueve con el ratón: rueda para acercar, arrastrar para desplazarse y botón derecho para girar. También con el teclado: el botón «Teclas» dice cuáles. Todavía no hay modelos ni personajes.
 
 ## Tecnologías
 

@@ -3,13 +3,17 @@ import { type RefObject, useImperativeHandle, useLayoutEffect, useState } from '
 
 import { useGestosDeCamara } from './useGestosDeCamara';
 import { useMovimientoDeCamara } from './useMovimientoDeCamara';
+import { useTecladoDeCamara } from './useTecladoDeCamara';
 import { VistaDeLaOficina } from './vista';
 
 export interface MandoDeLaCamara {
   verTodo: () => void;
 }
 
-export function useCamaraOficina(mando: RefObject<MandoDeLaCamara | null>): void {
+export function useCamaraOficina(
+  mando: RefObject<MandoDeLaCamara | null>,
+  zonaConFoco: RefObject<HTMLElement | null>,
+): void {
   const [vista] = useState(() => new VistaDeLaOficina());
   const leerEstado = useThree(({ get }) => get);
   const tamanio = useThree(({ size }) => size);
@@ -27,5 +31,6 @@ export function useCamaraOficina(mando: RefObject<MandoDeLaCamara | null>): void
   }));
 
   useGestosDeCamara(vista);
-  useMovimientoDeCamara(vista);
+  const teclado = useTecladoDeCamara(vista, zonaConFoco);
+  useMovimientoDeCamara(vista, teclado);
 }
