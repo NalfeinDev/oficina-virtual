@@ -25,7 +25,8 @@ describe('estado del servicio', () => {
       imports: [AppModule],
       controllers: [ControladorIndiscreto],
     }).compile();
-    aplicacion = modulo.createNestApplication({ logger: false });
+    aplicacion = modulo.createNestApplication();
+    aplicacion.useLogger(false);
     configurarAplicacion(aplicacion);
     await aplicacion.init();
   });

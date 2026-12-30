@@ -12,9 +12,15 @@
     "compilar:contratos": "pnpm --filter @oficina/contratos compilar",
     "tipos": "pnpm compilar:contratos && pnpm -r --parallel tipos",
     "test": "pnpm compilar:contratos && pnpm -r --parallel test",
-    "test:api": "pnpm compilar:contratos && pnpm --filter @oficina/api test:api"
+    "test:api": "pnpm compilar:contratos && pnpm --filter @oficina/api test:api",
+    "lint": "pnpm compilar:contratos && oxlint && prettier --check . && depcruise apps packages",
+    "formatear": "prettier --write ."
   },
   "devDependencies": {
+    "dependency-cruiser": "^18.9.1",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "prettier": "^3.10.3",
     "typescript": "~6.0.3"
   }
 }

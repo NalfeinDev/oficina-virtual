@@ -4,11 +4,7 @@ const PUERTO_MAXIMO = 65_535;
 
 const esquemaEntorno = z.object({
   DIRECCION: z.ipv4(),
-  PUERTO: z
-    .string()
-    .regex(/^\d+$/)
-    .transform(Number)
-    .pipe(z.int().min(1).max(PUERTO_MAXIMO)),
+  PUERTO: z.string().regex(/^\d+$/).transform(Number).pipe(z.int().min(1).max(PUERTO_MAXIMO)),
 });
 
 export type Entorno = z.infer<typeof esquemaEntorno>;
