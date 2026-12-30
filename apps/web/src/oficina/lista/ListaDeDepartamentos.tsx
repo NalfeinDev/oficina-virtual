@@ -4,9 +4,8 @@ import { useId } from 'react';
 import { NavLink } from 'react-router';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
-import { ICONOS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/iconos';
-
-const FOCO = 'focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-tinta';
+import { IconoDeDepartamento } from '../../compartido/departamentos/IconoDeDepartamento';
+import { Button } from '../../compartido/interfaz/button';
 
 interface PropiedadesListaDeDepartamentos {
   estaAbierta: boolean;
@@ -23,22 +22,22 @@ export function ListaDeDepartamentos({
   return (
     <nav
       aria-label="Departamentos"
-      className="absolute top-4 left-4 z-10 max-h-[calc(100dvh-6rem)] w-60 overflow-y-auto rounded-xl bg-white p-2 text-tinta shadow-md"
+      className="absolute top-margen left-margen z-10 max-h-[calc(100dvh-6rem)] w-68 overflow-y-auto rounded-superficie bg-superficie p-2 text-tinta shadow-superficie"
     >
-      <button
-        type="button"
+      <Button
+        variant="suave"
         aria-expanded={estaAbierta}
         aria-controls={idDeLaLista}
-        className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-bold hover:bg-fondo ${FOCO}`}
+        className="w-full justify-start px-3"
         onClick={alAbrirOPlegar}
       >
         <IconoDelBoton aria-hidden className="size-5" />
         Departamentos
-      </button>
+      </Button>
       <div
         id={idDeLaLista}
         inert={!estaAbierta}
-        className={`grid transition-[grid-template-rows,opacity] duration-300 motion-reduce:transition-none ${estaAbierta ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}
+        className={`grid transition-[grid-template-rows,opacity] duration-900 ease-camara motion-reduce:transition-none ${estaAbierta ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}
       >
         <ul className="min-h-0 overflow-hidden">
           {DEPARTAMENTOS.map((id) => (
@@ -51,20 +50,13 @@ export function ListaDeDepartamentos({
 }
 
 function ElementoDeLaLista({ id }: { id: (typeof DEPARTAMENTOS)[number] }) {
-  const Icono = ICONOS_DE_DEPARTAMENTOS[id];
-
   return (
     <li>
       <NavLink
         to={`/${id}`}
-        className={`group flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm hover:bg-fondo aria-[current=page]:bg-fondo aria-[current=page]:font-bold ${FOCO}`}
+        className="group flex min-h-toque items-center gap-3 rounded-control px-3 text-sm outline-tinta hover:bg-fondo focus-visible:outline-3 focus-visible:-outline-offset-3 aria-[current=page]:bg-fondo aria-[current=page]:font-bold"
       >
-        <span
-          className="grid size-7 shrink-0 place-items-center rounded-lg"
-          style={{ backgroundColor: `var(--color-departamento-${id})` }}
-        >
-          <Icono aria-hidden className="size-4" />
-        </span>
+        <IconoDeDepartamento departamento={id} />
         {FICHAS_DE_DEPARTAMENTOS[id].nombre}
         <Check
           aria-hidden

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 const ANCHO_PARA_EMPEZAR_ABIERTA = 1440;
-const PIXELES_QUE_OCUPA = 256;
+const PIXELES_QUE_OCUPA = 288;
 
 export function useListaPlegable() {
   const [estaAbierta, setEstaAbierta] = useState(

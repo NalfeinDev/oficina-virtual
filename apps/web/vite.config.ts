@@ -32,6 +32,7 @@ export default defineConfig(({ command, mode }) => {
     test: {
       environment: 'jsdom',
       maxWorkers: 2,
+      css: true,
       include: ['src/**/*.test.{ts,tsx}'],
       setupFiles: ['src/pruebas/preparar.ts'],
       coverage: {

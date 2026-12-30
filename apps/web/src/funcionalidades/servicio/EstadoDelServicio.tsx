@@ -1,3 +1,5 @@
+import { Button } from '../../compartido/interfaz/button';
+
 interface PropiedadesEstadoDelServicio {
   situacion: 'pending' | 'success' | 'error';
   alReintentar: () => void;
@@ -12,9 +14,7 @@ export function EstadoDelServicio({ situacion, alReintentar }: PropiedadesEstado
       <p className="mb-4">
         No hemos podido conectar con la oficina. Prueba otra vez en un momento.
       </p>
-      <button type="button" className="rounded border px-4 py-2" onClick={alReintentar}>
-        Reintentar
-      </button>
+      <Button onClick={alReintentar}>Reintentar</Button>
     </div>
   );
 }

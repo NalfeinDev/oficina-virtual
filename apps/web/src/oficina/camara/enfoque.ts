@@ -1,3 +1,4 @@
+import type { HuecoDelPanel } from '../../compartido/panel/medidas-del-panel';
 import {
   ALTO_MAXIMO_SOBRE_LA_PLATAFORMA,
   CENTRO_DEL_SUELO,
@@ -8,8 +9,6 @@ import { ALTURA_DE_LA_MIRADA, calcularZoomCompleto, type Tamanio } from './encaj
 import { calcularLibertad, MITAD_DEL_SUELO } from './limites';
 import { llevarAlSuelo, type PuntoDelSuelo } from './suelo';
 
-const ANCHO_DEL_PANEL = 420;
-const PARTE_MAXIMA_PARA_EL_PANEL = 0.45;
 const MARGEN_EN_METROS = 1.6;
 
 const DIAGONAL_DE_ZONA = LADO_DE_ZONA * Math.SQRT2;
@@ -21,22 +20,18 @@ const ALTO_VISIBLE =
 const DE_LA_MIRADA_AL_MEDIO_DE_LA_ZONA =
   (ALTO_MAXIMO_SOBRE_LA_PLATAFORMA / 2 - ALTURA_DE_LA_MIRADA) * Math.cos(ELEVACION_DE_LA_CAMARA);
 
-export function calcularAnchoDelPanel(anchoDeLaVentana: number): number {
-  return Math.min(ANCHO_DEL_PANEL, anchoDeLaVentana * PARTE_MAXIMA_PARA_EL_PANEL);
-}
-
 export function calcularEnfoque(
   centroDeZona: PuntoDelSuelo,
   { width, height }: Tamanio,
+  { derecha, abajo }: HuecoDelPanel,
   giro: number,
 ) {
-  const anchoDelPanel = calcularAnchoDelPanel(width);
-  const zoom = Math.min((width - anchoDelPanel) / ANCHO_VISIBLE, height / ALTO_VISIBLE);
-  const desdeElCentroDeLaVentana = {
-    x: -anchoDelPanel / 2 / zoom,
-    y: DE_LA_MIRADA_AL_MEDIO_DE_LA_ZONA,
+  const zoom = Math.min((width - derecha) / ANCHO_VISIBLE, (height - abajo) / ALTO_VISIBLE);
+  const desdeElCentroDelHueco = {
+    x: -derecha / 2 / zoom,
+    y: DE_LA_MIRADA_AL_MEDIO_DE_LA_ZONA - abajo / 2 / zoom,
   };
-  const enElSuelo = llevarAlSuelo(desdeElCentroDeLaVentana, giro);
+  const enElSuelo = llevarAlSuelo(desdeElCentroDelHueco, giro);
   return { x: centroDeZona.x - enElSuelo.x, z: centroDeZona.z - enElSuelo.z, zoom };
 }
 

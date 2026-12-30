@@ -91,7 +91,8 @@ export class VistaDeLaOficina {
   }
 
   enfocar(centroDeZona: PuntoDelSuelo): void {
-    const enfoque = calcularEnfoque(centroDeZona, this.hueco.alFinal, this.ejes.giro.destino);
+    const { alFinal, delPanel } = this.hueco;
+    const enfoque = calcularEnfoque(centroDeZona, alFinal, delPanel, this.ejes.giro.destino);
     this.zonaEnfocada = centroDeZona;
     this.alcance = calcularAlcanceHasta(enfoque, this.hueco.alFinal);
     this.viajarA(enfoque);

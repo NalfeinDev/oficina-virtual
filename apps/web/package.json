@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#interfaz/*": "./src/compartido/interfaz/*.tsx"
+  },
   "scripts": {
     "compilar": "vite build",
     "medir": "vite build --mode medir --outDir dist-medir && vite preview --mode medir --outDir dist-medir --port 5174 --open '/?fps'",
@@ -12,9 +15,13 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@fontsource/nunito": "^5.3.1",
     "@oficina/contratos": "workspace:*",
     "@react-three/fiber": "^9.8.2",
     "@tanstack/react-query": "^5.108.9",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "lucide-react": "^1.96.0",
     "react": "~19.3.1",
     "react-dom": "~19.3.1",

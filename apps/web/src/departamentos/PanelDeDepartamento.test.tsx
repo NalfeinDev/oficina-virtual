@@ -1,0 +1,91 @@
+import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { expect, it } from 'vitest';
+
+import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
+import { FRASES_DE_LOS_AGENTES } from './frases';
+import { PanelDeDepartamento } from './PanelDeDepartamento';
+
+function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
+  const [elegido, setElegido] = useState<Departamento | undefined>(alEmpezar);
+  return (
+    <>
+      <button type="button" onClick={() => setElegido('salud')}>
+        Ir a salud
+      </button>
+      <button type="button" onClick={() => setElegido('gastos')}>
+        Ir a gastos
+      </button>
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- hace de escena */}
+      <div role="application" tabIndex={0} onPointerUp={() => setElegido('hogar')} />
+      <PanelDeDepartamento elegido={elegido} alCerrar={() => setElegido(undefined)} />
+    </>
+  );
+}
+
+const buscarPanel = () => screen.queryByRole('dialog');
+
+it.each(DEPARTAMENTOS)('el de %s dice su nombre, su agente, su frase y que está en obras', (id) => {
+  render(<Oficina alEmpezar={id} />);
+  const { nombre, avatar } = FICHAS_DE_DEPARTAMENTOS[id];
+  const panel = screen.getByRole('dialog', { name: nombre });
+
+  expect(panel).toHaveAccessibleDescription(`Con ${avatar}`);
+  expect(within(panel).getByText(`«${FRASES_DE_LOS_AGENTES[id]}»`)).toBeInTheDocument();
+  expect(within(panel).getByText('En obras.')).toBeInTheDocument();
+  expect(within(panel).getAllByRole('button')).toHaveLength(1);
+});
+
+it('sin departamento elegido no hay panel', () => {
+  render(<Oficina />);
+
+  expect(buscarPanel()).not.toBeInTheDocument();
+});
+
+it('desde un botón el foco va al panel, y al cerrarlo vuelve', async () => {
+  const usuaria = userEvent.setup();
+  render(<Oficina />);
+  await usuaria.click(screen.getByRole('button', { name: 'Ir a salud' }));
+  await waitFor(() => expect(buscarPanel()).toHaveFocus());
+
+  await usuaria.click(screen.getByRole('button', { name: 'Cerrar el panel' }));
+
+  await waitFor(() => expect(buscarPanel()).not.toBeInTheDocument());
+  expect(screen.getByRole('button', { name: 'Ir a salud' })).toHaveFocus();
+});
+
+it('desde la escena el foco se queda en ella', async () => {
+  const usuaria = userEvent.setup();
+  render(<Oficina />);
+  await usuaria.click(screen.getByRole('application'));
+
+  expect(await screen.findByRole('dialog', { name: 'Agenda y hogar' })).toBeInTheDocument();
+  expect(screen.getByRole('application')).toHaveFocus();
+});
+
+it('al elegir otro departamento cambia el contenido del mismo panel', async () => {
+  const usuaria = userEvent.setup();
+  render(<Oficina alEmpezar="salud" />);
+  const panel = buscarPanel();
+  await usuaria.click(screen.getByRole('button', { name: 'Ir a gastos' }));
+
+  expect(buscarPanel()).toBe(panel);
+  expect(panel).toHaveAccessibleName('Gastos y ahorro');
+  expect(panel).toHaveFocus();
+});
+
+it('si la página se repinta, el panel sigue igual y no le quita el foco a nadie', async () => {
+  const usuaria = userEvent.setup();
+  const { rerender } = render(<Oficina alEmpezar="salud" />);
+  const panel = buscarPanel();
+  await usuaria.tab();
+  const conFoco = document.activeElement;
+
+  rerender(<Oficina alEmpezar="salud" />);
+
+  expect(buscarPanel()).toBe(panel);
+  expect(panel).toHaveAccessibleName('Salud y bienestar');
+  expect(conFoco).toHaveFocus();
+});

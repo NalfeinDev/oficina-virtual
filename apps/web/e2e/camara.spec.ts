@@ -2,32 +2,9 @@ import { expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
 import { prueba } from './apoyo/prueba.js';
+import { buscarRotulo, esperarQuieta, medir } from './apoyo/rotulos.js';
 
 const JUNTO_A_KIRO = { x: 640, y: 480 };
-
-function buscarRotulo(page: Page, avatar: string) {
-  return page
-    .locator('figure [aria-hidden] > div')
-    .filter({ has: page.getByText(avatar, { exact: true }) });
-}
-
-async function medir(page: Page, avatar: string) {
-  const caja = await buscarRotulo(page, avatar).boundingBox();
-  if (!caja) throw new Error(`El rótulo de ${avatar} no está`);
-  return { x: caja.x + caja.width / 2, y: caja.y + caja.height };
-}
-
-async function esperarQuieta(page: Page) {
-  let anterior = '';
-  await expect
-    .poll(async () => {
-      const ahora = await medir(page, 'Kiro').then(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`);
-      const estaQuieta = ahora === anterior;
-      anterior = ahora;
-      return estaQuieta;
-    })
-    .toBe(true);
-}
 
 async function arrastrar(page: Page, boton: 'left' | 'right', x: number, y: number) {
   await page.mouse.move(JUNTO_A_KIRO.x, JUNTO_A_KIRO.y);

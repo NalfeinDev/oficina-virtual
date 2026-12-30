@@ -1,3 +1,7 @@
+import {
+  calcularHuecoDelPanel,
+  type HuecoDelPanel,
+} from '../../compartido/panel/medidas-del-panel';
 import type { Ejes } from './ejes';
 import type { Tamanio } from './encaje';
 
@@ -17,6 +21,10 @@ export class HuecoLibre {
 
   get alFinal(): Tamanio {
     return this.quitar(this.parteTapada.destino);
+  }
+
+  get delPanel(): HuecoDelPanel {
+    return calcularHuecoDelPanel(this.ventana);
   }
 
   get desvioDelCentro(): number {

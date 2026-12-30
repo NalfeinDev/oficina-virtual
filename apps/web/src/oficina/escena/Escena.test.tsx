@@ -95,3 +95,17 @@ it('la oficina completa no se pasa de mallas', async () => {
   expect(mallas.length).toBeLessThanOrEqual(MAXIMO_DE_MALLAS_CON_SITIO_PARA_CRECER);
   await unmount();
 });
+
+it('el marco señala la zona elegida, con su color, y pasa a la siguiente', async () => {
+  const { scene, update, unmount } = await create(<Escena colores={COLORES_DE_PRUEBA} />);
+  expect(scene.findAllByProps({ name: 'marco' })).toEqual([]);
+
+  for (const id of ['salud', 'gastos'] as const) {
+    await update(<Escena colores={COLORES_DE_PRUEBA} elegido={id} />);
+    const marco = scene.findByProps({ name: 'marco' }).instance;
+
+    expect(marco.position).toMatchObject(calcularCentroDeZona(id));
+    expect(marco).toHaveProperty('material.color', new Color(COLORES_DE_PRUEBA.zonas[id]));
+  }
+  await unmount();
+});

@@ -1,7 +1,9 @@
 import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { Canvas } from '@react-three/fiber';
+import { cn } from 'cn';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
+import { Button } from '../compartido/interfaz/button';
 import { AyudaDeTeclas, ID_DE_LA_AYUDA } from './camara/AyudaDeTeclas';
 import { Camara } from './camara/Camara';
 import { Escena } from './escena/Escena';
@@ -41,7 +43,7 @@ export function OficinaVista({ elegido, claveDelViaje, alElegir }: PropiedadesOf
           tabIndex={0}
           aria-label="Cámara de la oficina"
           aria-describedby={ID_DE_LA_AYUDA}
-          className="relative h-full outline-none after:pointer-events-none after:absolute after:inset-1 after:rounded-xl after:outline-tinta focus-visible:after:outline-3"
+          className="relative h-full outline-none after:pointer-events-none after:absolute after:inset-1 after:rounded-superficie after:outline-tinta focus-visible:after:outline-3"
         >
           <Canvas
             orthographic
@@ -65,14 +67,13 @@ export function OficinaVista({ elegido, claveDelViaje, alElegir }: PropiedadesOf
         </div>
         <Rotulos contenedor={contenedorDeRotulos} elegido={elegido} />
       </figure>
-      <div className="absolute bottom-4 left-4 flex gap-2">
-        <button
-          type="button"
-          className="min-h-11 cursor-pointer rounded-xl bg-white px-4 text-sm font-bold text-tinta shadow-md hover:bg-fondo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-tinta"
-          onClick={verTodo}
-        >
-          Ver toda la oficina
-        </button>
+      <div
+        className={cn(
+          'absolute bottom-margen left-margen flex gap-2 transition-[translate] duration-900 ease-camara motion-reduce:transition-none',
+          elegido && 'max-lateral:-translate-y-[calc(var(--spacing-alto-panel)+1rem)]',
+        )}
+      >
+        <Button onClick={verTodo}>Ver toda la oficina</Button>
         <AyudaDeTeclas />
       </div>
       <MedidorOpcional />

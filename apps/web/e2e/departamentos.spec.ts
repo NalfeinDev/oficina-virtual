@@ -2,11 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
 import { prueba } from './apoyo/prueba.js';
-
-const buscarRotulo = (page: Page, avatar: string) =>
-  page
-    .locator('figure [aria-hidden] > div')
-    .filter({ has: page.getByText(avatar, { exact: true }) });
+import { buscarRotulo } from './apoyo/rotulos.js';
 
 async function medirCentro(page: Page, avatar: string) {
   const caja = await buscarRotulo(page, avatar).boundingBox();
@@ -72,7 +68,8 @@ prueba('la lista se maneja con el teclado y no tapa la oficina', async ({ page }
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/salud');
-  await expect(buscarElegido(page)).toBeFocused();
+  await expect(page.getByRole('dialog')).toBeFocused();
+  await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Departamentos' }).press('Enter');

@@ -2,6 +2,7 @@ import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { Vector3 } from 'three';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { calcularHuecoDelPanel } from '../../compartido/panel/medidas-del-panel';
 import {
   type CamaraDePrueba,
   DERECHO,
@@ -12,9 +13,8 @@ import {
 import { ALTO_MAXIMO_SOBRE_LA_PLATAFORMA, CENTRO_DEL_SUELO } from '../configuracion/medidas';
 import { calcularCentroDeZona } from '../configuracion/plano';
 import { calcularZoomCompleto } from './encaje';
-import { calcularAnchoDelPanel } from './enfoque';
 
-const ANCHO_LIBRE = VENTANA.width - calcularAnchoDelPanel(VENTANA.width);
+const ANCHO_LIBRE = VENTANA.width - calcularHuecoDelPanel(VENTANA).derecha;
 const MEDIA_ZONA = 3.5;
 let prueba: CamaraDePrueba;
 
@@ -92,6 +92,22 @@ describe('viaje a una zona', () => {
     expect(prueba.camara.position.distanceTo(completa)).toBeLessThan(0.01);
   });
 
+  it('en una ventana estrecha queda centrada por encima del panel', () => {
+    const { x, z } = calcularCentroDeZona('gastos');
+    prueba.vista.adaptarALaVentana({ width: 700, height: 900 });
+    prueba.vista.enfocar({ x, z });
+    prueba.dejarQuieta();
+    const medio = new Vector3(x, ALTO_MAXIMO_SOBRE_LA_PLATAFORMA / 2, z);
+    const { top, right, bottom, left } = prueba.camara;
+    Object.assign(prueba.camara, { left: -350, right: 350, top: 450, bottom: -450 });
+    prueba.camara.updateProjectionMatrix();
+    medio.project(prueba.camara);
+    Object.assign(prueba.camara, { top, right, bottom, left });
+
+    expect(medio.x).toBeCloseTo(0);
+    expect(((1 - medio.y) / 2) * 900).toBeCloseTo((900 - 292) / 2);
+  });
+
   it('si cambia la ventana, la zona sigue centrada', () => {
     prueba.vista.enfocar(calcularCentroDeZona('hogar'));
     prueba.dejarQuieta();
@@ -107,7 +123,7 @@ describe('viaje a una zona', () => {
 });
 
 describe('lista abierta a la izquierda', () => {
-  const TAPADO = 256;
+  const TAPADO = 288;
 
   it.each([undefined, 'hogar'] as const)('la cámara se aparta sin saltos (%s)', (elegida) => {
     if (elegida) prueba.vista.enfocar(calcularCentroDeZona(elegida));
