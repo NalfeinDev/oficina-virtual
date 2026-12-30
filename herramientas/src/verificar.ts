@@ -1,9 +1,11 @@
+import { comprobarComentarios } from './comentarios/comentarios-prohibidos.ts';
 import { ejecutarYContar, parteDePnpm } from './partes.ts';
 
 const CONTRATOS = 'Contratos';
 const COMPILACION = 'Compilación';
 
 await ejecutarYContar([
+  { nombre: 'Comentarios', ejecutar: comprobarComentarios },
   parteDePnpm(CONTRATOS, ['compilar:contratos']),
   parteDePnpm('Lint, formato y límites', ['lint'], [CONTRATOS]),
   parteDePnpm('Tipos', ['tipos'], [CONTRATOS]),

@@ -105,6 +105,7 @@ Levanta la base de datos, la API y la web, con recarga al guardar. Abre <http://
 | `pnpm test` | Pruebas unitarias |
 | `pnpm test:api` | Pruebas de integración y de permisos, con PostgreSQL real |
 | `pnpm test:e2e` | Pruebas en el navegador |
+| `pnpm comentarios` | Busca comentarios fuera de los permitidos |
 | `pnpm secretos` | Busca secretos en todo el historial |
 | `pnpm auditar` | Busca fallos conocidos en las dependencias de producción |
 

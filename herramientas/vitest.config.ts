@@ -9,6 +9,7 @@ export default defineConfig({
         'src/antes-del-commit.ts',
         'src/base-de-datos.ts',
         'src/buscar-en-historial.ts',
+        'src/comprobar-comentarios.ts',
         'src/desarrollo.ts',
         'src/verificar.ts',
       ],
