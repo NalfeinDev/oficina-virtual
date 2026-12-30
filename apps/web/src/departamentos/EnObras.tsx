@@ -10,7 +10,7 @@ export function EnObras({ departamento }: { departamento: Departamento }) {
       <p className="flex gap-3 text-sm leading-5 text-tinta-suave">
         <Hammer aria-hidden className="mt-0.5 size-4 shrink-0" />
         <span>
-          <strong className="text-tinta">En obras.</strong> Todavía estamos montando este despacho y
+          <strong className="text-tinta">En obras.</strong> Todavía estoy montando este despacho y
           aún no se puede usar.
         </span>
       </p>

@@ -49,15 +49,18 @@ it('la cámara de la escena se adapta a la ventana', async () => {
   await unmount();
 });
 
-it('mover la cámara no vuelve a renderizar nada en React', async () => {
+it('mover la cámara no renderiza nada en React ni pide recalcular las sombras', async () => {
   const { leerEstado, alPintar, advanceFrames, unmount } = await montarCamara();
   const pintadosAlAbrir = alPintar.mock.calls.length;
   await advanceFrames(1, 0.01);
   const antes = leerEstado().camera.zoom;
+  const { shadowMap } = leerEstado().gl;
+  shadowMap.needsUpdate = false;
 
   leerEstado().gl.domElement.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 }));
   await advanceFrames(30, 1 / 60);
   expect(leerEstado().camera.zoom).toBeGreaterThan(antes);
+  expect(shadowMap).toMatchObject({ autoUpdate: false, needsUpdate: false });
 
   expect(pintadosAlAbrir).toBeGreaterThan(0);
   expect(alPintar).toHaveBeenCalledTimes(pintadosAlAbrir);
