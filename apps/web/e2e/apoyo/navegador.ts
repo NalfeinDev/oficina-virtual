@@ -18,10 +18,6 @@ const esquemaNavegadores = z.object({
 const PUERTO_DEL_NAVEGADOR = 3000;
 const CARPETA_DE_NAVEGADORES = '/ms-playwright';
 
-/**
- * Playwright no da soporte a todos los Linux, así que el navegador va en su imagen
- * oficial y las pruebas, fuera. Devuelve la función que lo para.
- */
 export default async function prepararNavegador() {
   const { ruta, version } = localizarPlaywright();
   const entorno = await levantarNavegador(ruta, version);
@@ -35,7 +31,6 @@ export default async function prepararNavegador() {
   }
 
   const direccion = `${contenedor.getHost()}:${contenedor.getMappedPort(PUERTO_DEL_NAVEGADOR)}`;
-  // Playwright pasa a sus procesos las variables que se definen aquí.
   process.env['NAVEGADOR_WS'] = `ws://${direccion}/`;
   return () => entorno.down();
 }
@@ -67,7 +62,6 @@ async function levantarNavegador(
   }
 }
 
-/** La imagen y el paquete tienen que traer la misma revisión de Chromium. */
 async function comprobarNavegador(
   contenedor: StartedTestContainer,
   ruta: string,

@@ -8,7 +8,6 @@ const DISTANCIA = 60;
 const DISTANCIA_EN_PLANTA = (DISTANCIA * Math.cos(ELEVACION_DE_LA_CAMARA)) / Math.SQRT2;
 const ALTURA = ALTURA_DE_LA_MIRADA + DISTANCIA * Math.sin(ELEVACION_DE_LA_CAMARA);
 
-/** Mira la oficina desde la esquina y la encaja entera en el lienzo. */
 export function CamaraCompleta() {
   const leerEstado = useThree(({ get }) => get);
   const tamanio = useThree(({ size }) => size);

@@ -1,4 +1,3 @@
-// En JavaScript sencillo a propósito: tiene que funcionar justo con el Node equivocado.
 import { readFileSync } from 'node:fs';
 
 const necesaria = readFileSync(new URL('../../.node-version', import.meta.url), 'utf8').trim();

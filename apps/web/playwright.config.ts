@@ -7,7 +7,6 @@ const URL_WEB = `http://localhost:${PUERTO_WEB}`;
 export default defineConfig({
   testDir: 'e2e',
   globalSetup: './e2e/apoyo/navegador.ts',
-  // De una en una: todas usan el mismo puerto para la API.
   workers: 1,
   forbidOnly: Boolean(process.env['CI']),
   reporter: 'list',
@@ -15,7 +14,6 @@ export default defineConfig({
     baseURL: URL_WEB,
     connectOptions: {
       wsEndpoint: process.env['NAVEGADOR_WS'] ?? '',
-      // El navegador está en un contenedor: así llega al localhost de este equipo.
       exposeNetwork: '<loopback>',
     },
     screenshot: 'only-on-failure',

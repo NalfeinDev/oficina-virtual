@@ -35,7 +35,6 @@ prueba('los nueve colores llegan a la web compilada, en hexadecimal', async ({ p
   for (const color of colores) expect(color).toMatch(/^#[\da-f]{6}$/i);
 });
 
-/** Las medidas máximas son las de `formato-de-rotulo.ts`, que comprueba que caben en su zona. */
 const ROTULO_COMPLETO = { ancho: 164, alto: 40 };
 const ROTULO_CORTO = { ancho: 60, alto: 24 };
 const VENTANAS = [

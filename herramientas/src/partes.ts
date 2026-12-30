@@ -2,7 +2,6 @@ import { ejecutar } from './ejecutar.ts';
 
 export interface Parte {
   nombre: string;
-  /** Partes que tienen que haber pasado antes de empezar esta. */
   despuesDe?: string[];
   ejecutar: () => Promise<{ codigo: number | null; salida: string }>;
 }
@@ -17,15 +16,13 @@ export interface ParteTerminada {
 const MS_POR_SEGUNDO = 1000;
 const SIMBOLOS = { bien: '✔', mal: '✖', 'sin ejecutar': '–' } as const;
 
-/** Una parte que consiste en lanzar una orden de pnpm. */
-export function orden(nombre: string, argumentos: string[], despuesDe: string[] = []): Parte {
+export function parteDePnpm(nombre: string, argumentos: string[], despuesDe: string[] = []): Parte {
   return { nombre, despuesDe, ejecutar: () => ejecutar('pnpm', argumentos) };
 }
 
-/** Lo ejecuta todo, enseña lo que falle y el resumen, y deja el código de salida. */
 export async function ejecutarYContar(partes: Parte[]): Promise<void> {
   const inicio = performance.now();
-  const terminadas = await ejecutarPartes(partes, contar);
+  const terminadas = await ejecutarPartesALaVez(partes, contar);
   escribir(`\n${redactarResumen(terminadas, performance.now() - inicio)}`);
   if (terminadas.some(({ estado }) => estado !== 'bien')) process.exitCode = 1;
 }
@@ -39,8 +36,7 @@ function escribir(texto: string): void {
   process.stdout.write(`${texto}\n`);
 }
 
-/** Lanza a la vez todo lo que no depende de otra parte. */
-export function ejecutarPartes(
+export function ejecutarPartesALaVez(
   partes: Parte[],
   alTerminar: (parte: ParteTerminada) => void,
 ): Promise<ParteTerminada[]> {

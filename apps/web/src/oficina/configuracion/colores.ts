@@ -4,7 +4,6 @@ import { z } from 'zod';
 
 const esquemaColor = z.string().regex(/^#[\da-f]{6}$/i, 'Tiene que ser un color como #a1b2c3.');
 
-// Con un color que no entiende, Three.js solo avisa por consola y pinta de blanco.
 const esquemaColoresDeLaEscena = z.object({
   madera: esquemaColor,
   personaje: esquemaColor,
@@ -19,14 +18,11 @@ const esquemaColoresDeLaEscena = z.object({
 
 export type ColoresDeLaEscena = z.infer<typeof esquemaColoresDeLaEscena>;
 
-/** `zona` es el color del departamento; los demás son iguales en toda la oficina. */
 export type Tono = 'zona' | keyof ColoresDeLaEscena['muebles'];
 
-/** Parte de blanco que se mezcla en las plataformas. */
-const SUAVIDAD = 0.35;
+const PROPORCION_DE_BLANCO = 0.35;
 
-/** Los colores se definen una sola vez, en `estilos/tema.css`. */
-export function leerColoresDeLaEscena(): ColoresDeLaEscena {
+export function leerColoresDelTema(): ColoresDeLaEscena {
   const estilos = getComputedStyle(document.documentElement);
   const leer = (nombre: string) => estilos.getPropertyValue(`--color-${nombre}`).trim();
 
@@ -43,7 +39,6 @@ export function leerColoresDeLaEscena(): ColoresDeLaEscena {
   });
 }
 
-/** El color de la plataforma: el del departamento, más claro. */
 export function suavizarColor(color: string): string {
-  return `#${new Color(color).lerp(new Color('white'), SUAVIDAD).getHexString()}`;
+  return `#${new Color(color).lerp(new Color('white'), PROPORCION_DE_BLANCO).getHexString()}`;
 }

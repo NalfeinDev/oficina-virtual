@@ -9,8 +9,7 @@ import { calcularCentroDeZona } from '../configuracion/plano';
 import { COMPOSICIONES } from '../zonas/composiciones';
 import { Escena } from './Escena';
 
-/** Con esto queda sitio para lo que falta por añadir hasta el máximo de 150. */
-const MAXIMO_DE_MALLAS = 100;
+const MAXIMO_DE_MALLAS_CON_SITIO_PARA_CRECER = 100;
 
 it('cada departamento tiene su zona, en su sitio y con su color suavizado', async () => {
   const { scene, unmount } = await create(<Escena colores={COLORES_DE_PRUEBA} />);
@@ -66,6 +65,6 @@ it('la oficina completa no se pasa de mallas', async () => {
 
   const mallas = scene.findAll(({ instance }) => instance instanceof Mesh);
   expect(mallas.length).toBeGreaterThan(DEPARTAMENTOS.length);
-  expect(mallas.length).toBeLessThanOrEqual(MAXIMO_DE_MALLAS);
+  expect(mallas.length).toBeLessThanOrEqual(MAXIMO_DE_MALLAS_CON_SITIO_PARA_CRECER);
   await unmount();
 });

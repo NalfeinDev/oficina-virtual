@@ -20,10 +20,6 @@ declare module 'vitest' {
   }
 }
 
-/**
- * Levanta el mismo compose.yaml que se usa en desarrollo, como proyecto aparte:
- * otro nombre, otro volumen, otras contraseñas y un puerto libre al azar.
- */
 export default async function prepararBaseDePruebas(proyecto: TestProject) {
   const contrasenas = {
     oficina_app: randomBytes(32).toString('hex'),

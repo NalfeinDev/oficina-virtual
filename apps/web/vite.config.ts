@@ -10,7 +10,6 @@ import { PUERTO_WEB } from './puerto-de-desarrollo.js';
 const RAIZ_DEL_REPOSITORIO = '../..';
 
 export default defineConfig(({ command, mode }) => {
-  // "serve" es tanto el servidor de desarrollo como la vista previa de lo compilado.
   const necesitaLaApi = command === 'serve' && mode !== 'test';
   const proxy: Record<string, string> = necesitaLaApi ? { '/api': leerDireccionDeLaApi(mode) } : {};
 
@@ -25,7 +24,6 @@ export default defineConfig(({ command, mode }) => {
       port: PUERTO_WEB,
       strictPort: true,
       proxy,
-      // Los generan las pruebas y la compilación: sin esto recargan la página.
       watch: { ignored: ['**/coverage/**', '**/dist/**', '**/test-results/**'] },
     },
     preview: { strictPort: true, proxy },
@@ -42,7 +40,6 @@ export default defineConfig(({ command, mode }) => {
   };
 });
 
-/** `index.html` no puede importar la constante, así que se rellena al servirlo y al compilarlo. */
 function ponerNombreEnElTitulo(): Plugin {
   return {
     name: 'nombre-en-el-titulo',
@@ -50,7 +47,6 @@ function ponerNombreEnElTitulo(): Plugin {
   };
 }
 
-/** Las mismas variables que lee la API. Se quedan aquí: no llegan al navegador. */
 function leerDireccionDeLaApi(modo: string): string {
   const { DIRECCION, PUERTO } = loadEnv(modo, RAIZ_DEL_REPOSITORIO, ['DIRECCION', 'PUERTO']);
   if (!DIRECCION || !PUERTO) {

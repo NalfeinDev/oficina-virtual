@@ -8,7 +8,6 @@ import { prepararLienzo } from '../pruebas/preparar-lienzo';
 import { rutas } from './rutas';
 
 prepararLienzo();
-// Cargar Three.js tarda: si contase como espera de la prueba, fallaría con el equipo ocupado.
 beforeAll(() => import('./PaginaOficina'));
 
 it('en la raíz avisa de que está abriendo y enseña la oficina', async () => {

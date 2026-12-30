@@ -9,7 +9,6 @@ interface LugarEnElPlano {
   z: Casilla;
 }
 
-/** En pantalla, `x` crece hacia abajo a la derecha y `z`, hacia abajo a la izquierda. */
 export const PLANO = {
   creativos: { x: -1, z: -1 },
   correo: { x: 0, z: -1 },

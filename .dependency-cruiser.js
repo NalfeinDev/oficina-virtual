@@ -4,7 +4,6 @@ const WEB = '^apps/web/';
 const SRC_WEB = '^apps/web/src/';
 const CONTRATOS = '^packages/contratos/';
 
-/** @type {import('dependency-cruiser').IConfiguration} */
 export default {
   forbidden: [
     {
@@ -22,7 +21,6 @@ export default {
       to: { couldNotResolve: true },
     },
 
-    // Entre paquetes
     {
       name: 'web-no-importa-api',
       comment: 'La web y la API solo comparten contratos.',
@@ -52,7 +50,6 @@ export default {
       to: { pathNot: [CONTRATOS, 'node_modules/zod/'] },
     },
 
-    // API
     {
       name: 'modulo-ajeno-solo-por-su-servicio',
       comment:
@@ -77,7 +74,6 @@ export default {
       to: { path: MODULOS, pathNot: `${MODULOS}(avisos|acceso)/` },
     },
 
-    // Web: app → acceso, oficina, departamentos → funcionalidades → compartido
     {
       name: 'web-compartido-no-importa-hacia-arriba',
       severity: 'error',
@@ -129,7 +125,6 @@ export default {
   options: {
     doNotFollow: { path: 'node_modules' },
     exclude: { path: '(^|/)(dist|dist-desarrollo|coverage)/' },
-    // Cuenta también los "import type": un ciclo de tipos sigue siendo un mal reparto.
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ['exports'],

@@ -8,7 +8,6 @@ it('muestra el estado del servicio en /estado', async () => {
   servidorSimulado.use(
     http.get('*/api/servicio/estado', () => HttpResponse.json({ estado: 'bien' })),
   );
-  // El enrutador lee la dirección al importarse.
   window.history.replaceState(null, '', '/estado');
   const { App } = await import('./App');
   render(<App />);

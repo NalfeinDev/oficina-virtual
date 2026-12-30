@@ -17,7 +17,6 @@ export interface EntornoLocal extends Entorno {
   puertoDeLaBase: number;
 }
 
-/** Igual que al arrancar la API, lo que ya esté en el sistema manda sobre el archivo. */
 export function leerEntornoLocal(archivo: string, delSistema: Variables): EntornoLocal {
   if (!existsSync(archivo)) {
     throw new RequisitoIncumplido(
@@ -63,7 +62,6 @@ export async function comprobarPuertoLibre({
 function estaLibre(puerto: number, direccion: string): Promise<boolean> {
   return new Promise((resolver) => {
     const sonda = createServer();
-    // Si el equipo no tiene esa dirección (IPv6 apagado, por ejemplo), nadie la ocupa.
     sonda.once('error', (error: NodeJS.ErrnoException) => resolver(error.code !== 'EADDRINUSE'));
     sonda.listen(puerto, direccion, () => sonda.close(() => resolver(true)));
   });

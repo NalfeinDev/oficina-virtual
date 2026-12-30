@@ -9,7 +9,6 @@ import { DIRECCION_LOCAL, PUERTO_API } from './puertos.js';
 const CARPETA_API = fileURLToPath(new URL('../../../api/', import.meta.url));
 const URL_ESTADO = `http://${DIRECCION_LOCAL}:${PUERTO_API}/api/servicio/estado`;
 
-/** La API compilada, en un proceso que cada prueba puede parar y arrancar. */
 export class ApiDePruebas {
   #proceso: ChildProcess | undefined;
 
@@ -21,7 +20,6 @@ export class ApiDePruebas {
     });
     this.#proceso = proceso;
     await expect(async () => {
-      // Sin esto, otra API que ya ocupase el puerto se daría por buena.
       expect(proceso.exitCode, 'La API de pruebas se ha cerrado sola').toBeNull();
       expect((await fetch(URL_ESTADO)).ok).toBe(true);
     }).toPass({ intervals: [100], timeout: 10_000 });

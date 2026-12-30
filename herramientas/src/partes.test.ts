@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ejecutarPartes, ejecutarYContar, orden, type Parte, redactarResumen } from './partes.ts';
+import {
+  ejecutarPartesALaVez,
+  ejecutarYContar,
+  parteDePnpm,
+  type Parte,
+  redactarResumen,
+} from './partes.ts';
 
 function parte(nombre: string, codigo: number | null, despuesDe?: string[]) {
   return {
@@ -18,7 +24,7 @@ async function contar(partes: Parte[]): Promise<string> {
   return escribir.mock.calls.map(([texto]) => String(texto)).join('');
 }
 
-describe('ejecutarPartes', () => {
+describe('ejecutarPartesALaVez', () => {
   it('lanza a la vez lo que no depende de nada', async () => {
     const empezadas: string[] = [];
     const { promise: espera, resolve: soltar } = Promise.withResolvers<void>();
@@ -31,7 +37,7 @@ describe('ejecutarPartes', () => {
       },
     });
 
-    const resultado = ejecutarPartes([lenta('a'), lenta('b')], () => {});
+    const resultado = ejecutarPartesALaVez([lenta('a'), lenta('b')], () => {});
     await vi.waitFor(() => expect(empezadas).toEqual(['a', 'b']));
     soltar();
 
@@ -41,7 +47,7 @@ describe('ejecutarPartes', () => {
   it('no ejecuta lo que depende de algo que ha fallado, pero sí lo demás', async () => {
     const dependiente = parte('dependiente', 0, ['rota']);
 
-    const terminadas = await ejecutarPartes(
+    const terminadas = await ejecutarPartesALaVez(
       [parte('rota', 1), dependiente, parte('nieta', 0, ['dependiente']), parte('suelta', 0)],
       () => {},
     );
@@ -56,13 +62,13 @@ describe('ejecutarPartes', () => {
   });
 
   it('da por mala una parte que termina por una señal', async () => {
-    const [terminada] = await ejecutarPartes([parte('cortada', null)], () => {});
+    const [terminada] = await ejecutarPartesALaVez([parte('cortada', null)], () => {});
 
     expect(terminada?.estado).toBe('mal');
   });
 
   it('avisa si una parte depende de otra que no va antes', () => {
-    expect(() => ejecutarPartes([parte('a', 0, ['b']), parte('b', 0)], () => {})).toThrow(
+    expect(() => ejecutarPartesALaVez([parte('a', 0, ['b']), parte('b', 0)], () => {})).toThrow(
       '"a" depende de "b"',
     );
   });
@@ -91,7 +97,7 @@ describe('ejecutarYContar', () => {
   });
 
   it('una orden de pnpm que no existe cuenta como fallo', async () => {
-    await contar([orden('inventada', ['orden-que-no-existe'])]);
+    await contar([parteDePnpm('inventada', ['orden-que-no-existe'])]);
 
     expect(process.exitCode).toBe(1);
   });

@@ -17,7 +17,6 @@ export const COLORES_DE_PRUEBA: ColoresDeLaEscena = {
   },
 };
 
-/** jsdom no carga `tema.css`. Se quitan con `quitarColoresDelTema`. */
 export function ponerColoresDelTema(): void {
   const { style } = document.documentElement;
   const { madera, personaje, muebles } = COLORES_DE_PRUEBA;

@@ -81,6 +81,8 @@ Dentro hay dos contraseñas vacías, `BD_CONTRASENA_MIGRACIONES` y `BD_CONTRASEN
 openssl rand -hex 32
 ```
 
+Se aplican al crear la base de datos: cambiarlas después en el `.env` no las cambia dentro.
+
 **3. Arrancar**
 
 ```sh

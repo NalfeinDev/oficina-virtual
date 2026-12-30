@@ -22,7 +22,10 @@ const VENTANAS = [
   [1800, 500],
 ] as const;
 
-function listarEsquinas({ centro: [x, y, z], medidas: [ancho, alto, fondo] }: Caja): Vector3[] {
+function listarEsquinas({
+  centroDeLaBase: [x, y, z],
+  medidas: [ancho, alto, fondo],
+}: Caja): Vector3[] {
   return [-0.5, 0.5].flatMap((i) =>
     [-0.5, 0.5].flatMap((k) =>
       [0, 1].map((j) => new Vector3(x + i * ancho, y + j * alto, z + k * fondo)),
@@ -63,7 +66,6 @@ it('se ve la oficina entera, con sus paredes, también al cambiar la ventana', a
     const { camera } = estado();
     camera.updateMatrixWorld();
     for (const esquina of [...ESQUINAS_DEL_SUELO, ...ESQUINAS_DE_MUEBLES_Y_PAREDES]) {
-      // De -1 a 1 en los dos ejes: fuera de ahí no se ve.
       const { x, y } = esquina.clone().project(camera);
       expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(1);
     }

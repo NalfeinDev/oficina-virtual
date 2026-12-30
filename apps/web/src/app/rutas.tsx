@@ -5,7 +5,6 @@ import { PaginaEstado } from '../funcionalidades/servicio/PaginaEstado';
 export const rutas: RouteObject[] = [
   {
     path: '/',
-    // Aparte, porque Three.js pesa más que todo lo demás junto.
     lazy: async () => {
       const { PaginaOficina } = await import('./PaginaOficina');
       return { Component: PaginaOficina };

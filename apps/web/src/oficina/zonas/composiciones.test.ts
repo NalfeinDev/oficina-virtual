@@ -1,7 +1,7 @@
 import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { describe, expect, it } from 'vitest';
 
-import { ALTO_MAXIMO, LADO_DE_ZONA } from '../configuracion/medidas';
+import { ALTO_MAXIMO_SOBRE_LA_PLATAFORMA, LADO_DE_ZONA } from '../configuracion/medidas';
 import {
   type Caja,
   calcularCajaDePared,
@@ -11,11 +11,9 @@ import {
 import { COMPOSICIONES } from './composiciones';
 
 const BORDE = LADO_DE_ZONA / 2;
-/** Desde aquí hacia la cámara no va ningún mueble: es el sitio del rótulo. */
 const INICIO_DE_LA_PARTE_DELANTERA = 0.5;
 
-/** Los extremos en cada eje: [mínimo, máximo]. */
-function medirExtremos({ centro: [x, y, z], medidas: [ancho, alto, fondo] }: Caja) {
+function medirExtremos({ centroDeLaBase: [x, y, z], medidas: [ancho, alto, fondo] }: Caja) {
   return {
     x: [x - ancho / 2, x + ancho / 2],
     y: [y, y + alto],
@@ -45,7 +43,7 @@ describe.each(DEPARTAMENTOS)('composición de %s', (departamento) => {
     for (const { x, y, z } of cajas.map(medirExtremos)) {
       expect(Math.min(x[0], z[0])).toBeGreaterThanOrEqual(-BORDE);
       expect(Math.max(x[1], z[1])).toBeLessThanOrEqual(BORDE);
-      expect(y[1]).toBeLessThanOrEqual(ALTO_MAXIMO);
+      expect(y[1]).toBeLessThanOrEqual(ALTO_MAXIMO_SOBRE_LA_PLATAFORMA);
     }
   });
 

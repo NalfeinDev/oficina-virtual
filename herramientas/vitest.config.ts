@@ -5,7 +5,6 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     coverage: {
       include: ['src/**/*.ts'],
-      // Encadenan piezas o hablan con Docker: se comprueban al usarlos.
       exclude: [
         'src/antes-del-commit.ts',
         'src/base-de-datos.ts',

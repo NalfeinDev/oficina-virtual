@@ -3,11 +3,6 @@ import type { RefObject } from 'react';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
 
-/**
- * Van encima del lienzo, no dentro. `ColocarRotulos` los pone en su sitio y escribe
- * `data-formato`; hasta entonces no se ven. Los lectores de pantalla los saltan, porque
- * repiten la lista de departamentos.
- */
 export function Rotulos({ contenedor }: { contenedor: RefObject<HTMLDivElement | null> }) {
   return (
     <div

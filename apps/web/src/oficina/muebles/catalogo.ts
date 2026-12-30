@@ -1,12 +1,10 @@
 import type { Tono } from '../configuracion/colores';
 
 interface FichaDeMueble {
-  /** Metros a lo largo de `x`, de alto y a lo largo de `z`, sin girar. */
   medidas: readonly [ancho: number, alto: number, fondo: number];
   tono: Tono;
 }
 
-/** De momento cada mueble es una caja de su tamaño. */
 export const CATALOGO = {
   aparador: { medidas: [1.1, 1.3, 0.7], tono: 'madera' },
   archivador: { medidas: [1.2, 1.3, 0.7], tono: 'zona' },

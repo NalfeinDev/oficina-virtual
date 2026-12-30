@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { calcularZoomCompleto } from '../camara/encaje';
 import {
-  ALTO_MAXIMO,
+  ALTO_MAXIMO_SOBRE_LA_PLATAFORMA,
   DISTANCIA_ENTRE_CENTROS,
   ELEVACION_DE_LA_CAMARA,
   LADO_DE_ZONA,
@@ -29,9 +29,10 @@ describe('formato de los rótulos', () => {
     const zoom = calcularZoomCompleto({ width, height });
     const hastaLaZonaDeDelante =
       (DISTANCIA_ENTRE_CENTROS - LADO_DE_ZONA) * Math.SQRT2 * Math.sin(ELEVACION_DE_LA_CAMARA);
-    const loQueAsoma = ALTO_MAXIMO * Math.cos(ELEVACION_DE_LA_CAMARA) - hastaLaZonaDeDelante;
+    const loQueAsoma =
+      ALTO_MAXIMO_SOBRE_LA_PLATAFORMA * Math.cos(ELEVACION_DE_LA_CAMARA) - hastaLaZonaDeDelante;
 
-    expect(FORMATOS[elegirFormato(zoom)].separacion).toBeGreaterThan(loQueAsoma * zoom);
+    expect(FORMATOS[elegirFormato(zoom)].separacionDeLaPunta).toBeGreaterThan(loQueAsoma * zoom);
   });
 
   it('en un portátil sale el nombre completo y en una ventana estrecha, el corto', () => {

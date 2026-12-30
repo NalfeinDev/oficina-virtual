@@ -2,22 +2,18 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 
 import type { TipoDeMueble } from '../muebles/catalogo';
 
-/** Metros desde el centro de la zona. Lo que va hacia la cámara tiene `x` y `z` positivos. */
-export interface Lugar {
+export interface LugarEnLaZona {
   x: number;
   z: number;
 }
 
-export interface Pieza extends Lugar {
+export interface Pieza extends LugarEnLaZona {
   tipo: TipoDeMueble;
-  /** A lo largo de `z` en vez de `x`. */
   girada?: true;
-  /** Lo que está encima de otro mueble. */
-  altura?: number;
+  alturaDeApoyo?: number;
 }
 
 export interface Pared {
-  /** Vistos desde la cámara. No hay más: por delante taparían la zona. */
   lado: 'fondo-izquierdo' | 'fondo-derecho';
   alto: number;
   tono: 'zona' | 'cristal';
@@ -25,7 +21,7 @@ export interface Pared {
 
 export interface Composicion {
   piezas: readonly Pieza[];
-  personaje: Lugar;
+  personaje: LugarEnLaZona;
   paredes: readonly Pared[];
 }
 
@@ -94,7 +90,7 @@ export const COMPOSICIONES: Record<Departamento, Composicion> = {
   gastos: {
     piezas: [
       { tipo: 'escritorioDeDespacho', x: 0.1, z: -0.6 },
-      { tipo: 'hucha', x: -0.7, z: -0.6, altura: 0.85 },
+      { tipo: 'hucha', x: -0.7, z: -0.6, alturaDeApoyo: 0.85 },
       { tipo: 'archivador', x: 2.5, z: -2.8 },
       { tipo: 'planta', x: -2.6, z: -2.6 },
       { tipo: 'planta', x: -2.8, z: 2.6 },
@@ -123,7 +119,7 @@ export const COMPOSICIONES: Record<Departamento, Composicion> = {
       { tipo: 'libreriaBaja', x: -3, z: 0.9, girada: true },
       { tipo: 'escritorio', x: -0.7, z: -1 },
       { tipo: 'escritorio', x: 1.8, z: -1 },
-      { tipo: 'telefono', x: -1.3, z: -0.9, altura: 0.8 },
+      { tipo: 'telefono', x: -1.3, z: -0.9, alturaDeApoyo: 0.8 },
       { tipo: 'silla', x: 1.8, z: -2.2 },
     ],
     personaje: { x: -0.6, z: -2.2 },

@@ -4,7 +4,6 @@ import type { ColoresDeLaEscena } from '../configuracion/colores';
 import { Zona } from '../zonas/Zona';
 import { Suelo } from './Suelo';
 
-/** Entre las dos, la cara de arriba se ve casi con el color exacto del tema. */
 const LUZ_AMBIENTE = 1.7;
 const LUZ_DIRECTA = 1.8;
 

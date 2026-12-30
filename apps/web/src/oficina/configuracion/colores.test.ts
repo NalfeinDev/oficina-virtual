@@ -5,20 +5,20 @@ import {
   ponerColoresDelTema,
   quitarColoresDelTema,
 } from '../../pruebas/colores-de-prueba';
-import { leerColoresDeLaEscena, suavizarColor } from './colores';
+import { leerColoresDelTema, suavizarColor } from './colores';
 
-describe('leerColoresDeLaEscena', () => {
+describe('leerColoresDelTema', () => {
   beforeEach(ponerColoresDelTema);
   afterEach(quitarColoresDelTema);
 
   it('da a cada departamento su color', () => {
-    expect(leerColoresDeLaEscena()).toEqual(COLORES_DE_PRUEBA);
+    expect(leerColoresDelTema()).toEqual(COLORES_DE_PRUEBA);
   });
 
   it.each(['', 'oklch(0.7 0.1 200)', '#fff'])('falla si un color es "%s"', (color) => {
     document.documentElement.style.setProperty('--color-departamento-salud', color);
 
-    expect(() => leerColoresDeLaEscena()).toThrow('salud');
+    expect(() => leerColoresDelTema()).toThrow('salud');
   });
 });
 

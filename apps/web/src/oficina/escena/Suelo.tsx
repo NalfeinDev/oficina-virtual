@@ -1,6 +1,6 @@
 import { ALTO_DEL_SUELO, FONDO_DEL_SUELO, FRENTE_DEL_SUELO } from '../configuracion/medidas';
 import { crearGeometriaDeLosa } from './losa';
-import { pedirMaterial } from './materiales';
+import { pedirMaterialCompartido } from './materiales';
 
 const GEOMETRIA = crearGeometriaDeLosa(FRENTE_DEL_SUELO - FONDO_DEL_SUELO, ALTO_DEL_SUELO);
 const CENTRO = (FRENTE_DEL_SUELO + FONDO_DEL_SUELO) / 2;
@@ -10,7 +10,7 @@ export function Suelo({ color }: { color: string }) {
     <mesh
       name="suelo"
       geometry={GEOMETRIA}
-      material={pedirMaterial(color)}
+      material={pedirMaterialCompartido(color)}
       position={[CENTRO, 0, CENTRO]}
     />
   );

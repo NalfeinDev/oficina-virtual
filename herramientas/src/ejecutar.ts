@@ -4,12 +4,10 @@ import { fileURLToPath } from 'node:url';
 export const RAIZ_DEL_REPOSITORIO = fileURLToPath(new URL('../../', import.meta.url));
 
 export interface Resultado {
-  /** `null` si no se ha podido ejecutar o ha terminado por una señal. */
   codigo: number | null;
   salida: string;
 }
 
-/** Ejecuta un programa desde la raíz y guarda lo que escribe, sin mostrarlo. */
 export function ejecutar(
   programa: string,
   argumentos: string[],

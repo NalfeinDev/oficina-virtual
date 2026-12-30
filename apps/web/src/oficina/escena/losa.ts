@@ -4,7 +4,6 @@ import { RADIO_DE_ESQUINA } from '../configuracion/medidas';
 
 const SEGMENTOS_DE_CURVA = 8;
 
-/** Placa cuadrada con las esquinas redondeadas, tumbada y con la cara de arriba en `y = 0`. */
 export function crearGeometriaDeLosa(lado: number, alto: number): ExtrudeGeometry {
   const geometria = new ExtrudeGeometry(dibujarCuadradoRedondeado(lado, RADIO_DE_ESQUINA), {
     depth: alto,
