@@ -1,0 +1,20 @@
+packages:
+  - apps/*
+  - packages/*
+  - herramientas
+
+# Una versión recién publicada espera 7 días (en minutos), por si está comprometida.
+minimumReleaseAge: 10080
+# Única excepción: parches de seguridad urgentes, siempre con la versión exacta
+# (por ejemplo, paquete@1.2.3). La línea se quita cuando la versión cumple los 7 días.
+minimumReleaseAgeExclude: []
+
+# Ningún paquete ejecuta scripts al instalarse salvo los que se permitan aquí.
+strictDepBuilds: true
+allowBuilds:
+  # Su script copia un service worker para el navegador; aquí solo se usa en pruebas.
+  msw: false
+  # De testcontainers. Compilan aceleraciones opcionales; sin ellas funciona igual.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y", "vitest"],
+  "options": {
+    "typeAware": true,
+    "denyWarnings": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "no-console": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
+    "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }],
+    "import/no-unassigned-import": [
+      "error",
+      { "allow": ["**/*.css", "@testing-library/jest-dom/vitest"] }
+    ],
+    "react/no-danger": "error",
+    "react/react-in-jsx-scope": "off",
+    "unicorn/no-abusive-eslint-disable": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@nestjs/common",
+            "importNames": ["forwardRef"],
+            "message": "Esconde una dependencia circular: revisa el reparto entre módulos."
+          },
+          {
+            "name": "react",
+            "importNames": ["forwardRef"],
+            "message": "En React 19, ref es una propiedad más."
+          }
+        ]
+      }
+    ]
+  }
+}

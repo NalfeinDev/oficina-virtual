@@ -1,0 +1,114 @@
+# Oficina virtual
+
+[![Verificar](https://github.com/NalfeinDev/oficina-virtual/actions/workflows/verificar.yml/badge.svg)](https://github.com/NalfeinDev/oficina-virtual/actions/workflows/verificar.yml)
+
+Una oficina virtual en 3D para organizar la vida personal de una sola persona. Cada departamento (gastos, estudios, agenda, salud…) tendrá su zona y un personaje que avisa cuando algo necesita atención. El personaje prepara y avisa; la decisión siempre es de la persona.
+
+**Está en desarrollo.** De momento existen los cimientos: el monorepo, la API, la web, la base de datos y todas las comprobaciones. La web solo muestra una página provisional que dice si la API responde. La oficina en 3D todavía no está.
+
+## Tecnologías
+
+| Parte | Con qué |
+|---|---|
+| Web | React 19 con React Compiler, Vite 8, Tailwind 4, TanStack Query 5 |
+| API | NestJS 12, Zod 4 |
+| Base de datos | PostgreSQL 18, en Docker |
+| Base común | Node 26, TypeScript 6 estricto, pnpm |
+| Pruebas | Vitest, Testing Library, MSW, Testcontainers, Playwright, axe |
+| Calidad | oxlint, Prettier, dependency-cruiser, Gitleaks, CodeQL |
+
+## Estructura
+
+```
+apps/api/             API con NestJS
+apps/web/             web con React
+packages/contratos/   esquemas Zod que comparten la API y la web
+herramientas/         lo que hay detrás de los comandos de desarrollo
+docker/postgres/      usuarios y permisos de la base de datos
+```
+
+El código está en español: nombres, pruebas y commits.
+
+## Decisiones técnicas
+
+### Un solo contrato para la API y la web
+
+Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. La API valida con él lo que envía, la web valida lo que recibe y los tipos de TypeScript salen del mismo sitio. Si una respuesta lleva un campo de más, la API falla en lugar de enviarlo: así no se escapa un dato interno por descuido.
+
+### Los límites entre carpetas se comprueban
+
+La web y la API no pueden importarse entre sí, un módulo de la API solo puede usar el servicio que otro publica, y en la web las dependencias van en una única dirección. Son reglas de dependency-cruiser en [`.dependency-cruiser.js`](.dependency-cruiser.js), así que saltarse una rompe `pnpm lint` en vez de depender de que alguien lo vea en una revisión.
+
+### La aplicación no es dueña de su base de datos
+
+Hay dos usuarios de PostgreSQL: uno para las migraciones, que crea las tablas, y otro para la aplicación, que solo puede leer y escribir en ellas. El de la aplicación no puede crear, cambiar ni borrar tablas. El superusuario se queda sin contraseña al inicializar, de modo que no puede entrar por la red. Está en [`01-usuarios.sql`](docker/postgres/01-usuarios.sql).
+
+### Pruebas contra piezas reales
+
+- **Base de datos:** las pruebas de integración levantan con Testcontainers el mismo `compose.yaml` que se usa para desarrollar, con otro nombre, otro volumen y un puerto libre. Comprueban, entre otras cosas, los permisos de cada usuario.
+- **Navegador:** Playwright prueba la web ya compilada contra la API de verdad. Una de las pruebas para la API, comprueba el mensaje de error, la vuelve a arrancar y reintenta con el teclado. Cada pantalla pasa también por axe para buscar fallos de accesibilidad.
+
+### Precauciones con las dependencias
+
+Una versión publicada hace menos de siete días no se instala, los scripts de instalación están bloqueados salvo permiso expreso y las acciones de GitHub están fijadas por SHA. Antes de cada commit, Gitleaks busca secretos.
+
+## Cómo arrancarlo
+
+Hace falta:
+
+- [Node](https://nodejs.org) 26
+- [pnpm](https://pnpm.io/installation); la versión exacta la elige el propio proyecto
+- [Docker](https://docs.docker.com/get-started/get-docker/) en marcha, con Compose
+
+**1. Descargar e instalar**
+
+```sh
+git clone https://github.com/NalfeinDev/oficina-virtual.git
+cd oficina-virtual
+pnpm install
+```
+
+**2. Crear el archivo `.env`**
+
+```sh
+cp .env.example .env
+```
+
+Dentro hay dos contraseñas vacías, `BD_CONTRASENA_MIGRACIONES` y `BD_CONTRASENA_APP`. Genera una distinta para cada una con este comando y pégalas:
+
+```sh
+openssl rand -hex 32
+```
+
+**3. Arrancar**
+
+```sh
+pnpm dev
+```
+
+Levanta la base de datos, la API y la web, con recarga al guardar. Abre <http://localhost:5173>: si todo va bien, pone «Todo funciona.».
+
+`Ctrl+C` para la API y la web. La base de datos sigue en marcha; se para con `docker compose stop`.
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `pnpm dev` | Arranca todo para desarrollar |
+| `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |
+| `pnpm lint` | oxlint, formato y límites entre carpetas |
+| `pnpm formatear` | Aplica el formato |
+| `pnpm tipos` | Comprueba los tipos |
+| `pnpm test` | Pruebas unitarias |
+| `pnpm test:api` | Pruebas de integración y de permisos, con PostgreSQL real |
+| `pnpm test:e2e` | Pruebas en el navegador |
+| `pnpm secretos` | Busca secretos en todo el historial |
+| `pnpm auditar` | Busca fallos conocidos en las dependencias de producción |
+
+La primera vez, `pnpm verificar` y `pnpm test:e2e` tardan más: descargan la imagen de Playwright, que ocupa casi 4 GB.
+
+## Próximos pasos
+
+1. La oficina en 3D, primero con formas sencillas para probar la distribución.
+2. Acceso con contraseña y segundo factor.
+3. Tareas, notas y avisos, y después cada departamento.

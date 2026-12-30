@@ -1,0 +1,3 @@
+#!/bin/sh
+# Lo activa "pnpm install". Si algo falla, no hay commit.
+node herramientas/src/comprobar-node.js && exec node herramientas/src/antes-del-commit.ts
