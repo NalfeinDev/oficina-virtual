@@ -81,6 +81,13 @@ export default {
       to: { path: `${SRC_WEB}(app|acceso|oficina|departamentos|funcionalidades)/` },
     },
     {
+      name: 'web-errores-no-depende-de-lo-que-falla',
+      comment: 'Una pantalla de error no puede necesitar la escena ni la API para pintarse.',
+      severity: 'error',
+      from: { path: `${SRC_WEB}compartido/errores/` },
+      to: { path: [`${SRC_WEB}compartido/api/`, 'node_modules/(three|@react-three|@tanstack)/'] },
+    },
+    {
       name: 'web-funcionalidades-no-importa-hacia-arriba',
       severity: 'error',
       from: { path: `${SRC_WEB}funcionalidades/` },

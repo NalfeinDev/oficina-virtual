@@ -1,5 +1,7 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
+import { LimiteDeError } from '../compartido/errores/LimiteDeError';
+import { PantallaDeError } from '../compartido/errores/PantallaDeError';
 import { Sheet, SheetContent } from '../compartido/interfaz/sheet';
 import { CabeceraDelPanel } from './CabeceraDelPanel';
 import { EnObras } from './EnObras';
@@ -35,7 +37,13 @@ export function PanelDeDepartamento({ elegido, alCerrar }: PropiedadesPanelDeDep
               key={departamento}
               className="transition-opacity duration-300 motion-reduce:transition-none starting:opacity-0"
             >
-              <EnObras departamento={departamento} />
+              <LimiteDeError
+                renderAlternativa={(reintentar) => (
+                  <PantallaDeError fallo="despacho" agente={departamento} alPulsar={reintentar} />
+                )}
+              >
+                <EnObras departamento={departamento} />
+              </LimiteDeError>
             </div>
           </>
         )}

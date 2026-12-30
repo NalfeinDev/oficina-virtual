@@ -5,6 +5,7 @@ import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FALLOS } from '../compartido/errores/fallos';
 import { prepararLienzo } from '../pruebas/preparar-lienzo';
 import { rutas } from './rutas';
 
@@ -74,20 +75,16 @@ describe('dirección de cada departamento', () => {
 
 describe('direcciones que no existen', () => {
   it.each(['/marketing', '/Salud', '/salud/otra/cosa'])(
-    '%s lleva a la oficina con un aviso que se puede cerrar',
+    '%s lo dice sin cambiar la dirección, y su botón lleva a la oficina',
     async (direccion) => {
       const enrutador = await abrir(direccion);
+      expect(screen.getByText(FALLOS.paginaQueNoExiste.explicacion)).toBeVisible();
+      expect(enrutador.state.location.pathname).toBe(direccion);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Volver a la oficina' }));
 
       expect(enrutador.state.location.pathname).toBe('/');
-      expect(screen.getByText(/Esa dirección no existe/)).toBeVisible();
-      await userEvent.click(screen.getByRole('button', { name: 'Entendido' }));
-      expect(screen.queryByText(/Esa dirección no existe/)).not.toBeInTheDocument();
+      expect(await screen.findByRole('figure', { name: /nueve zonas/ })).toBeInTheDocument();
     },
   );
-
-  it('una dirección buena no avisa de nada', async () => {
-    await abrir('/salud');
-
-    expect(screen.queryByText(/Esa dirección no existe/)).not.toBeInTheDocument();
-  });
 });

@@ -1,0 +1,28 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+
+import { EnObras } from './EnObras';
+import { PanelDeDepartamento } from './PanelDeDepartamento';
+
+vi.mock(import('./EnObras'));
+
+it('si falla lo de dentro, lo cuenta su agente y el panel se puede cerrar o reintentar', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.mocked(EnObras).mockImplementation(() => {
+    throw new Error('detalle interno');
+  });
+  const alCerrar = vi.fn<() => void>();
+  render(<PanelDeDepartamento elegido="salud" alCerrar={alCerrar} />);
+  const panel = screen.getByRole('dialog', { name: 'Salud y bienestar' });
+  expect(within(panel).getByRole('alert')).toHaveTextContent('Emma');
+  expect(panel).not.toHaveTextContent('detalle interno');
+
+  await userEvent.click(within(panel).getByRole('button', { name: 'Cerrar el panel' }));
+  expect(alCerrar).toHaveBeenCalledOnce();
+
+  vi.mocked(EnObras).mockImplementation(() => <p>Ya funciona</p>);
+  await userEvent.click(within(panel).getByRole('button', { name: 'Reintentar' }));
+  expect(within(panel).getByText('Ya funciona')).toBeInTheDocument();
+  expect(within(panel).queryByRole('alert')).not.toBeInTheDocument();
+});

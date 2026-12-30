@@ -77,14 +77,9 @@ prueba('la lista se maneja con el teclado y no tapa la oficina', async ({ page }
   await expect(page.getByRole('application', { name: 'Cámara de la oficina' })).toBeFocused();
 });
 
-prueba('una dirección directa lleva a su zona, y una que no existe avisa', async ({ page }) => {
+prueba('una dirección directa lleva a su zona', async ({ page }) => {
   await page.goto('/mascota');
   await expect(buscarElegido(page)).toHaveText('Pluto y planes');
   await expect(buscarRotulo(page, 'Vera')).toBeHidden();
   await expect(buscarRotulo(page, 'Milo')).toBeVisible();
-
-  await page.goto('/no-existe');
-  await expect(page).toHaveURL('/');
-  await expect(page.getByText(/Esa dirección no existe/)).toBeVisible();
-  expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 });

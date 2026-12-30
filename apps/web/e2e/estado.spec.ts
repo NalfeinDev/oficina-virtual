@@ -22,7 +22,7 @@ prueba('avisa si la API está caída y se recupera al reintentar', async ({ page
   await api.parar();
   await page.goto('/estado');
 
-  await expect(page.getByRole('alert')).toContainText('No hemos podido conectar');
+  await expect(page.getByRole('alert')).toContainText('No hay conexión con la oficina');
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 
   await api.arrancar();
