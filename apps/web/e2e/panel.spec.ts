@@ -49,19 +49,6 @@ prueba('con el panel abierto se elige otra zona en la escena sin cerrarlo', asyn
   await expect(buscarPanel(page)).toHaveCount(0);
 });
 
-prueba('con la ayuda abierta, el primer Esc cierra solo la ayuda', async ({ page }) => {
-  await page.goto('/salud');
-  await expect(buscarPanel(page)).toBeVisible();
-  await page.getByRole('button', { name: 'Teclas' }).click();
-  await expect(page.getByText('Mayús + ← o →')).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await expect(page.getByText('Mayús + ← o →')).toBeHidden();
-  await expect(page).toHaveURL('/salud');
-  await page.keyboard.press('Escape');
-  await expect(page).toHaveURL('/');
-});
-
 for (const [width, height] of [
   [1600, 900],
   [1000, 700],

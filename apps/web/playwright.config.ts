@@ -4,6 +4,11 @@ import { DIRECCION_LOCAL, PUERTO_API, PUERTO_WEB } from './e2e/apoyo/puertos.js'
 
 const URL_WEB = `http://localhost:${PUERTO_WEB}`;
 
+const RECORRIDOS = 'recorridos.spec.ts';
+const ORDENADOR = { viewport: { width: 1440, height: 900 } };
+const FIREFOX = { browserName: 'firefox', headless: false } as const;
+const IPHONE = { viewport: { width: 390, height: 664 }, hasTouch: true };
+
 export default defineConfig({
   testDir: 'e2e',
   globalSetup: './e2e/apoyo/navegador.ts',
@@ -19,6 +24,14 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'chromium-iphone', testMatch: RECORRIDOS, use: { browserName: 'chromium', ...IPHONE } },
+    { name: 'firefox', testMatch: RECORRIDOS, use: { ...FIREFOX, ...ORDENADOR } },
+    { name: 'firefox-iphone', testMatch: RECORRIDOS, use: { ...FIREFOX, ...IPHONE } },
+    { name: 'webkit', testMatch: RECORRIDOS, use: { browserName: 'webkit', ...ORDENADOR } },
+    { name: 'webkit-iphone', testMatch: RECORRIDOS, use: { browserName: 'webkit', ...IPHONE } },
+  ],
   webServer: {
     command: `pnpm exec vite preview --port ${PUERTO_WEB}`,
     url: URL_WEB,

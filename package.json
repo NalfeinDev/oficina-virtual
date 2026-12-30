@@ -22,6 +22,7 @@
     "test": "pnpm compilar:contratos && pnpm -r --workspace-concurrency=1 test",
     "test:api": "pnpm compilar:contratos && pnpm --filter @oficina/api test:api",
     "test:e2e": "pnpm compilar && pnpm --filter @oficina/web test:e2e",
+    "test:recorridos": "pnpm compilar && pnpm --filter @oficina/web test:recorridos",
     "lint": "pnpm compilar:contratos && oxlint && prettier --check . && depcruise apps packages herramientas",
     "formatear": "prettier --write ."
   },

@@ -1,7 +1,15 @@
 services:
   navegador:
     image: mcr.microsoft.com/playwright:v${VERSION_DE_PLAYWRIGHT}-noble
-    command: [node, /playwright-core/cli.js, run-server, --host=0.0.0.0, --port=3000]
+    command:
+      - xvfb-run
+      - --auto-servernum
+      - --server-args=-screen 0 1920x1200x24
+      - node
+      - /playwright-core/cli.js
+      - run-server
+      - --host=0.0.0.0
+      - --port=3000
     user: pwuser
     init: true
     ipc: host
