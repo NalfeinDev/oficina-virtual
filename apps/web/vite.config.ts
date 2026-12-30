@@ -24,7 +24,9 @@ export default defineConfig(({ command, mode }) => {
       port: PUERTO_WEB,
       strictPort: true,
       proxy,
-      watch: { ignored: ['**/coverage/**', '**/dist/**', '**/test-results/**'] },
+      watch: {
+        ignored: ['**/coverage/**', '**/dist/**', '**/dist-medir/**', '**/test-results/**'],
+      },
     },
     preview: { strictPort: true, proxy },
     test: {

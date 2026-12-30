@@ -11,7 +11,7 @@ Una oficina virtual en 3D para organizar la vida personal de una sola persona. C
 | Parte | Con qué |
 |---|---|
 | Web | React 19 con React Compiler, React Router 8, Vite 8, Tailwind 4, TanStack Query 5 |
-| 3D | React Three Fiber 9, drei, Three.js |
+| 3D | React Three Fiber 9, Three.js |
 | API | NestJS 12, Zod 4 |
 | Base de datos | PostgreSQL 18, en Docker |
 | Base común | Node 26, TypeScript 6 estricto, pnpm |
@@ -98,6 +98,7 @@ Levanta la base de datos, la API y la web, con recarga al guardar. Abre <http://
 | Comando | Qué hace |
 |---|---|
 | `pnpm dev` | Arranca todo para desarrollar |
+| `pnpm medir` | Compila la web y la abre con un medidor de fps. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
 | `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |
 | `pnpm lint` | oxlint, formato y límites entre carpetas |
 | `pnpm formatear` | Aplica el formato |

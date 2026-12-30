@@ -1,3 +1,4 @@
+import { useThree } from '@react-three/fiber';
 import { create } from '@react-three/test-renderer';
 import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
@@ -5,12 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { simularPreferenciaDeMovimiento } from '../../pruebas/movimiento-de-prueba';
 import { Camara } from '../camara/Camara';
-import type { ControlesDeLaOficina } from '../camara/controles';
 import { ColocarRotulos } from './ColocarRotulos';
 import { LUGARES_CON_ROTULO } from './lugares-con-rotulo';
 import { Rotulos } from './Rotulos';
-
-const controles = createRef<ControlesDeLaOficina>();
 
 beforeEach(() => {
   simularPreferenciaDeMovimiento(true);
@@ -24,7 +22,7 @@ async function colocarEn(width: number, height: number) {
   render(<Rotulos contenedor={contenedor} />);
   const { advanceFrames, unmount } = await create(
     <>
-      <Camara controles={controles} />
+      <Camara mando={createRef()} />
       <ColocarRotulos contenedor={contenedor} />
     </>,
     { orthographic: true, width, height },
@@ -82,10 +80,16 @@ describe('rótulos', () => {
   it('en el mismo fotograma en que se mueve la cámara, se mueven y se ocultan', async () => {
     const contenedor = createRef<HTMLDivElement>();
     render(<Rotulos contenedor={contenedor} />);
+    let lienzo: HTMLElement | undefined;
+    function Espia() {
+      lienzo = useThree(({ gl }) => gl.domElement);
+      return null;
+    }
     const { advanceFrames, unmount } = await create(
       <>
-        <Camara controles={controles} />
+        <Camara mando={createRef()} />
         <ColocarRotulos contenedor={contenedor} />
+        <Espia />
       </>,
       { orthographic: true, width: 1440, height: 900 },
     );
@@ -93,7 +97,9 @@ describe('rótulos', () => {
     const contarVisibles = () => contenedor.current?.querySelectorAll('[data-formato]').length;
     const todos = contarVisibles();
 
-    void controles.current?.zoomTo(150);
+    for (let i = 0; i < 9; i++) {
+      lienzo?.dispatchEvent(new WheelEvent('wheel', { deltaY: -120, clientX: 720, clientY: 450 }));
+    }
     await advanceFrames(1, 0.01);
 
     expect(todos).toBe(LUGARES_CON_ROTULO.length);
@@ -108,7 +114,7 @@ describe('rótulos', () => {
     const camara = { orthographic: true, width: 1440, height: 900 };
     const pintar = () => (
       <>
-        <Camara controles={controles} />
+        <Camara mando={createRef()} />
         <ColocarRotulos contenedor={contenedor} />
       </>
     );

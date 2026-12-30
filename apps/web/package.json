@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "compilar": "vite build",
+    "medir": "vite build --mode medir --outDir dist-medir && vite preview --mode medir --outDir dist-medir --port 5174 --open '/?fps'",
     "arrancar:vigilar": "vite",
     "tipos": "tsc -b",
     "test": "vitest run --coverage",
@@ -12,7 +13,6 @@
   },
   "dependencies": {
     "@oficina/contratos": "workspace:*",
-    "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@tanstack/react-query": "^5.108.9",
     "react": "~19.3.1",

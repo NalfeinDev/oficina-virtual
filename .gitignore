@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-desarrollo/
+dist-medir/
 coverage/
 playwright-report/
 test-results/

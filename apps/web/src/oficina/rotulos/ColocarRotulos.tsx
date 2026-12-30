@@ -35,7 +35,7 @@ function colocarTodos(contenedor: HTMLElement, camara: Camera, tamanio: Size): v
       rotulo.removeAttribute('data-formato');
       continue;
     }
-    rotulo.setAttribute('data-formato', formato);
+    if (rotulo.dataset['formato'] !== formato) rotulo.dataset['formato'] = formato;
     rotulo.style.transform = `translate(${enPantalla.x}px, ${enPantalla.y}px) translate(-50%, -100%)`;
   }
 }

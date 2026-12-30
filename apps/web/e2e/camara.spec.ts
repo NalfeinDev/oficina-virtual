@@ -28,22 +28,10 @@ async function esperarQuieta(page: Page) {
     .toBe(true);
 }
 
-function esperarUnFotograma(page: Page) {
-  return page.evaluate(
-    () =>
-      new Promise((seguir) => {
-        requestAnimationFrame(() => requestAnimationFrame(seguir));
-      }),
-  );
-}
-
 async function arrastrar(page: Page, boton: 'left' | 'right', x: number, y: number) {
   await page.mouse.move(JUNTO_A_KIRO.x, JUNTO_A_KIRO.y);
   await page.mouse.down({ button: boton });
-  for (const avance of [0.25, 0.5, 0.75, 1]) {
-    await page.mouse.move(JUNTO_A_KIRO.x + x * avance, JUNTO_A_KIRO.y + y * avance);
-    await esperarUnFotograma(page);
-  }
+  await page.mouse.move(JUNTO_A_KIRO.x + x, JUNTO_A_KIRO.y + y, { steps: 5 });
   await page.mouse.up({ button: boton });
   await esperarQuieta(page);
 }
@@ -58,7 +46,7 @@ prueba.beforeEach(async ({ page }) => {
 prueba('acercar, desplazar, girar y volver a la vista completa', async ({ page }) => {
   const alAbrir = await medir(page, 'Kiro');
   await page.mouse.move(JUNTO_A_KIRO.x, JUNTO_A_KIRO.y);
-  await page.mouse.wheel(0, -1000);
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -120);
   await esperarQuieta(page);
   await expect(buscarRotulo(page, 'Emma')).toBeHidden();
 
@@ -102,7 +90,7 @@ prueba('Ctrl y rueda acercan la cámara y no la página', async ({ page }) => {
   const antes = await medir(page, 'Emma');
   await page.mouse.move(JUNTO_A_KIRO.x, JUNTO_A_KIRO.y);
   await page.keyboard.down('Control');
-  await page.mouse.wheel(0, -200);
+  await page.mouse.wheel(0, -50);
   await page.keyboard.up('Control');
   await esperarQuieta(page);
 
@@ -131,4 +119,11 @@ prueba('con movimiento reducido, la cámara llega de golpe', async ({ page }) =>
 
   await page.getByRole('button', { name: 'Ver toda la oficina' }).click();
   await expect(buscarRotulo(page, 'Emma')).toBeVisible();
+});
+
+prueba('el medidor de fps no llega a la versión publicada', async ({ page }) => {
+  await page.goto('/?fps');
+  await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
+
+  await expect(page.getByLabel('Rendimiento')).toBeHidden();
 });

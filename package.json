@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node herramientas/src/comprobar-node.js && node herramientas/src/desarrollo.ts",
     "verificar": "node herramientas/src/comprobar-node.js && node herramientas/src/verificar.ts",
+    "medir": "node herramientas/src/comprobar-node.js && pnpm compilar:contratos && pnpm --filter @oficina/web medir",
     "bd:sembrar": "echo 'Todavía no hay tablas que rellenar.' >&2; exit 1",
     "secretos": "node herramientas/src/comprobar-node.js && node herramientas/src/buscar-en-historial.ts",
     "comentarios": "node herramientas/src/comprobar-node.js && node herramientas/src/comprobar-comentarios.ts",

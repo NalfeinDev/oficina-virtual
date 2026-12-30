@@ -1,19 +1,22 @@
 import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { type RootState, useThree } from '@react-three/fiber';
 import { act, create } from '@react-three/test-renderer';
-import { Vector3 } from 'three';
-import { createRef } from 'react';
+import { OrthographicCamera, Vector3 } from 'three';
+import { createRef, Profiler, type ProfilerOnRenderCallback } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { COLORES_DE_PRUEBA } from '../../pruebas/colores-de-prueba';
 import { simularPreferenciaDeMovimiento } from '../../pruebas/movimiento-de-prueba';
 import { ALTO_DE_PLATAFORMA, ALTO_DEL_SUELO, SUELO } from '../configuracion/medidas';
 import { calcularCentroDeZona } from '../configuracion/plano';
+import { Escena } from '../escena/Escena';
 import { ZONAS_COMUNES } from '../zonas-comunes/zonas-comunes';
 import { type Caja, calcularCajaDePared, calcularCajaDePieza } from '../zonas/cajas';
 import { COMPOSICIONES } from '../zonas/composiciones';
-import { Camara } from './Camara';
-import type { ControlesDeLaOficina } from './controles';
-import { GIRO_DE_FRENTE, GIRO_MAXIMO } from './limites';
+import { Camara, type MandoDeLaCamara } from './Camara';
+import { calcularZoomCompleto } from './encaje';
+import { GIRO_MAXIMO } from './limites';
+import { VistaDeLaOficina } from './vista';
 
 const VENTANAS = [
   [1600, 900],
@@ -68,62 +71,83 @@ afterEach(() => {
 });
 
 async function montarCamara() {
-  const controles = createRef<ControlesDeLaOficina>();
+  const alPintar = vi.fn<ProfilerOnRenderCallback>();
+  const mando = createRef<MandoDeLaCamara>();
   let leerEstado: (() => RootState) | undefined;
   function Espia() {
     leerEstado = useThree(({ get }) => get);
     return null;
   }
   const escena = await create(
-    <>
-      <Camara controles={controles} />
+    <Profiler id="escena" onRender={alPintar}>
+      <Camara mando={mando} />
+      <Escena colores={COLORES_DE_PRUEBA} />
       <Espia />
-    </>,
+    </Profiler>,
     { orthographic: true, width: 1000, height: 1000 },
   );
-  if (!leerEstado || !controles.current) throw new Error('La escena no se ha montado');
-  return { ...escena, controles: controles.current, leerEstado };
+  if (!leerEstado) throw new Error('La escena no se ha montado');
+  return { ...escena, mando, leerEstado, alPintar };
 }
 
-it('se ve la oficina entera, girada o no, también al cambiar la ventana', async () => {
-  const { controles, leerEstado, unmount } = await montarCamara();
+function crearCamaraDe(vista: VistaDeLaOficina, width: number, height: number) {
+  const camara = new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.1, 1000);
+  vista.adaptarALaVentana({ width, height });
+  vista.avanzar(0, false);
+  vista.colocar(camara);
+  camara.updateMatrixWorld();
+  return camara;
+}
 
-  for (const [ancho, alto] of VENTANAS) {
-    await act(async () => leerEstado().setSize(ancho, alto));
-    const { camera } = leerEstado();
-    for (const giro of GIROS) {
-      await controles.rotateAzimuthTo(GIRO_DE_FRENTE + giro);
-      controles.update(0.01);
-      camera.updateMatrixWorld();
-      for (const esquina of TODAS_LAS_ESQUINAS) {
-        const { x, y } = esquina.clone().project(camera);
-        expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(1);
-      }
+it.each(VENTANAS)('en %i × %i se ve la oficina entera, girada o no', (ancho, alto) => {
+  for (const giro of GIROS) {
+    const vista = new VistaDeLaOficina();
+    vista.girar(giro);
+    const camara = crearCamaraDe(vista, ancho, alto);
+    for (const esquina of TODAS_LAS_ESQUINAS) {
+      const { x, y } = esquina.clone().project(camara);
+      expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(1);
     }
   }
-  await unmount();
 });
 
-it('desde la esquina más lejana y de cerca, ningún mueble llega a la cámara', async () => {
-  const { controles, leerEstado, unmount } = await montarCamara();
-  await controles.zoomTo(controles.maxZoom);
-  controles.update(0.01);
-  await controles.moveTo(SUELO.fondo.x, 0, SUELO.fondo.z);
-  controles.update(0.01);
-  const { camera } = leerEstado();
-  camera.updateMatrixWorld();
+it('desde la esquina más lejana y de cerca, ningún mueble llega a la cámara', () => {
+  const vista = new VistaDeLaOficina();
+  crearCamaraDe(vista, 1440, 900);
+  vista.acercar(9, { x: 0, y: 0 });
+  vista.avanzar(0, false);
+  vista.desplazar(0, 9000);
+  const camara = crearCamaraDe(vista, 1440, 900);
 
   for (const esquina of TODAS_LAS_ESQUINAS) {
-    const { z } = esquina.clone().project(camera);
-    expect(Math.abs(z)).toBeLessThan(1);
+    expect(Math.abs(esquina.clone().project(camara).z)).toBeLessThan(1);
   }
+});
+
+it('la cámara de la escena se adapta a la ventana', async () => {
+  const { leerEstado, advanceFrames, unmount } = await montarCamara();
+  await act(async () => leerEstado().setSize(1440, 900));
+  await advanceFrames(1, 0.01);
+
+  expect(leerEstado().camera.zoom).toBeCloseTo(calcularZoomCompleto({ width: 1440, height: 900 }));
   await unmount();
 });
 
-it('con movimiento reducido no hay inercia', async () => {
-  simularPreferenciaDeMovimiento(true);
-  const { controles, unmount } = await montarCamara();
+it('mover la cámara no vuelve a renderizar nada en React', async () => {
+  const { leerEstado, mando, alPintar, advanceFrames, unmount } = await montarCamara();
+  const pintadosAlAbrir = alPintar.mock.calls.length;
+  await advanceFrames(1, 0.01);
+  const antes = leerEstado().camera.zoom;
 
-  expect(controles).toMatchObject({ smoothTime: 0, draggingSmoothTime: 0 });
+  leerEstado().gl.domElement.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 }));
+  await advanceFrames(30, 1 / 60);
+  expect(leerEstado().camera.zoom).toBeGreaterThan(antes);
+
+  mando.current?.verTodo();
+  await advanceFrames(200, 1 / 60);
+  expect(leerEstado().camera.zoom).toBeCloseTo(antes);
+
+  expect(pintadosAlAbrir).toBeGreaterThan(0);
+  expect(alPintar).toHaveBeenCalledTimes(pintadosAlAbrir);
   await unmount();
 });
