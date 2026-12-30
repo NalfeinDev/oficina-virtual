@@ -1,3 +1,5 @@
+import { createSecretKey, type KeyObject } from 'node:crypto';
+
 import { z } from 'zod';
 
 export const PUERTO_DE_LA_BASE_POR_DEFECTO = 5433;
@@ -11,11 +13,42 @@ const esquemaPuerto = z
   .transform(Number)
   .pipe(z.int().min(1).max(PUERTO_MAXIMO));
 
+const VERSION_MAXIMA_DE_LA_CLAVE = 255;
+const CIFRAS_DE_LA_CLAVE = 64;
+const VERSION_Y_CLAVE = /^[1-9]\d{0,2}:[0-9a-f]{64}$/;
+
+export interface Llavero {
+  versionActual: number;
+  claves: ReadonlyMap<number, KeyObject>;
+}
+
+const esquemaVersionYClave = z
+  .string()
+  .regex(VERSION_Y_CLAVE)
+  .transform((entrada) => ({
+    version: Number.parseInt(entrada, 10),
+    clave: entrada.slice(-CIFRAS_DE_LA_CLAVE),
+  }))
+  .refine(({ version }) => version <= VERSION_MAXIMA_DE_LA_CLAVE);
+
+const esquemaLlavero = z
+  .string()
+  .min(1)
+  .transform((lista) => lista.split(SEPARADOR))
+  .pipe(z.array(esquemaVersionYClave))
+  .refine((entradas) => sonDistintas(entradas.map(({ version }) => version)))
+  .refine((entradas) => sonDistintas(entradas.map(({ clave }) => clave)))
+  .transform((entradas): Llavero => ({
+    versionActual: Math.max(...entradas.map(({ version }) => version)),
+    claves: new Map(entradas.map(({ version, clave }) => [version, createSecretKey(clave, 'hex')])),
+  }));
+
 const esquemaEntorno = z.object({
   DIRECCION: z.ipv4(),
   PUERTO: esquemaPuerto,
   BD_PUERTO: esquemaPuerto.default(PUERTO_DE_LA_BASE_POR_DEFECTO),
   BD_CONTRASENA_APP: z.string().min(1),
+  CLAVES_DE_CIFRADO: esquemaLlavero,
   ORIGEN_PUBLICO: z.string().refine(esUnOrigenSeguro),
   PROXIES_DE_CONFIANZA: z
     .string()
@@ -37,6 +70,10 @@ export function leerEntorno(variables: Record<string, string | undefined>): Ento
   const nombres = new Set(resultado.error.issues.map(({ path }) => String(path[0])));
   const problemas = [...nombres].map((nombre) => describirProblema(nombre, variables[nombre]));
   throw new ErrorDeEntorno(`Revisa las variables de entorno. ${problemas.join(' ')}`);
+}
+
+function sonDistintas(valores: unknown[]): boolean {
+  return new Set(valores).size === valores.length;
 }
 
 function esUnOrigenSeguro(valor: string): boolean {

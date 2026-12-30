@@ -20,7 +20,7 @@ export default defineConfig({
     include: ['src/**/*.spec.ts'],
     coverage: {
       include: ['src/**/*.ts'],
-      exclude: ['src/main.ts', 'src/generado/**'],
+      exclude: ['src/**/main.ts', 'src/generado/**'],
       thresholds: { statements: 98, branches: 98, functions: 98, lines: 98 },
     },
   },

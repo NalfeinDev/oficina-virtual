@@ -11,6 +11,7 @@ import {
 } from '../../src/configurar-aplicacion.js';
 import { PrismaService } from '../../src/infraestructura/prisma/prisma.service.js';
 import { crearRegistro, REGISTRO } from '../../src/infraestructura/registros/registro.js';
+import { crearLlavero } from './llavero.js';
 
 export const ORIGEN = 'https://oficina.test';
 
@@ -19,6 +20,7 @@ const ENTORNO_SIN_BASE: Entorno = {
   PUERTO: 3000,
   BD_PUERTO: 1,
   BD_CONTRASENA_APP: 'inventada',
+  CLAVES_DE_CIFRADO: crearLlavero(1),
   ORIGEN_PUBLICO: ORIGEN,
   PROXIES_DE_CONFIANZA: [],
 };

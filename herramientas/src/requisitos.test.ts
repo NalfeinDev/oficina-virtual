@@ -11,6 +11,7 @@ import { comprobarPuertoLibre, leerEntornoLocal } from './requisitos.ts';
 const COMPLETO = `DIRECCION=127.0.0.1
 PUERTO=3000
 BD_CONTRASENA_APP=inventada
+CLAVES_DE_CIFRADO=1:${'a'.repeat(64)}
 ORIGEN_PUBLICO=http://localhost:5173
 `;
 

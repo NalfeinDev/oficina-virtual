@@ -7,6 +7,8 @@ const NO_CUMPLE_LA_RESTRICCION = '23514';
 const REPETIDO = '23505';
 const HASH = 'a'.repeat(64);
 const OTRO_HASH = 'b'.repeat(64);
+const CORREO = 'vera@ejemplo.test';
+const SU_CUENTA = `usuarias WHERE correo = '${CORREO}'`;
 const CONTRASENA = '$argon2id$inventada';
 
 describe('tablas de acceso', () => {
@@ -19,7 +21,7 @@ describe('tablas de acceso', () => {
 
   beforeEach(async () => {
     await migraciones.query('BEGIN');
-    usuariaId = await crearUsuaria('vera@ejemplo.test');
+    usuariaId = await crearUsuaria(CORREO);
   });
 
   afterEach(() => migraciones.query('ROLLBACK'));
@@ -60,7 +62,7 @@ describe('tablas de acceso', () => {
   });
 
   it('no admite dos cuentas con el mismo correo', async () => {
-    await expect(crearUsuaria('vera@ejemplo.test')).rejects.toMatchObject({ code: REPETIDO });
+    await expect(crearUsuaria(CORREO)).rejects.toMatchObject({ code: REPETIDO });
   });
 
   it.each(['', 'Leo@ejemplo.test', ' leo@ejemplo.test', 'leo@ejemplo.test ', 'leo', 'a@b@c'])(
@@ -90,7 +92,9 @@ describe('tablas de acceso', () => {
       `contrasena_hash = '${CONTRASENA}', pimienta_version = 1, totp_activado_en = now()`,
     ],
   ])('una cuenta no admite %s', async (_caso, cambios) => {
-    await expect(migraciones.query(`UPDATE usuarias SET ${cambios}`)).rejects.toMatchObject({
+    await expect(
+      migraciones.query(`UPDATE usuarias SET ${cambios} WHERE id = '${usuariaId}'`),
+    ).rejects.toMatchObject({
       code: NO_CUMPLE_LA_RESTRICCION,
     });
   });
@@ -98,8 +102,8 @@ describe('tablas de acceso', () => {
   it('una cuenta se activa con contraseña y segundo factor', async () => {
     const { rowCount } = await migraciones.query(
       String.raw`UPDATE usuarias SET contrasena_hash = $1, pimienta_version = 1,
-        totp_cifrado = '\x01', totp_activado_en = now()`,
-      [CONTRASENA],
+        totp_cifrado = '\x01', totp_activado_en = now() WHERE id = $2`,
+      [CONTRASENA, usuariaId],
     );
 
     expect(rowCount).toBe(1);
@@ -126,17 +130,17 @@ describe('tablas de acceso', () => {
   });
 
   it.each([
-    `INSERT INTO sesiones (usuaria_id, identificador_hash, dispositivo, caduca_en) SELECT id, '${HASH}', 'x', now() FROM usuarias`,
-    `INSERT INTO dispositivos_confianza (usuaria_id, identificador_hash, nombre, caduca_en) SELECT id, '${HASH}', 'x', now() FROM usuarias`,
-    `INSERT INTO enlaces_un_uso (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'alta', '${HASH}', now() FROM usuarias`,
-    `INSERT INTO enlaces_un_uso (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'alta', 'claro', now() + interval '1 day' FROM usuarias`,
-    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'codigo', '${HASH}', now() FROM usuarias`,
-    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'codigo', 'claro', now() + interval '1 day' FROM usuarias`,
-    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'alta', '${HASH}', now() + interval '1 day' FROM usuarias`,
-    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en, fallos) SELECT id, 'codigo', '${HASH}', now() + interval '1 day', -1 FROM usuarias`,
-    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en, contrasena_hash) SELECT id, 'codigo', '${HASH}', now() + interval '1 day', '${CONTRASENA}' FROM usuarias`,
-    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en, contrasena_hash, pimienta_version) SELECT id, 'codigo', '${HASH}', now() + interval '1 day', 'secreta', 1 FROM usuarias`,
-    "INSERT INTO codigos_recuperacion (usuaria_id, codigo_hash) SELECT id, 'claro' FROM usuarias",
+    `INSERT INTO sesiones (usuaria_id, identificador_hash, dispositivo, caduca_en) SELECT id, '${HASH}', 'x', now() FROM ${SU_CUENTA}`,
+    `INSERT INTO dispositivos_confianza (usuaria_id, identificador_hash, nombre, caduca_en) SELECT id, '${HASH}', 'x', now() FROM ${SU_CUENTA}`,
+    `INSERT INTO enlaces_un_uso (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'alta', '${HASH}', now() FROM ${SU_CUENTA}`,
+    `INSERT INTO enlaces_un_uso (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'alta', 'claro', now() + interval '1 day' FROM ${SU_CUENTA}`,
+    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'codigo', '${HASH}', now() FROM ${SU_CUENTA}`,
+    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'codigo', 'claro', now() + interval '1 day' FROM ${SU_CUENTA}`,
+    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en) SELECT id, 'alta', '${HASH}', now() + interval '1 day' FROM ${SU_CUENTA}`,
+    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en, fallos) SELECT id, 'codigo', '${HASH}', now() + interval '1 day', -1 FROM ${SU_CUENTA}`,
+    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en, contrasena_hash) SELECT id, 'codigo', '${HASH}', now() + interval '1 day', '${CONTRASENA}' FROM ${SU_CUENTA}`,
+    `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en, contrasena_hash, pimienta_version) SELECT id, 'codigo', '${HASH}', now() + interval '1 day', 'secreta', 1 FROM ${SU_CUENTA}`,
+    `INSERT INTO codigos_recuperacion (usuaria_id, codigo_hash) SELECT id, 'claro' FROM ${SU_CUENTA}`,
     "INSERT INTO intentos_acceso (tipo, clave_hash) VALUES ('cuenta', 'vera@ejemplo.test')",
     `INSERT INTO intentos_acceso (tipo, clave_hash, fallos) VALUES ('ip', '${HASH}', -1)`,
   ])('rechaza: %s', async (sentencia) => {
@@ -147,7 +151,7 @@ describe('tablas de acceso', () => {
 
   it('un código de recuperación no se repite en la misma cuenta', async () => {
     const insertar = `INSERT INTO codigos_recuperacion (usuaria_id, codigo_hash)
-      SELECT id, '${HASH}' FROM usuarias`;
+      SELECT id, '${HASH}' FROM ${SU_CUENTA}`;
     await migraciones.query(insertar);
 
     await expect(migraciones.query(insertar)).rejects.toMatchObject({ code: REPETIDO });
@@ -173,12 +177,12 @@ describe('tablas de acceso', () => {
     );
     await migraciones.query(`
       INSERT INTO sesiones (usuaria_id, identificador_hash, dispositivo, caduca_en)
-      SELECT id, '${HASH}', 'x', now() + interval '1 day' FROM usuarias;
+      SELECT id, '${HASH}', 'x', now() + interval '1 day' FROM ${SU_CUENTA};
       INSERT INTO dispositivos_confianza (usuaria_id, identificador_hash, nombre, caduca_en)
-      SELECT id, '${HASH}', 'x', now() + interval '1 day' FROM usuarias;
-      INSERT INTO codigos_recuperacion (usuaria_id, codigo_hash) SELECT id, '${HASH}' FROM usuarias;
+      SELECT id, '${HASH}', 'x', now() + interval '1 day' FROM ${SU_CUENTA};
+      INSERT INTO codigos_recuperacion (usuaria_id, codigo_hash) SELECT id, '${HASH}' FROM ${SU_CUENTA};
       INSERT INTO auditoria (usuaria_id, accion, resultado)
-      SELECT id, 'entrar', 'correcto' FROM usuarias`);
+      SELECT id, 'entrar', 'correcto' FROM ${SU_CUENTA}`);
 
     const { rows: tablas } = await migraciones.query<{ tabla: string }>(`
       SELECT table_name AS tabla FROM information_schema.columns

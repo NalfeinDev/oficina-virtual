@@ -28,11 +28,14 @@ class ControladorQuien {
 
 let aplicacion: NestExpressApplication;
 let base: Client;
+let migraciones: Client;
+const propias: string[] = [];
 let ahora: Date;
 
 beforeAll(async () => {
   const { puerto, contrasenas } = inject('baseDePruebas');
   base = await conectarComo('oficina_app');
+  migraciones = await conectarComo('oficina_migraciones');
   ({ aplicacion } = await crearAplicacion({
     controladores: [ControladorQuien],
     entorno: { BD_PUERTO: puerto, BD_CONTRASENA_APP: contrasenas.oficina_app },
@@ -46,7 +49,8 @@ beforeEach(() => {
 
 afterAll(async () => {
   await aplicacion.close();
-  await base.end();
+  await migraciones.query('DELETE FROM usuarias WHERE id = ANY($1)', [propias]);
+  await Promise.all([base.end(), migraciones.end()]);
 });
 
 async function abrirSesion() {
@@ -55,7 +59,8 @@ async function abrirSesion() {
     'INSERT INTO usuarias (correo, nombre) VALUES ($1, $2) RETURNING id',
     [`${randomBytes(8).toString('hex')}@ejemplo.test`, 'Vera'],
   );
-  const usuariaId = usuarias[0]?.id;
+  const usuariaId = usuarias[0]?.id ?? '';
+  propias.push(usuariaId);
   const { rows: sesiones } = await base.query<{ id: string }>(
     `INSERT INTO sesiones (usuaria_id, identificador_hash, dispositivo, ultimo_uso_en, caduca_en, creado_en)
      VALUES ($1, $2, 'Prueba', $3, $4, $3) RETURNING id`,

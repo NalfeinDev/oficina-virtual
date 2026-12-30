@@ -64,6 +64,10 @@ Cualquier ruta de la API exige una sesión, y las públicas se marcan una a una.
 
 La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. La pantalla para entrar todavía no existe.
 
+### Lo sensible va cifrado, y su clave se puede cambiar
+
+Los campos sensibles se cifran uno a uno con AES-256-GCM antes de llegar a la base de datos. Cada dato queda ligado a su tabla, su campo, su fila y su dueña: si alguien lo copia a otro sitio, no se descifra. Lleva además la versión de la clave, y por eso se puede cambiar sin parar la aplicación ni perder datos.
+
 ### Los registros no guardan datos personales
 
 Cada petición deja una línea con el método, la ruta declarada, el estado, la duración y un identificador, que es el mismo que ve la usuaria si algo falla. De un error se guardan el tipo, el código y la traza, pero no el mensaje: los de la base de datos llevan los datos dentro.
@@ -119,6 +123,8 @@ openssl rand -hex 32
 
 Se aplican al crear la base de datos: cambiarlas después en el `.env` no las cambia dentro.
 
+Falta también la clave con la que se cifran los datos sensibles, `CLAVES_DE_CIFRADO`. Se genera con el mismo comando y lleva delante su número de versión: `1:` y las 64 cifras. Si se pierde, lo cifrado con ella no se recupera.
+
 **3. Arrancar**
 
 ```sh
@@ -137,6 +143,7 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm medir` | Compila la web y la abre con un medidor de fps. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
 | `pnpm bd:migrar` | Aplica las migraciones pendientes. `pnpm dev` ya lo hace |
 | `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
+| `pnpm clave:cambiar` | Cifra de nuevo los datos sensibles con la clave más reciente |
 | `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
 | `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |
 | `pnpm lint` | oxlint, formato y límites entre carpetas |
@@ -151,6 +158,13 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm auditar` | Busca fallos conocidos en las dependencias de producción |
 
 La primera vez, `pnpm verificar` y `pnpm test:e2e` tardan más: descargan la imagen de Playwright, que ocupa casi 4 GB.
+
+## Cambiar la clave de cifrado
+
+1. Genera otra con `openssl rand -hex 32` y añádela a `CLAVES_DE_CIFRADO` con el número siguiente, sin quitar la anterior: `1:…,2:…`. La de número más alto es la que se usa para escribir.
+2. Reinicia la API. Desde ahora escribe con la nueva y lee con las dos.
+3. Ejecuta `pnpm clave:cambiar`. Se puede cortar y repetir sin peligro; al terminar dice si queda algo por cambiar.
+4. Cuando diga que las anteriores ya no hacen falta, quítalas y reinicia. Las copias de seguridad antiguas siguen necesitando la suya: guárdala mientras existan.
 
 ## Actualizar Prisma
 

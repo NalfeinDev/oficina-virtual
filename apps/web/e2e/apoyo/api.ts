@@ -1,4 +1,5 @@
 import { type ChildProcess, spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
@@ -20,6 +21,7 @@ export class ApiDePruebas {
         DIRECCION: DIRECCION_LOCAL,
         PUERTO: String(PUERTO_API),
         ORIGEN_PUBLICO: `http://localhost:${PUERTO_WEB}`,
+        CLAVES_DE_CIFRADO: `1:${randomBytes(32).toString('hex')}`,
         BD_CONTRASENA_APP: 'sin-base-de-datos',
       },
       stdio: ['ignore', 'ignore', 'inherit'],
