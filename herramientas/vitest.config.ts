@@ -12,6 +12,7 @@ export default defineConfig({
         'src/comprobar-comentarios.ts',
         'src/comprobar-node.js',
         'src/desarrollo.ts',
+        'src/generar-cliente.ts',
         'src/prisma.ts',
         'src/verificar.ts',
       ],

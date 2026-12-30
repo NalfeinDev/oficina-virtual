@@ -8,7 +8,7 @@ export interface Resultado {
   salida: string;
 }
 
-interface OpcionesDeEjecucion {
+export interface OpcionesDeEjecucion {
   limiteEnMs?: number;
   variables?: Record<string, string>;
   enLaTerminal?: boolean;

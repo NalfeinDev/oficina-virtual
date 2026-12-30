@@ -2,9 +2,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 
-import { ejecutar, RAIZ_DEL_REPOSITORIO, type Resultado } from '../ejecutar.ts';
+import { PUERTO_DE_LA_BASE_POR_DEFECTO } from '../../../apps/api/src/configuracion/entorno.ts';
+import {
+  ejecutar,
+  type OpcionesDeEjecucion,
+  RAIZ_DEL_REPOSITORIO,
+  type Resultado,
+} from '../ejecutar.ts';
 import { RequisitoIncumplido } from '../requisito-incumplido.ts';
-import { PUERTO_DE_LA_BASE_POR_DEFECTO } from '../requisitos.ts';
 import { MOTOR_CONOCIDO } from './huellas.ts';
 import { leerMotorInstalado } from './motor-instalado.ts';
 import { prepararMotor } from './motor.ts';
@@ -19,15 +24,32 @@ export async function aplicarMigraciones(): Promise<void> {
   throw new RequisitoIncumplido(`Las migraciones no se han aplicado:\n${salida}`);
 }
 
+export async function generarCliente(): Promise<void> {
+  const { codigo, salida } = await lanzarConElMotorComprobado(['generate']);
+  if (codigo === 0) return;
+  throw new RequisitoIncumplido(`El cliente de Prisma no se ha generado:\n${salida}`);
+}
+
 export async function ejecutarPrisma(
   argumentos: string[],
   opciones: { enLaTerminal?: boolean } = {},
 ): Promise<Resultado> {
-  const direcciones = leerDirecciones(path.join(RAIZ_DEL_REPOSITORIO, '.env'), process.env);
+  const variables = leerDirecciones(path.join(RAIZ_DEL_REPOSITORIO, '.env'), process.env);
+  return lanzarConElMotorComprobado(argumentos, { ...opciones, variables });
+}
+
+async function lanzarConElMotorComprobado(
+  argumentos: string[],
+  opciones: OpcionesDeEjecucion = {},
+): Promise<Resultado> {
   const motor = await prepararMotor(await leerMotorInstalado(), MOTOR_CONOCIDO, CARPETA_DEL_MOTOR);
   return ejecutar('pnpm', ['--filter', '@oficina/api', 'exec', 'prisma', ...argumentos], {
     ...opciones,
-    variables: { ...direcciones, PRISMA_SCHEMA_ENGINE_BINARY: motor, CHECKPOINT_DISABLE: '1' },
+    variables: {
+      ...opciones.variables,
+      PRISMA_SCHEMA_ENGINE_BINARY: motor,
+      CHECKPOINT_DISABLE: '1',
+    },
   });
 }
 

@@ -15,6 +15,7 @@ it.each([
   ['una ruta que no existe', new NotFoundException(), 'RUTA_NO_ENCONTRADA'],
   ['un cuerpo mal formado', conEstado(400), 'PETICION_NO_VALIDA'],
   ['un cuerpo demasiado grande', conEstado(413), 'PETICION_DEMASIADO_GRANDE'],
+  ['demasiadas peticiones', conEstado(429), 'DEMASIADAS_PETICIONES'],
   ['un rechazo sin código propio', new ForbiddenException(), 'PETICION_NO_VALIDA'],
   ['el último estado de la petición', conEstado(499), 'PETICION_NO_VALIDA'],
   ['el primer estado del servidor', conEstado(500), 'ERROR_INTERNO'],

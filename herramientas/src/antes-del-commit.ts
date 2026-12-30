@@ -4,15 +4,15 @@ import { ejecutarYContar, parteDePnpm, type Parte } from './partes.ts';
 import { contarLoQueFalte } from './requisito-incumplido.ts';
 import { buscarSecretos } from './secretos.ts';
 
-const CONTRATOS = 'Contratos';
+const PREPARACION = 'Contratos y cliente';
 
 const PARTES: Parte[] = [
   { nombre: 'Secretos', ejecutar: () => buscarSecretos('lo preparado para el commit') },
   { nombre: 'Comentarios', ejecutar: comprobarComentarios },
-  parteDePnpm(CONTRATOS, ['compilar:contratos']),
-  parteDePnpm('Lint, formato y límites', ['lint'], [CONTRATOS]),
-  parteDePnpm('Tipos', ['tipos'], [CONTRATOS]),
-  parteDePnpm('Pruebas unitarias', ['test'], [CONTRATOS]),
+  parteDePnpm(PREPARACION, ['preparar']),
+  parteDePnpm('Lint, formato y límites', ['lint'], [PREPARACION]),
+  parteDePnpm('Tipos', ['tipos'], [PREPARACION]),
+  parteDePnpm('Pruebas unitarias', ['test'], [PREPARACION]),
 ];
 
 await contarLoQueFalte(async () => {

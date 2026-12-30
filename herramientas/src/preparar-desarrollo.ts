@@ -6,7 +6,7 @@ import { levantarBase } from './base-de-datos.ts';
 import { comprobarDocker } from './docker.ts';
 import { ejecutar, RAIZ_DEL_REPOSITORIO } from './ejecutar.ts';
 import { escribir } from './escribir.ts';
-import { aplicarMigraciones } from './prisma/migraciones.ts';
+import { aplicarMigraciones, generarCliente } from './prisma/migraciones.ts';
 import { RequisitoIncumplido } from './requisito-incumplido.ts';
 import { comprobarPuertoLibre, leerEntornoLocal } from './requisitos.ts';
 
@@ -29,8 +29,9 @@ export async function prepararDesarrollo(): Promise<void> {
 
   await comprobarDocker('la base de datos');
   escribir('Esperando a la base de datos…');
-  await levantarBase(entorno.puertoDeLaBase);
+  await levantarBase(entorno.BD_PUERTO);
   await aplicarMigraciones();
+  await generarCliente();
 
   escribir('Compilando los contratos y la API…');
   await rm(path.join(CARPETA_API, 'dist-desarrollo'), { recursive: true, force: true });

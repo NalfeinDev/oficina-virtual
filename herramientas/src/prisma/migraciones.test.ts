@@ -6,7 +6,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { ejecutar } from '../ejecutar.ts';
 import { RequisitoIncumplido } from '../requisito-incumplido.ts';
-import { aplicarMigraciones, ejecutarPrisma, leerDirecciones } from './migraciones.ts';
+import {
+  aplicarMigraciones,
+  ejecutarPrisma,
+  generarCliente,
+  leerDirecciones,
+} from './migraciones.ts';
 import { leerMotorInstalado } from './motor-instalado.ts';
 import { prepararMotor } from './motor.ts';
 
@@ -52,6 +57,31 @@ it('si el motor no pasa la comprobación, Prisma no se ejecuta', async () => {
 
   await expect(ejecutarPrisma(['migrate', 'dev'])).rejects.toThrow('Otro motor');
   expect(ejecutar).not.toHaveBeenCalled();
+});
+
+it('generar el cliente usa el motor comprobado y no necesita la contraseña de la base', async () => {
+  vi.stubEnv('BD_CONTRASENA_MIGRACIONES', undefined);
+
+  await generarCliente();
+
+  expect(ejecutar).toHaveBeenCalledExactlyOnceWith(
+    'pnpm',
+    ['--filter', '@oficina/api', 'exec', 'prisma', 'generate'],
+    { variables: { PRISMA_SCHEMA_ENGINE_BINARY: '/motor-comprobado', CHECKPOINT_DISABLE: '1' } },
+  );
+});
+
+it('si el motor no pasa la comprobación, tampoco se genera el cliente', async () => {
+  vi.mocked(prepararMotor).mockRejectedValue(new RequisitoIncumplido('Otro motor'));
+
+  await expect(generarCliente()).rejects.toThrow('Otro motor');
+  expect(ejecutar).not.toHaveBeenCalled();
+});
+
+it('si el cliente no se genera, enseña el error', async () => {
+  vi.mocked(ejecutar).mockResolvedValue({ codigo: 1, salida: 'esquema roto' });
+
+  await expect(generarCliente()).rejects.toThrow('no se ha generado:\nesquema roto');
 });
 
 it('si una migración falla, enseña el error', async () => {

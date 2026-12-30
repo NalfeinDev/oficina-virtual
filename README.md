@@ -58,6 +58,12 @@ El código está en español: nombres, pruebas y commits.
 
 Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. La API valida con él lo que envía, la web valida lo que recibe y los tipos de TypeScript salen del mismo sitio. Si una respuesta lleva un campo de más, la API falla en lugar de enviarlo: así no se escapa un dato interno por descuido. Una ruta que se olvida del esquema, al recibir o al responder, falla también, y una prueba las recorre todas.
 
+### Todo está cerrado salvo lo que se abre a mano
+
+Cualquier ruta de la API exige una sesión, y las públicas se marcan una a una. Una prueba las recorre todas y falla si aparece una pública que no esté en la lista. Lo que modifica datos comprueba además que la petición salga de la propia web, y hay un límite de peticiones por IP.
+
+La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. La pantalla para entrar todavía no existe.
+
 ### Los registros no guardan datos personales
 
 Cada petición deja una línea con el método, la ruta declarada, el estado, la duración y un identificador, que es el mismo que ve la usuaria si algo falla. De un error se guardan el tipo, el código y la traza, pero no el mensaje: los de la base de datos llevan los datos dentro.
@@ -131,6 +137,7 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm medir` | Compila la web y la abre con un medidor de fps. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
 | `pnpm bd:migrar` | Aplica las migraciones pendientes. `pnpm dev` ya lo hace |
 | `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
+| `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
 | `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |
 | `pnpm lint` | oxlint, formato y límites entre carpetas |
 | `pnpm formatear` | Aplica el formato |

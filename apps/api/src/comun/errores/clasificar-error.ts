@@ -9,6 +9,7 @@ const PRIMER_ESTADO_DEL_SERVIDOR = 500;
 const CODIGOS_POR_ESTADO: Partial<Record<number, CodigoDeError>> = {
   [HttpStatus.NOT_FOUND]: 'RUTA_NO_ENCONTRADA',
   [HttpStatus.PAYLOAD_TOO_LARGE]: 'PETICION_DEMASIADO_GRANDE',
+  [HttpStatus.TOO_MANY_REQUESTS]: 'DEMASIADAS_PETICIONES',
 };
 
 export function clasificarError(error: unknown): CodigoDeError {

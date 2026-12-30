@@ -13,7 +13,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { crearAplicacion } from '../pruebas/apoyo/crear-aplicacion.js';
+import { crearAplicacion, ORIGEN } from '../pruebas/apoyo/crear-aplicacion.js';
+import { Publica } from './comun/decoradores/publica.js';
 
 const SECRETO = 'dato-que-no-puede-salir';
 const TAMANO_MAXIMO = 32 * 1024;
@@ -21,6 +22,7 @@ const TAMANO_MAXIMO = 32 * 1024;
 const esquemaNota = z.strictObject({ texto: z.string().min(1, 'Escribe algo.') });
 type Nota = z.infer<typeof esquemaNota>;
 
+@Publica()
 @Controller('ejemplo')
 class ControladorDeEjemplo {
   @Post()
@@ -78,7 +80,7 @@ describe('contratos, errores y registros', () => {
   let lineas: Record<string, unknown>[];
 
   beforeAll(async () => {
-    ({ aplicacion, lineas } = await crearAplicacion([ControladorDeEjemplo]));
+    ({ aplicacion, lineas } = await crearAplicacion({ controladores: [ControladorDeEjemplo] }));
   });
 
   beforeEach(() => {
@@ -91,6 +93,7 @@ describe('contratos, errores y registros', () => {
     request(aplicacion.getHttpServer())
       .post('/api/ejemplo')
       .set('Content-Type', 'application/json')
+      .set('Origin', ORIGEN)
       .send(cuerpo);
   const leer = (ruta: string) => request(aplicacion.getHttpServer()).get(ruta);
 
@@ -102,7 +105,9 @@ describe('contratos, errores y registros', () => {
   });
 
   it('una respuesta vacía no necesita esquema', async () => {
-    const respuesta = await request(aplicacion.getHttpServer()).post('/api/ejemplo/vacio');
+    const respuesta = await request(aplicacion.getHttpServer())
+      .post('/api/ejemplo/vacio')
+      .set('Origin', ORIGEN);
 
     expect(respuesta.status).toBe(204);
   });
@@ -176,6 +181,7 @@ describe('contratos, errores y registros', () => {
   it('una ruta que olvida el esquema de entrada no llega a ejecutarse', async () => {
     const respuesta = await request(aplicacion.getHttpServer())
       .post('/api/ejemplo/entrada-sin-esquema')
+      .set('Origin', ORIGEN)
       .send({ texto: 'hola' });
 
     expect(respuesta.status).toBe(500);

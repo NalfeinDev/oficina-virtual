@@ -1,7 +1,7 @@
 import { defineConfig } from 'prisma/config';
 
-const { BD_URL_MIGRACIONES, BD_URL_SOMBRA } = process.env;
-if (!BD_URL_MIGRACIONES || !BD_URL_SOMBRA) {
+const { BD_URL_MIGRACIONES = '', BD_URL_SOMBRA = '', PRISMA_SCHEMA_ENGINE_BINARY } = process.env;
+if (!PRISMA_SCHEMA_ENGINE_BINARY) {
   throw new Error('Usa «pnpm prisma» desde la raíz: comprueba el motor antes de ejecutarlo.');
 }
 

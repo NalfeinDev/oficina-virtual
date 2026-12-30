@@ -19,6 +19,18 @@ export const FICHAS_DE_ERROR = {
     estado: HttpStatus.PAYLOAD_TOO_LARGE,
     mensaje: 'Es demasiado largo para guardarlo. Acórtalo y vuelve a intentarlo.',
   },
+  SIN_SESION: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Tienes que entrar para ver esto.',
+  },
+  ORIGEN_NO_PERMITIDO: {
+    estado: HttpStatus.FORBIDDEN,
+    mensaje: 'Por seguridad, esto solo se puede hacer desde la propia oficina.',
+  },
+  DEMASIADAS_PETICIONES: {
+    estado: HttpStatus.TOO_MANY_REQUESTS,
+    mensaje: 'Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.',
+  },
   RUTA_NO_ENCONTRADA: {
     estado: HttpStatus.NOT_FOUND,
     mensaje: 'Esto no existe o ha cambiado de sitio.',

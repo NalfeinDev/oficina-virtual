@@ -58,7 +58,7 @@ class ControladorDescuidado {
 let aplicacion: NestExpressApplication;
 
 beforeAll(async () => {
-  ({ aplicacion } = await crearAplicacion([ControladorDescuidado]));
+  ({ aplicacion } = await crearAplicacion({ controladores: [ControladorDescuidado] }));
 });
 
 afterAll(() => aplicacion.close());

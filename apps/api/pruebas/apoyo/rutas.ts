@@ -9,11 +9,26 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { ModulesContainer, Reflector } from '@nestjs/core';
 import { z } from 'zod';
 
+import { Publica } from '../../src/comun/decoradores/publica.js';
+
 const OPCIONES_DE_SALIDA = 'class_serializer:options';
 const ENTRADAS = [RouteParamtypes.BODY, RouteParamtypes.QUERY, RouteParamtypes.PARAM].map(String);
 
+const METODOS = {
+  [RequestMethod.GET]: 'get',
+  [RequestMethod.POST]: 'post',
+  [RequestMethod.PUT]: 'put',
+  [RequestMethod.PATCH]: 'patch',
+  [RequestMethod.DELETE]: 'delete',
+} as const;
+
+type MetodoHttp = (typeof METODOS)[keyof typeof METODOS];
+
 export interface Ruta {
   nombre: string;
+  metodo: MetodoHttp;
+  direccion: string;
+  esPublica: boolean;
   controlador: object;
   manejador: object;
   entradas: unknown[];
@@ -36,23 +51,32 @@ function listarLasDeUnControlador(controlador: object): Ruta[] {
     const manejador = prototipo[metodo];
     if (!manejador || !Reflect.hasMetadata(METHOD_METADATA, manejador)) return [];
 
-    const verbo = RequestMethod[Number(Reflect.getMetadata(METHOD_METADATA, manejador))];
+    const verbo: keyof typeof METODOS = Reflect.getMetadata(METHOD_METADATA, manejador);
+    const metodoHttp = METODOS[verbo];
     const tramos = [controlador, manejador].map((destino) =>
       String(Reflect.getMetadata(PATH_METADATA, destino)).replaceAll(/^\/|\/$/g, ''),
     );
+    const direccion = `/${tramos.filter(Boolean).join('/')}`;
+    const destinos = [
+      Reflect.get(prototipo, metodo),
+      Reflect.get(controlador, 'prototype').constructor,
+    ];
     const argumentos: Record<string, { schema?: unknown }> =
       Reflect.getMetadata(ROUTE_ARGS_METADATA, controlador, metodo) ?? {};
     return {
-      nombre: `${verbo} /${tramos.filter(Boolean).join('/')}`,
+      nombre: `${metodoHttp.toUpperCase()} ${direccion}`,
+      metodo: metodoHttp,
+      direccion,
+      esPublica: reflector.getAllAndOverride(Publica, destinos) ?? false,
       controlador,
       manejador,
       entradas: Object.entries(argumentos)
         .filter(([clave]) => ENTRADAS.includes(clave.split(':')[0] ?? ''))
         .map(([, { schema }]) => schema),
-      salida: reflector.getAllAndOverride<{ schema?: unknown } | undefined>(OPCIONES_DE_SALIDA, [
-        Reflect.get(prototipo, metodo),
-        Reflect.get(controlador, 'prototype').constructor,
-      ])?.schema,
+      salida: reflector.getAllAndOverride<{ schema?: unknown } | undefined>(
+        OPCIONES_DE_SALIDA,
+        destinos,
+      )?.schema,
       respondeVacio: Reflect.getMetadata(HTTP_CODE_METADATA, manejador) === HttpStatus.NO_CONTENT,
     };
   });
