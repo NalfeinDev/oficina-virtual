@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, vi } from 'vitest';
 
 import { ponerColoresDelTema, quitarColoresDelTema } from './colores-de-prueba';
+import { simularPreferenciaDeMovimiento } from './movimiento-de-prueba';
 
 class ObservadorQuieto implements ResizeObserver {
   observe = vi.fn<ResizeObserver['observe']>();
@@ -11,6 +12,7 @@ class ObservadorQuieto implements ResizeObserver {
 export function prepararLienzo(): void {
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', ObservadorQuieto);
+    simularPreferenciaDeMovimiento(false);
     ponerColoresDelTema();
   });
   afterEach(() => {

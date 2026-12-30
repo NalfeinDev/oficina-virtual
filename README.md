@@ -4,14 +4,14 @@
 
 Una oficina virtual en 3D para organizar la vida personal de una sola persona. Cada departamento (gastos, estudios, agenda, salud…) tendrá su zona y un personaje que avisa cuando algo necesita atención. El personaje prepara y avisa; la decisión siempre es de la persona.
 
-**Está en desarrollo.** De momento existen los cimientos (el monorepo, la API, la web, la base de datos y todas las comprobaciones) y la oficina en 3D hecha con cubos: nueve zonas, cada una con su color, sus muebles y su rótulo, y al fondo una cafetería y una sala de juegos. Todavía no hay modelos ni personajes, ni se puede mover la cámara.
+**Está en desarrollo.** De momento existen los cimientos (el monorepo, la API, la web, la base de datos y todas las comprobaciones) y la oficina en 3D hecha con cubos: nueve zonas, cada una con su color, sus muebles y su rótulo, y al fondo una cafetería y una sala de juegos. La cámara se mueve con el ratón: rueda para acercar, arrastrar para desplazarse y botón derecho para girar. Todavía no hay modelos ni personajes.
 
 ## Tecnologías
 
 | Parte | Con qué |
 |---|---|
 | Web | React 19 con React Compiler, React Router 8, Vite 8, Tailwind 4, TanStack Query 5 |
-| 3D | React Three Fiber 9, Three.js |
+| 3D | React Three Fiber 9, drei, Three.js |
 | API | NestJS 12, Zod 4 |
 | Base de datos | PostgreSQL 18, en Docker |
 | Base común | Node 26, TypeScript 6 estricto, pnpm |

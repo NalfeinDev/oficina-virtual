@@ -8,7 +8,7 @@ import {
   FONDO_DE_ZONA_COMUN,
   LADO_DE_ZONA,
 } from '../configuracion/medidas';
-import { cabeEnLaZona, elegirFormato, FORMATOS } from './formato-de-rotulo';
+import { calcularSeparacion, cabeEnLaZona, elegirFormato, FORMATOS } from './formato-de-rotulo';
 
 const VENTANAS = [
   [1280, 720],
@@ -33,7 +33,7 @@ describe.each(VENTANAS)('rótulos en %i × %i', (width, height) => {
       ALTO_MAXIMO_SOBRE_LA_PLATAFORMA * Math.cos(ELEVACION_DE_LA_CAMARA) - hastaLaZonaDeDelante;
 
     expect(cabeEnLaZona(FORMATOS[formato], lado, zoom)).toBe(true);
-    expect(FORMATOS[formato].separacionDeLaPunta).toBeGreaterThan(loQueAsoma * zoom);
+    expect(calcularSeparacion(formato, zoom)).toBeGreaterThanOrEqual(loQueAsoma * zoom);
   });
 });
 

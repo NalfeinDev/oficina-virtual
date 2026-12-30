@@ -8,8 +8,9 @@ import {
 } from '../configuracion/medidas';
 
 const MARGEN_EN_METROS = 0.8;
+const METROS_VISIBLES_DE_CERCA = 6;
 
-interface Tamanio {
+export interface Tamanio {
   width: number;
   height: number;
 }
@@ -45,4 +46,8 @@ export const ALTURA_DE_LA_MIRADA =
 
 export function calcularZoomCompleto({ width, height }: Tamanio): number {
   return Math.min(width / ANCHO_VISIBLE, height / ALTO_VISIBLE);
+}
+
+export function calcularZoomMaximo({ width, height }: Tamanio): number {
+  return Math.min(width, height) / METROS_VISIBLES_DE_CERCA;
 }

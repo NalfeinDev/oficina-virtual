@@ -1,19 +1,30 @@
 import { create } from '@react-three/test-renderer';
 import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CamaraCompleta } from '../camara/CamaraCompleta';
+import { simularPreferenciaDeMovimiento } from '../../pruebas/movimiento-de-prueba';
+import { Camara } from '../camara/Camara';
+import type { ControlesDeLaOficina } from '../camara/controles';
 import { ColocarRotulos } from './ColocarRotulos';
 import { LUGARES_CON_ROTULO } from './lugares-con-rotulo';
 import { Rotulos } from './Rotulos';
+
+const controles = createRef<ControlesDeLaOficina>();
+
+beforeEach(() => {
+  simularPreferenciaDeMovimiento(true);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 async function colocarEn(width: number, height: number) {
   const contenedor = createRef<HTMLDivElement>();
   render(<Rotulos contenedor={contenedor} />);
   const { advanceFrames, unmount } = await create(
     <>
-      <CamaraCompleta />
+      <Camara controles={controles} />
       <ColocarRotulos contenedor={contenedor} />
     </>,
     { orthographic: true, width, height },
@@ -68,13 +79,36 @@ describe('rótulos', () => {
     expect(rotulo('juegos').formato).toBe(comun);
   });
 
+  it('en el mismo fotograma en que se mueve la cámara, se mueven y se ocultan', async () => {
+    const contenedor = createRef<HTMLDivElement>();
+    render(<Rotulos contenedor={contenedor} />);
+    const { advanceFrames, unmount } = await create(
+      <>
+        <Camara controles={controles} />
+        <ColocarRotulos contenedor={contenedor} />
+      </>,
+      { orthographic: true, width: 1440, height: 900 },
+    );
+    await advanceFrames(1, 0.01);
+    const contarVisibles = () => contenedor.current?.querySelectorAll('[data-formato]').length;
+    const todos = contarVisibles();
+
+    void controles.current?.zoomTo(150);
+    await advanceFrames(1, 0.01);
+
+    expect(todos).toBe(LUGARES_CON_ROTULO.length);
+    expect(contarVisibles()).toBeLessThan(4);
+    expect(contarVisibles()).toBeGreaterThan(0);
+    await unmount();
+  });
+
   it('si React los vuelve a pintar, siguen colocados', async () => {
     const contenedor = createRef<HTMLDivElement>();
     const { rerender } = render(<Rotulos contenedor={contenedor} />);
     const camara = { orthographic: true, width: 1440, height: 900 };
     const pintar = () => (
       <>
-        <CamaraCompleta />
+        <Camara controles={controles} />
         <ColocarRotulos contenedor={contenedor} />
       </>
     );

@@ -3,39 +3,52 @@ import type { RefObject } from 'react';
 import { type Camera, Vector3 } from 'three';
 
 import { ALTO_DE_PLATAFORMA } from '../configuracion/medidas';
-import { elegirFormato, FORMATOS } from './formato-de-rotulo';
-import { LUGARES_CON_ROTULO } from './lugares-con-rotulo';
+import {
+  calcularMetrosHastaLaEsquina,
+  elegirFormato,
+  FORMATOS,
+  type FormatoDeRotulo,
+} from './formato-de-rotulo';
+import { type LugarConRotulo, LUGARES_CON_ROTULO } from './lugares-con-rotulo';
 
-const ESQUINAS_DELANTERAS = LUGARES_CON_ROTULO.map(({ avatar, esquinaDelantera: { x, z } }) => ({
-  esDepartamento: avatar !== undefined,
-  punta: new Vector3(x, ALTO_DE_PLATAFORMA, z),
-}));
 const enPantalla = new Vector3();
 
 export function ColocarRotulos({ contenedor }: { contenedor: RefObject<HTMLElement | null> }) {
   useFrame(({ camera, size }) => {
-    if (contenedor.current) colocar(contenedor.current, camera, size);
+    if (contenedor.current) colocarTodos(contenedor.current, camera, size);
   });
 
   return null;
 }
 
-function colocar(contenedor: HTMLElement, camara: Camera & { zoom?: number }, tamanio: Size): void {
+function colocarTodos(contenedor: HTMLElement, camara: Camera, tamanio: Size): void {
+  const zoom = 'zoom' in camara && typeof camara.zoom === 'number' ? camara.zoom : 1;
   camara.updateMatrixWorld();
 
-  for (const [indice, { esDepartamento, punta }] of ESQUINAS_DELANTERAS.entries()) {
+  for (const [indice, lugar] of LUGARES_CON_ROTULO.entries()) {
     const rotulo = contenedor.children[indice];
     if (!(rotulo instanceof HTMLElement)) continue;
 
-    const formato = elegirFormato(esDepartamento, camara.zoom ?? 1);
-    if (!formato) {
+    const formato = elegirFormato(lugar.avatar !== undefined, zoom);
+    if (formato) proyectar(lugar, calcularMetrosHastaLaEsquina(formato, zoom), camara, tamanio);
+    if (!formato || !asomaEnLaVentana(formato, tamanio)) {
       rotulo.removeAttribute('data-formato');
       continue;
     }
     rotulo.setAttribute('data-formato', formato);
-    enPantalla.copy(punta).project(camara);
-    const x = ((enPantalla.x + 1) / 2) * tamanio.width;
-    const y = ((1 - enPantalla.y) / 2) * tamanio.height - FORMATOS[formato].separacionDeLaPunta;
-    rotulo.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+    rotulo.style.transform = `translate(${enPantalla.x}px, ${enPantalla.y}px) translate(-50%, -100%)`;
   }
+}
+
+function proyectar(lugar: LugarConRotulo, metros: number, camara: Camera, tamanio: Size): void {
+  const { x, z } = lugar.esquinaDelantera;
+  enPantalla.set(x - metros, ALTO_DE_PLATAFORMA, z - metros).project(camara);
+  enPantalla.x = ((enPantalla.x + 1) / 2) * tamanio.width;
+  enPantalla.y = ((1 - enPantalla.y) / 2) * tamanio.height;
+}
+
+function asomaEnLaVentana(formato: FormatoDeRotulo, { width, height }: Size): boolean {
+  const { ancho, alto } = FORMATOS[formato];
+  const { x, y } = enPantalla;
+  return x > -ancho / 2 && x < width + ancho / 2 && y > 0 && y < height + alto;
 }
