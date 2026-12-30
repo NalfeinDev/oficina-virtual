@@ -4,13 +4,14 @@
 
 Una oficina virtual en 3D para organizar la vida personal de una sola persona. Cada departamento (gastos, estudios, agenda, salud…) tendrá su zona y un personaje que avisa cuando algo necesita atención. El personaje prepara y avisa; la decisión siempre es de la persona.
 
-**Está en desarrollo.** De momento existen los cimientos: el monorepo, la API, la web, la base de datos y todas las comprobaciones. La web solo muestra una página provisional que dice si la API responde. La oficina en 3D todavía no está.
+**Está en desarrollo.** De momento existen los cimientos (el monorepo, la API, la web, la base de datos y todas las comprobaciones) y el plano de la oficina en 3D: el suelo y las nueve zonas, cada una de su color, todavía sin muebles ni personajes y sin poder moverse por ella.
 
 ## Tecnologías
 
 | Parte | Con qué |
 |---|---|
-| Web | React 19 con React Compiler, Vite 8, Tailwind 4, TanStack Query 5 |
+| Web | React 19 con React Compiler, React Router 8, Vite 8, Tailwind 4, TanStack Query 5 |
+| 3D | React Three Fiber 9, Three.js |
 | API | NestJS 12, Zod 4 |
 | Base de datos | PostgreSQL 18, en Docker |
 | Base común | Node 26, TypeScript 6 estricto, pnpm |
@@ -86,7 +87,7 @@ openssl rand -hex 32
 pnpm dev
 ```
 
-Levanta la base de datos, la API y la web, con recarga al guardar. Abre <http://localhost:5173>: si todo va bien, pone «Todo funciona.».
+Levanta la base de datos, la API y la web, con recarga al guardar. Abre <http://localhost:5173> para ver la oficina. En <http://localhost:5173/estado>, si la API responde, pone «Todo funciona.».
 
 `Ctrl+C` para la API y la web. La base de datos sigue en marcha; se para con `docker compose stop`.
 
@@ -109,6 +110,6 @@ La primera vez, `pnpm verificar` y `pnpm test:e2e` tardan más: descargan la ima
 
 ## Próximos pasos
 
-1. La oficina en 3D, primero con formas sencillas para probar la distribución.
+1. Completar la oficina en 3D con formas sencillas, para probar la distribución, y moverse por ella.
 2. Acceso con contraseña y segundo factor.
 3. Tareas, notas y avisos, y después cada departamento.

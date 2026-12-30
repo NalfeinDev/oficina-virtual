@@ -1,1 +1,20 @@
 @import 'tailwindcss';
+
+/*
+ * En hexadecimal, porque la escena 3D lee estas variables y Three.js no entiende oklch.
+ * "static" las conserva todas: Tailwind quita las que no usa ninguna clase.
+ */
+@theme static {
+  --color-fondo: #f6efe6;
+  --color-madera: #e6cfa8;
+
+  --color-departamento-coordinacion: #8b6fe8;
+  --color-departamento-salud: #f0956b;
+  --color-departamento-estudios: #5db4dd;
+  --color-departamento-correo: #ec7fb0;
+  --color-departamento-gestiones: #4c8fe0;
+  --color-departamento-hogar: #f2c14e;
+  --color-departamento-gastos: #4fb57a;
+  --color-departamento-creativos: #c58ae0;
+  --color-departamento-mascota: #45bfa3;
+}
