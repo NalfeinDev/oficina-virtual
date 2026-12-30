@@ -1,1 +1,65 @@
 @import 'tailwindcss';
+@import '@fontsource/nunito/latin-400.css';
+@import '@fontsource/nunito/latin-700.css';
+
+@theme static {
+  --font-sans: 'Nunito', ui-rounded, system-ui, sans-serif;
+
+  --color-fondo: #f6efe6;
+  --color-superficie: #fffdf9;
+  --color-tinta: #3b3129;
+  --color-tinta-suave: #6b5d51;
+
+  --radius-control: 0.75rem;
+  --radius-superficie: 1.25rem;
+
+  --shadow-superficie: 0 1px 2px rgb(59 49 41 / 0.08), 0 8px 24px rgb(59 49 41 / 0.12);
+
+  --spacing-margen: 1rem;
+  --spacing-toque: 2.75rem;
+
+  --breakpoint-lateral: 900px;
+  --spacing-ancho-panel: 384px;
+  --spacing-alto-panel: min(260px, 40dvh);
+
+  --ease-camara: linear(
+    0,
+    0.122 10%,
+    0.337 20%,
+    0.537 30%,
+    0.692 40%,
+    0.801 50%,
+    0.874 60%,
+    0.922 70%,
+    0.952 80%,
+    0.975 90%,
+    1
+  );
+
+  --color-madera: #e6cfa8;
+  --color-mueble-madera: #a87850;
+  --color-mueble-claro: #f3eee6;
+  --color-planta: #5c9a56;
+  --color-cristal: #d3efe2;
+  --color-personaje: #4a4039;
+  --color-zona-comun: #ddd6cc;
+  --color-mueble-comun: #a89e92;
+
+  --color-piel-clara: #f2cfa8;
+  --color-piel-morena: #c98f62;
+  --color-piel-oscura: #8a5a3c;
+  --color-pelo-negro: #2f2826;
+  --color-pelo-castanio: #7a5236;
+  --color-pelo-castanio-oscuro: #4f3626;
+  --color-pelo-castanio-rojizo: #9a5033;
+
+  --color-departamento-coordinacion: #8b6fe8;
+  --color-departamento-salud: #f0956b;
+  --color-departamento-estudios: #5db4dd;
+  --color-departamento-correo: #ec7fb0;
+  --color-departamento-gestiones: #4c8fe0;
+  --color-departamento-hogar: #f2c14e;
+  --color-departamento-gastos: #4fb57a;
+  --color-departamento-creativos: #c58ae0;
+  --color-departamento-mascota: #45bfa3;
+}

@@ -1,8 +1,8 @@
 import { ejecutar } from './ejecutar.ts';
+import { escribir } from './escribir.ts';
 
 export interface Parte {
   nombre: string;
-  /** Partes que tienen que haber pasado antes de empezar esta. */
   despuesDe?: string[];
   ejecutar: () => Promise<{ codigo: number | null; salida: string }>;
 }
@@ -17,15 +17,13 @@ export interface ParteTerminada {
 const MS_POR_SEGUNDO = 1000;
 const SIMBOLOS = { bien: '✔', mal: '✖', 'sin ejecutar': '–' } as const;
 
-/** Una parte que consiste en lanzar una orden de pnpm. */
-export function orden(nombre: string, argumentos: string[], despuesDe: string[] = []): Parte {
+export function parteDePnpm(nombre: string, argumentos: string[], despuesDe: string[] = []): Parte {
   return { nombre, despuesDe, ejecutar: () => ejecutar('pnpm', argumentos) };
 }
 
-/** Lo ejecuta todo, enseña lo que falle y el resumen, y deja el código de salida. */
 export async function ejecutarYContar(partes: Parte[]): Promise<void> {
   const inicio = performance.now();
-  const terminadas = await ejecutarPartes(partes, contar);
+  const terminadas = await ejecutarPartesDeUnaEnUna(partes, contar);
   escribir(`\n${redactarResumen(terminadas, performance.now() - inicio)}`);
   if (terminadas.some(({ estado }) => estado !== 'bien')) process.exitCode = 1;
 }
@@ -35,33 +33,28 @@ function contar({ nombre, estado, salida }: ParteTerminada): void {
   else escribir(`\n✖ ${nombre}\n${salida}\n`);
 }
 
-function escribir(texto: string): void {
-  process.stdout.write(`${texto}\n`);
-}
-
-/** Lanza a la vez todo lo que no depende de otra parte. */
-export function ejecutarPartes(
+export async function ejecutarPartesDeUnaEnUna(
   partes: Parte[],
   alTerminar: (parte: ParteTerminada) => void,
 ): Promise<ParteTerminada[]> {
-  const enCurso = new Map<string, Promise<ParteTerminada>>();
+  const terminadas = new Map<string, ParteTerminada>();
   for (const parte of partes) {
     const previas = (parte.despuesDe ?? []).map((nombre) => {
-      const previa = enCurso.get(nombre);
+      const previa = terminadas.get(nombre);
       if (!previa) throw new Error(`"${parte.nombre}" depende de "${nombre}", que no va antes.`);
       return previa;
     });
-    enCurso.set(parte.nombre, ejecutarParte(parte, previas, alTerminar));
+    terminadas.set(parte.nombre, await ejecutarParte(parte, previas, alTerminar));
   }
-  return Promise.all(enCurso.values());
+  return [...terminadas.values()];
 }
 
 async function ejecutarParte(
   { nombre, ejecutar: lanzar }: Parte,
-  previas: Promise<ParteTerminada>[],
+  previas: ParteTerminada[],
   alTerminar: (parte: ParteTerminada) => void,
 ): Promise<ParteTerminada> {
-  const hanPasado = (await Promise.all(previas)).every(({ estado }) => estado === 'bien');
+  const hanPasado = previas.every(({ estado }) => estado === 'bien');
   if (!hanPasado) return { nombre, estado: 'sin ejecutar', duracionEnMs: 0, salida: '' };
 
   const inicio = performance.now();

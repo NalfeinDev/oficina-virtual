@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -28,6 +28,12 @@ describe('leerEntornoLocal', () => {
 
     expect(() => leerEntornoLocal(archivo, {})).toThrow(RequisitoIncumplido);
     expect(() => leerEntornoLocal(archivo, {})).toThrow('Falta PUERTO.');
+  });
+
+  it('si no se puede leer, no lo confunde con una variable que falta', () => {
+    mkdirSync(archivo);
+
+    expect(() => leerEntornoLocal(archivo, {})).toThrow('EISDIR');
   });
 
   it('usa el 5433 para la base si no se dice otro', () => {

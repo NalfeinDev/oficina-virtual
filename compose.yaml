@@ -5,8 +5,6 @@ services:
     image: postgres:18-alpine
     environment:
       POSTGRES_DB: oficina
-      # Solo para inicializar: 01-usuarios.sql deja al superusuario sin contraseña,
-      # así que después nadie puede entrar con él por la red.
       POSTGRES_PASSWORD: ${BD_CONTRASENA_MIGRACIONES:?Falta en el .env. Mira .env.example}
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale-provider=icu --icu-locale=es-ES
       BD_CONTRASENA_MIGRACIONES: ${BD_CONTRASENA_MIGRACIONES:?Falta en el .env. Mira .env.example}
@@ -14,12 +12,9 @@ services:
     ports:
       - 127.0.0.1:${BD_PUERTO:-5433}:5432
     volumes:
-      # Desde PostgreSQL 18 el volumen va aquí, no en /var/lib/postgresql/data.
       - postgres-datos:/var/lib/postgresql
       - ./docker/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      # Por TCP: durante la inicialización solo responde el socket interno, y
-      # comprobarlo ahí daría la base por lista antes de tiempo.
       test: [CMD, pg_isready, --host=127.0.0.1, --username=oficina_app, --dbname=oficina]
       interval: 2s
       timeout: 3s

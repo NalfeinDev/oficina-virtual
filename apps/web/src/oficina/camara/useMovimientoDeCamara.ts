@@ -1,0 +1,33 @@
+import { useFrame, useThree } from '@react-three/fiber';
+import { useLayoutEffect, useState } from 'react';
+
+import { crearNitidez } from './nitidez';
+import { crearReloj } from './reloj';
+import type { Teclado } from './teclado';
+import { usePrefiereMenosMovimiento } from './usePrefiereMenosMovimiento';
+import type { VistaDeLaOficina } from './vista';
+
+const ANTES_QUE_LOS_ROTULOS = -1;
+
+export function useMovimientoDeCamara(vista: VistaDeLaOficina, teclado: Teclado): void {
+  const leerEstado = useThree(({ get }) => get);
+  const pintor = useThree(({ gl }) => gl);
+  const [medirSegundos] = useState(crearReloj);
+  const [nitidez] = useState(() => crearNitidez(pintor, () => leerEstado().invalidate()));
+  const prefiereMenosMovimiento = usePrefiereMenosMovimiento();
+
+  useLayoutEffect(() => () => nitidez.cancelar(), [nitidez]);
+
+  useFrame(({ camera, viewport, invalidate }) => {
+    const segundos = medirSegundos();
+    const hayTeclasPulsadas = teclado.avanzar(segundos);
+    const sigueEnMarcha = vista.avanzar(segundos, !prefiereMenosMovimiento);
+    vista.colocar(camera);
+    if (sigueEnMarcha || hayTeclasPulsadas) {
+      nitidez.alMoverse(viewport.dpr);
+      invalidate();
+    } else {
+      nitidez.alPararse();
+    }
+  }, ANTES_QUE_LOS_ROTULOS);
+}

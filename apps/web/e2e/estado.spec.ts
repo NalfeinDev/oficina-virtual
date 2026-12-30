@@ -1,23 +1,18 @@
-import { AxeBuilder } from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
 
+import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
 import { prueba } from './apoyo/prueba.js';
 
-async function buscarFallosDeAccesibilidad(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  return violations;
-}
-
 prueba('muestra que la API responde', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/estado');
 
   await expect(page.getByText('Todo funciona.')).toBeVisible();
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 });
 
 prueba('el título y el encabezado llevan el nombre de la aplicación', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/estado');
 
   await expect(page).toHaveTitle(NOMBRE_APLICACION);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(NOMBRE_APLICACION);
@@ -25,9 +20,9 @@ prueba('el título y el encabezado llevan el nombre de la aplicación', async ({
 
 prueba('avisa si la API está caída y se recupera al reintentar', async ({ page, api }) => {
   await api.parar();
-  await page.goto('/');
+  await page.goto('/estado');
 
-  await expect(page.getByRole('alert')).toContainText('No hemos podido conectar');
+  await expect(page.getByRole('alert')).toContainText('No hay conexión con la oficina');
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 
   await api.arrancar();
@@ -36,4 +31,13 @@ prueba('avisa si la API está caída y se recupera al reintentar', async ({ page
   await page.keyboard.press('Enter');
 
   await expect(page.getByText('Todo funciona.')).toBeVisible();
+});
+
+prueba('la web compilada lleva React Compiler', async ({ page }) => {
+  const [respuesta] = await Promise.all([
+    page.waitForResponse(/assets\/index-.*\.js$/),
+    page.goto('/estado'),
+  ]);
+
+  expect(await respuesta.text()).toContain('react.memo_cache_sentinel');
 });

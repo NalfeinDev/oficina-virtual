@@ -5,7 +5,6 @@ import { ServicioModule } from './modulos/servicio/servicio.module.js';
 
 @Module({
   imports: [ServicioModule],
-  // Sin este interceptor, @SerializeOptions({ schema }) no valida nada.
   providers: [{ provide: APP_INTERCEPTOR, useClass: StandardSchemaSerializerInterceptor }],
 })
 export class AppModule {}

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
+import { FALLOS } from '../../compartido/errores/fallos';
 import { servidorSimulado } from '../../pruebas/servidor-simulado';
 import { PaginaEstado } from './PaginaEstado';
 
@@ -38,7 +39,7 @@ describe('PaginaEstado', () => {
     servidorSimulado.use(http.get(RUTA_SIMULADA, () => HttpResponse.json({ estado: 'raro' })));
     pintarPagina();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido conectar');
+    expect(await screen.findByRole('alert')).toHaveTextContent(FALLOS.sinConexion.explicacion);
   });
 
   it('tras un error de red se recupera al reintentar con el teclado', async () => {
@@ -56,6 +57,7 @@ describe('PaginaEstado', () => {
     await usuaria.tab();
     await usuaria.keyboard('{Enter}');
 
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
     expect(screen.getByText('Comprobando si la oficina está abierta…')).toBeVisible();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(await screen.findByText('Todo funciona.')).toBeVisible();

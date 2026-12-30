@@ -2,7 +2,6 @@ import { ejecutar } from './ejecutar.ts';
 import { RequisitoIncumplido } from './requisito-incumplido.ts';
 import { comprobarPuertoLibre } from './requisitos.ts';
 
-/** Levanta la base si no lo está y vuelve cuando acepta conexiones. */
 export async function levantarBase(puerto: number): Promise<void> {
   if (!(await estaEnMarcha())) {
     await comprobarPuertoLibre({

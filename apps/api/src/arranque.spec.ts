@@ -1,0 +1,53 @@
+import { once } from 'node:events';
+import { createServer, type Server } from 'node:net';
+
+import { type INestApplication, Logger } from '@nestjs/common';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import { arrancar } from './arranque.js';
+
+const DIRECCION = '127.0.0.1';
+
+let ocupante: Server;
+let puerto: string;
+let aplicacion: INestApplication | undefined;
+
+beforeEach(async () => {
+  Logger.overrideLogger(false);
+  ocupante = createServer().listen(0, DIRECCION);
+  await once(ocupante, 'listening');
+  const direccion = ocupante.address();
+  if (!direccion || typeof direccion === 'string') throw new Error('Se esperaba un puerto');
+  puerto = String(direccion.port);
+});
+
+afterEach(async () => {
+  await aplicacion?.close();
+  aplicacion = undefined;
+  ocupante.close();
+  process.exitCode = undefined;
+  vi.restoreAllMocks();
+});
+
+it('atiende en la dirección y el puerto de las variables, y solo dentro de /api', async () => {
+  ocupante.close();
+  await once(ocupante, 'close');
+  aplicacion = await arrancar({ DIRECCION, PUERTO: puerto });
+
+  const respuesta = await fetch(`http://${DIRECCION}:${puerto}/api/servicio/estado`);
+  expect(await respuesta.json()).toEqual({ estado: 'bien' });
+  expect((await fetch(`http://${DIRECCION}:${puerto}/servicio/estado`)).status).toBe(404);
+});
+
+it('si falta una variable lo explica sin traza y termina con error', async () => {
+  const registrar = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+  aplicacion = await arrancar({ DIRECCION });
+
+  expect(aplicacion).toBeUndefined();
+  expect(registrar).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Falta PUERTO.'));
+  expect(process.exitCode).toBe(1);
+});
+
+it('no esconde los demás errores, como un puerto ocupado', async () => {
+  await expect(arrancar({ DIRECCION, PUERTO: puerto })).rejects.toThrow('EADDRINUSE');
+});

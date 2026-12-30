@@ -22,7 +22,6 @@ export function leerEntorno(variables: Record<string, string | undefined>): Ento
   throw new ErrorDeEntorno(`Revisa las variables de entorno. ${problemas.join(' ')}`);
 }
 
-// Solo el nombre: el valor puede ser un secreto y esto acaba en los registros.
 function describirProblema(nombre: string, valor: string | undefined): string {
   return valor ? `${nombre} no es válida.` : `Falta ${nombre}.`;
 }

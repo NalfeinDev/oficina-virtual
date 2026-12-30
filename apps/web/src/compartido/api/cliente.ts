@@ -17,7 +17,6 @@ interface OpcionesDePeticion<Esquema extends z.ZodType> {
   signal?: AbortSignal;
 }
 
-/** Pide una ruta de la API y solo devuelve datos que cumplen el contrato. */
 export async function pedir<Esquema extends z.ZodType>(
   ruta: `/${string}`,
   { esquema, signal }: OpcionesDePeticion<Esquema>,
@@ -37,7 +36,6 @@ async function conectar(ruta: string, signal: AbortSignal | undefined): Promise<
       signal: signal ?? null,
     });
   } catch (error) {
-    // Cancelar no es un fallo: TanStack Query lo hace al salir de la pantalla.
     if (signal?.aborted) throw error;
     throw new ErrorDeApi('SIN_CONEXION', { cause: error });
   }

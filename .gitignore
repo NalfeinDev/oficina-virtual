@@ -1,19 +1,17 @@
-# Dependencias y resultados de compilar o probar
 node_modules/
 dist/
 dist-desarrollo/
+dist-medir/
 coverage/
 playwright-report/
 test-results/
 *.tsbuildinfo
 *.log
 
-# Secretos: solo se comparte el ejemplo
 .env
 .env.*
 !.env.example
 
-# Editor y sistema
 .idea/
 .vscode/
 .DS_Store
