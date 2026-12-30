@@ -1,0 +1,19 @@
+{
+  "name": "@oficina/herramientas",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "tipos": "tsc -p tsconfig.json",
+    "test": "vitest run --coverage"
+  },
+  "dependencies": {
+    "concurrently": "^10.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

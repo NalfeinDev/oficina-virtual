@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - herramientas
 
 # Una versión recién publicada espera 7 días (en minutos), por si está comprometida.
 minimumReleaseAge: 10080

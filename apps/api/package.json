@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "compilar": "nest build",
-    "compilar:vigilar": "nest build --watch",
+    "compilar:desarrollo": "tsc -p tsconfig.desarrollo.json",
+    "compilar:vigilar": "tsc -p tsconfig.desarrollo.json --watch --preserveWatchOutput",
     "arrancar": "node --env-file-if-exists=../../.env dist/main.js",
-    "arrancar:vigilar": "node --watch --env-file-if-exists=../../.env dist/main.js",
+    "arrancar:vigilar": "node --watch --env-file-if-exists=../../.env dist-desarrollo/main.js",
     "tipos": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run --coverage",
     "test:api": "vitest run --config vitest.config.integracion.ts"

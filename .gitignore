@@ -1,6 +1,7 @@
 # Dependencias y resultados de compilar o probar
 node_modules/
 dist/
+dist-desarrollo/
 coverage/
 playwright-report/
 test-results/

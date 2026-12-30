@@ -128,7 +128,7 @@ export default {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: { path: '(^|/)(dist|coverage)/' },
+    exclude: { path: '(^|/)(dist|dist-desarrollo|coverage)/' },
     // Cuenta también los "import type": un ciclo de tipos sigue siendo un mal reparto.
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {

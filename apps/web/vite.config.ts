@@ -4,8 +4,9 @@ import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
+import { PUERTO_WEB } from './puerto-de-desarrollo.js';
+
 const RAIZ_DEL_REPOSITORIO = '../..';
-const PUERTO_WEB = 5173;
 
 export default defineConfig(({ command, mode }) => {
   // "serve" es tanto el servidor de desarrollo como la vista previa de lo compilado.
@@ -18,6 +19,8 @@ export default defineConfig(({ command, mode }) => {
       port: PUERTO_WEB,
       strictPort: true,
       proxy,
+      // Los generan las pruebas y la compilación: sin esto recargan la página.
+      watch: { ignored: ['**/coverage/**', '**/dist/**', '**/test-results/**'] },
     },
     preview: { strictPort: true, proxy },
     test: {
