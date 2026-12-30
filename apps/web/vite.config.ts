@@ -1,0 +1,40 @@
+import babel from '@rolldown/plugin-babel';
+import tailwindcss from '@tailwindcss/vite';
+import react, { reactCompilerPreset } from '@vitejs/plugin-react';
+import { loadEnv } from 'vite';
+import { defineConfig } from 'vitest/config';
+
+const RAIZ_DEL_REPOSITORIO = '../..';
+const PUERTO_WEB = 5173;
+
+export default defineConfig(({ command, mode }) => {
+  const esServidorDeDesarrollo = command === 'serve' && mode !== 'test';
+
+  return {
+    plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
+    server: {
+      port: PUERTO_WEB,
+      strictPort: true,
+      ...(esServidorDeDesarrollo && { proxy: { '/api': leerDireccionDeLaApi(mode) } }),
+    },
+    test: {
+      environment: 'jsdom',
+      include: ['src/**/*.test.{ts,tsx}'],
+      setupFiles: ['src/pruebas/preparar.ts'],
+      coverage: {
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/main.tsx', 'src/pruebas/**'],
+        thresholds: { statements: 80, branches: 80, functions: 80, lines: 80 },
+      },
+    },
+  };
+});
+
+/** Las mismas variables que lee la API. Se quedan aquí: no llegan al navegador. */
+function leerDireccionDeLaApi(modo: string): string {
+  const { DIRECCION, PUERTO } = loadEnv(modo, RAIZ_DEL_REPOSITORIO, ['DIRECCION', 'PUERTO']);
+  if (!DIRECCION || !PUERTO) {
+    throw new Error('Faltan DIRECCION o PUERTO en el .env de la raíz del repositorio.');
+  }
+  return `http://${DIRECCION}:${PUERTO}`;
+}

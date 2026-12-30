@@ -10,4 +10,6 @@ minimumReleaseAgeExclude: []
 
 # Ningún paquete ejecuta scripts al instalarse salvo los que se permitan aquí.
 strictDepBuilds: true
-allowBuilds: {}
+allowBuilds:
+  # Su script copia un service worker para el navegador; aquí solo se usa en pruebas.
+  msw: false

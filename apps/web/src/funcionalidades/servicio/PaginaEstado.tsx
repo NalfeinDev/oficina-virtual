@@ -1,0 +1,13 @@
+import { EstadoDelServicio } from './EstadoDelServicio';
+import { useEstadoServicio } from './servicio.consultas';
+
+export function PaginaEstado() {
+  const { status, refetch } = useEstadoServicio();
+
+  return (
+    <main className="mx-auto max-w-md p-8">
+      <h1 className="mb-4 text-2xl font-bold">La oficina de mi vida</h1>
+      <EstadoDelServicio situacion={status} alReintentar={() => void refetch()} />
+    </main>
+  );
+}
