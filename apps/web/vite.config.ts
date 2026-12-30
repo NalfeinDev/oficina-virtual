@@ -8,15 +8,18 @@ const RAIZ_DEL_REPOSITORIO = '../..';
 const PUERTO_WEB = 5173;
 
 export default defineConfig(({ command, mode }) => {
-  const esServidorDeDesarrollo = command === 'serve' && mode !== 'test';
+  // "serve" es tanto el servidor de desarrollo como la vista previa de lo compilado.
+  const necesitaLaApi = command === 'serve' && mode !== 'test';
+  const proxy: Record<string, string> = necesitaLaApi ? { '/api': leerDireccionDeLaApi(mode) } : {};
 
   return {
     plugins: [react(), babel({ presets: [reactCompilerPreset()] }), tailwindcss()],
     server: {
       port: PUERTO_WEB,
       strictPort: true,
-      ...(esServidorDeDesarrollo && { proxy: { '/api': leerDireccionDeLaApi(mode) } }),
+      proxy,
     },
+    preview: { strictPort: true, proxy },
     test: {
       environment: 'jsdom',
       include: ['src/**/*.test.{ts,tsx}'],

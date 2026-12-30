@@ -13,3 +13,7 @@ strictDepBuilds: true
 allowBuilds:
   # Su script copia un service worker para el navegador; aquí solo se usa en pruebas.
   msw: false
+  # De testcontainers. Compilan aceleraciones opcionales; sin ellas funciona igual.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
