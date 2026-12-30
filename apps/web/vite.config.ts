@@ -31,6 +31,7 @@ export default defineConfig(({ command, mode }) => {
     preview: { strictPort: true, proxy },
     test: {
       environment: 'jsdom',
+      maxWorkers: 2,
       include: ['src/**/*.test.{ts,tsx}'],
       setupFiles: ['src/pruebas/preparar.ts'],
       coverage: {
