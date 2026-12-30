@@ -75,7 +75,7 @@ export const COMPOSICIONES: Record<Departamento, Composicion> = {
   coordinacion: {
     piezas: [
       { tipo: 'contrabarra', x: -0.4, z: -3 },
-      { tipo: 'barra', x: -0.6, z: -0.8 },
+      { tipo: 'barra', x: -0.6, z: -0.3 },
       { tipo: 'vitrina', x: 1.9, z: -1.2, girada: true },
       { tipo: 'mesaAlta', x: -2.4, z: 1.5 },
       { tipo: 'planta', x: -2.9, z: 2.8 },

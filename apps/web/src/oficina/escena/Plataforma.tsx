@@ -1,15 +1,15 @@
-import { ALTO_DE_PLATAFORMA, LADO_DE_ZONA } from '../configuracion/medidas';
-import { crearGeometriaDeLosa } from './losa';
+import type { BufferGeometry } from 'three';
+
 import { pedirMaterialCompartido } from './materiales';
 
-const GEOMETRIA_COMPARTIDA = crearGeometriaDeLosa(LADO_DE_ZONA, ALTO_DE_PLATAFORMA);
-
-export function Plataforma({ color }: { color: string }) {
+export function Plataforma({ geometria, color }: { geometria: BufferGeometry; color: string }) {
   return (
     <mesh
       name="plataforma"
-      geometry={GEOMETRIA_COMPARTIDA}
+      geometry={geometria}
       material={pedirMaterialCompartido(color)}
+      castShadow
+      receiveShadow
     />
   );
 }

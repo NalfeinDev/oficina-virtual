@@ -1,17 +1,15 @@
-import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { type Size, useFrame } from '@react-three/fiber';
 import type { RefObject } from 'react';
 import { type Camera, Vector3 } from 'three';
 
-import { calcularZoomCompleto } from '../camara/encaje';
-import { ALTO_DE_PLATAFORMA, LADO_DE_ZONA } from '../configuracion/medidas';
-import { calcularCentroDeZona } from '../configuracion/plano';
+import { ALTO_DE_PLATAFORMA } from '../configuracion/medidas';
 import { elegirFormato, FORMATOS } from './formato-de-rotulo';
+import { LUGARES_CON_ROTULO } from './lugares-con-rotulo';
 
-const PUNTAS_DELANTERAS = DEPARTAMENTOS.map((id) => {
-  const { x, z } = calcularCentroDeZona(id);
-  return new Vector3(x + LADO_DE_ZONA / 2, ALTO_DE_PLATAFORMA, z + LADO_DE_ZONA / 2);
-});
+const ESQUINAS_DELANTERAS = LUGARES_CON_ROTULO.map(({ avatar, esquinaDelantera: { x, z } }) => ({
+  esDepartamento: avatar !== undefined,
+  punta: new Vector3(x, ALTO_DE_PLATAFORMA, z),
+}));
 const enPantalla = new Vector3();
 
 export function ColocarRotulos({ contenedor }: { contenedor: RefObject<HTMLElement | null> }) {
@@ -22,14 +20,19 @@ export function ColocarRotulos({ contenedor }: { contenedor: RefObject<HTMLEleme
   return null;
 }
 
-function colocar(contenedor: HTMLElement, camara: Camera, tamanio: Size): void {
-  const formato = elegirFormato(calcularZoomCompleto(tamanio));
-  contenedor.setAttribute('data-formato', formato);
+function colocar(contenedor: HTMLElement, camara: Camera & { zoom?: number }, tamanio: Size): void {
   camara.updateMatrixWorld();
 
-  for (const [indice, punta] of PUNTAS_DELANTERAS.entries()) {
+  for (const [indice, { esDepartamento, punta }] of ESQUINAS_DELANTERAS.entries()) {
     const rotulo = contenedor.children[indice];
     if (!(rotulo instanceof HTMLElement)) continue;
+
+    const formato = elegirFormato(esDepartamento, camara.zoom ?? 1);
+    if (!formato) {
+      rotulo.removeAttribute('data-formato');
+      continue;
+    }
+    rotulo.setAttribute('data-formato', formato);
     enPantalla.copy(punta).project(camara);
     const x = ((enPantalla.x + 1) / 2) * tamanio.width;
     const y = ((1 - enPantalla.y) / 2) * tamanio.height - FORMATOS[formato].separacionDeLaPunta;

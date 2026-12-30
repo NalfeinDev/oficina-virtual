@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 
-import { FONDO_DEL_SUELO, FRENTE_DEL_SUELO } from '../configuracion/medidas';
+import { SUELO } from '../configuracion/medidas';
 import { calcularZoomCompleto } from './encaje';
 
-const ANCHO_DE_LA_OFICINA = (FRENTE_DEL_SUELO - FONDO_DEL_SUELO) * Math.SQRT2;
+const ANCHO_DE_LA_OFICINA =
+  (SUELO.frente.x - SUELO.fondo.x + SUELO.frente.z - SUELO.fondo.z) / Math.SQRT2;
 
 it.each([
   ['16:9', 1920, 1080],

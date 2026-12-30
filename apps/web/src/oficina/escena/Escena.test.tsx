@@ -6,6 +6,7 @@ import { expect, it } from 'vitest';
 import { COLORES_DE_PRUEBA } from '../../pruebas/colores-de-prueba';
 import { suavizarColor } from '../configuracion/colores';
 import { calcularCentroDeZona } from '../configuracion/plano';
+import { ZONAS_COMUNES } from '../zonas-comunes/zonas-comunes';
 import { COMPOSICIONES } from '../zonas/composiciones';
 import { Escena } from './Escena';
 
@@ -26,6 +27,32 @@ it('cada departamento tiene su zona, en su sitio y con su color suavizado', asyn
     expect(zona.findAllByProps({ name: 'personaje' })).toHaveLength(1);
     expect(zona.findAllByProps({ name: 'pared' })).toHaveLength(COMPOSICIONES[id].paredes.length);
   }
+  await unmount();
+});
+
+it('las zonas comunes llevan su color neutro y no tienen personaje', async () => {
+  const { scene, unmount } = await create(<Escena colores={COLORES_DE_PRUEBA} />);
+
+  for (const { id, centro } of ZONAS_COMUNES) {
+    const zona = scene.findByProps({ name: id });
+    const plataforma = zona.findByProps({ name: 'plataforma' }).instance;
+
+    expect(zona.instance.position).toMatchObject(centro);
+    expect(plataforma).toHaveProperty(
+      'material.color',
+      new Color(COLORES_DE_PRUEBA.comunes.plataforma),
+    );
+    expect(zona.findAllByProps({ name: 'personaje' })).toEqual([]);
+  }
+  await unmount();
+});
+
+it('todo da y recibe sombra, menos el cristal', async () => {
+  const { scene, unmount } = await create(<Escena colores={COLORES_DE_PRUEBA} />);
+  const sombraDe = (name: string) => scene.findAllByProps({ name })[0]?.instance;
+
+  expect(sombraDe('sofa')).toMatchObject({ castShadow: true, receiveShadow: true });
+  expect(sombraDe('vitrina')).toMatchObject({ castShadow: false, receiveShadow: false });
   await unmount();
 });
 

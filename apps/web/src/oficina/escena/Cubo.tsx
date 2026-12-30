@@ -20,6 +20,8 @@ export function Cubo({ nombre, caja, color, esCristal = false }: PropiedadesCubo
       material={pedirMaterialCompartido(color, esCristal)}
       position={[...caja.centroDeLaBase]}
       scale={[...caja.medidas]}
+      castShadow={!esCristal}
+      receiveShadow={!esCristal}
     />
   );
 }

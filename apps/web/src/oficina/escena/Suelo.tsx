@@ -1,9 +1,12 @@
-import { ALTO_DEL_SUELO, FONDO_DEL_SUELO, FRENTE_DEL_SUELO } from '../configuracion/medidas';
+import { ALTO_DEL_SUELO, CENTRO_DEL_SUELO, SUELO } from '../configuracion/medidas';
 import { crearGeometriaDeLosa } from './losa';
 import { pedirMaterialCompartido } from './materiales';
 
-const GEOMETRIA = crearGeometriaDeLosa(FRENTE_DEL_SUELO - FONDO_DEL_SUELO, ALTO_DEL_SUELO);
-const CENTRO = (FRENTE_DEL_SUELO + FONDO_DEL_SUELO) / 2;
+const GEOMETRIA = crearGeometriaDeLosa({
+  ancho: SUELO.frente.x - SUELO.fondo.x,
+  fondo: SUELO.frente.z - SUELO.fondo.z,
+  alto: ALTO_DEL_SUELO,
+});
 
 export function Suelo({ color }: { color: string }) {
   return (
@@ -11,7 +14,8 @@ export function Suelo({ color }: { color: string }) {
       name="suelo"
       geometry={GEOMETRIA}
       material={pedirMaterialCompartido(color)}
-      position={[CENTRO, 0, CENTRO]}
+      position={[CENTRO_DEL_SUELO.x, 0, CENTRO_DEL_SUELO.z]}
+      receiveShadow
     />
   );
 }

@@ -37,36 +37,48 @@ prueba('los nueve colores llegan a la web compilada, en hexadecimal', async ({ p
 
 const ROTULO_COMPLETO = { ancho: 164, alto: 40 };
 const ROTULO_CORTO = { ancho: 60, alto: 24 };
+const ROTULO_DISCRETO = { ancho: 96, alto: 20 };
+const ZONAS_COMUNES = ['Cafetería', 'Sala de juegos'];
 const VENTANAS = [
-  { width: 1280, height: 720, maximo: ROTULO_COMPLETO },
-  { width: 1440, height: 900, maximo: ROTULO_COMPLETO },
-  { width: 700, height: 900, maximo: ROTULO_CORTO },
+  { width: 1280, height: 720, maximo: ROTULO_COMPLETO, comunes: ZONAS_COMUNES },
+  { width: 1440, height: 900, maximo: ROTULO_COMPLETO, comunes: ZONAS_COMUNES },
+  { width: 700, height: 900, maximo: ROTULO_CORTO, comunes: [] },
 ];
 
-async function medirRotulos(page: Page) {
-  const avatares = Object.values(FICHAS_DE_DEPARTAMENTOS).map(({ avatar }) => avatar);
+const AVATARES = Object.values(FICHAS_DE_DEPARTAMENTOS).map(({ avatar }) => avatar);
+
+async function medirRotulos(page: Page, textos: string[]) {
   return Promise.all(
-    avatares.map(async (avatar) => {
+    textos.map(async (texto) => {
       const rotulo = page
         .locator('figure [aria-hidden] > div')
-        .filter({ has: page.getByText(avatar, { exact: true }) });
+        .filter({ has: page.getByText(texto, { exact: true }) });
       await expect(rotulo).toBeVisible();
       const caja = await rotulo.boundingBox();
-      if (!caja) throw new Error(`El rótulo de ${avatar} no se ve`);
+      if (!caja) throw new Error(`El rótulo de ${texto} no se ve`);
       return caja;
     }),
   );
 }
 
-for (const { maximo, ...ventana } of VENTANAS) {
+for (const { maximo, comunes, ...ventana } of VENTANAS) {
   prueba(`los rótulos no se tapan en ${ventana.width} × ${ventana.height}`, async ({ page }) => {
     await page.setViewportSize(ventana);
     await page.goto('/');
-    const rotulos = await medirRotulos(page);
+    const deDepartamentos = await medirRotulos(page, AVATARES);
+    const deZonasComunes = await medirRotulos(page, comunes);
+    const rotulos = [...deDepartamentos, ...deZonasComunes];
+
+    for (const { width, height } of deZonasComunes) {
+      expect(width).toBeLessThanOrEqual(ROTULO_DISCRETO.ancho);
+      expect(height).toBeLessThanOrEqual(ROTULO_DISCRETO.alto);
+    }
+    for (const { width, height } of deDepartamentos) {
+      expect(width).toBeLessThanOrEqual(maximo.ancho);
+      expect(height).toBeLessThanOrEqual(maximo.alto);
+    }
 
     for (const [indice, uno] of rotulos.entries()) {
-      expect(uno.width).toBeLessThanOrEqual(maximo.ancho);
-      expect(uno.height).toBeLessThanOrEqual(maximo.alto);
       for (const otro of rotulos.slice(indice + 1)) {
         const seTapan =
           Math.abs(uno.x + uno.width / 2 - otro.x - otro.width / 2) <

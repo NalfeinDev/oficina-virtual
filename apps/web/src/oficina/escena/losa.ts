@@ -4,8 +4,14 @@ import { RADIO_DE_ESQUINA } from '../configuracion/medidas';
 
 const SEGMENTOS_DE_CURVA = 8;
 
-export function crearGeometriaDeLosa(lado: number, alto: number): ExtrudeGeometry {
-  const geometria = new ExtrudeGeometry(dibujarCuadradoRedondeado(lado, RADIO_DE_ESQUINA), {
+interface MedidasDeLosa {
+  ancho: number;
+  fondo: number;
+  alto: number;
+}
+
+export function crearGeometriaDeLosa({ ancho, fondo, alto }: MedidasDeLosa): ExtrudeGeometry {
+  const geometria = new ExtrudeGeometry(dibujarRectanguloRedondeado(ancho, fondo), {
     depth: alto,
     bevelEnabled: false,
     curveSegments: SEGMENTOS_DE_CURVA,
@@ -15,18 +21,19 @@ export function crearGeometriaDeLosa(lado: number, alto: number): ExtrudeGeometr
   return geometria;
 }
 
-function dibujarCuadradoRedondeado(lado: number, radio: number): Shape {
-  const borde = lado / 2;
-  const recto = borde - radio;
+function dibujarRectanguloRedondeado(ancho: number, fondo: number): Shape {
+  const radio = RADIO_DE_ESQUINA;
+  const x = ancho / 2;
+  const y = fondo / 2;
 
   return new Shape()
-    .moveTo(-recto, -borde)
-    .lineTo(recto, -borde)
-    .absarc(recto, -recto, radio, -Math.PI / 2, 0, false)
-    .lineTo(borde, recto)
-    .absarc(recto, recto, radio, 0, Math.PI / 2, false)
-    .lineTo(-recto, borde)
-    .absarc(-recto, recto, radio, Math.PI / 2, Math.PI, false)
-    .lineTo(-borde, -recto)
-    .absarc(-recto, -recto, radio, Math.PI, Math.PI * 1.5, false);
+    .moveTo(-x + radio, -y)
+    .lineTo(x - radio, -y)
+    .absarc(x - radio, -y + radio, radio, -Math.PI / 2, 0, false)
+    .lineTo(x, y - radio)
+    .absarc(x - radio, y - radio, radio, 0, Math.PI / 2, false)
+    .lineTo(-x + radio, y)
+    .absarc(-x + radio, y - radio, radio, Math.PI / 2, Math.PI, false)
+    .lineTo(-x, -y + radio)
+    .absarc(-x + radio, -y + radio, radio, Math.PI, Math.PI * 1.5, false);
 }

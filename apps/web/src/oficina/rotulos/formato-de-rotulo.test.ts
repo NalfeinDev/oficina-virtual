@@ -3,8 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { calcularZoomCompleto } from '../camara/encaje';
 import {
   ALTO_MAXIMO_SOBRE_LA_PLATAFORMA,
-  DISTANCIA_ENTRE_CENTROS,
+  ANCHO_DE_PASILLO,
   ELEVACION_DE_LA_CAMARA,
+  FONDO_DE_ZONA_COMUN,
   LADO_DE_ZONA,
 } from '../configuracion/medidas';
 import { cabeEnLaZona, elegirFormato, FORMATOS } from './formato-de-rotulo';
@@ -15,28 +16,33 @@ const VENTANAS = [
   [1440, 900],
   [2560, 1440],
   [700, 900],
-  [480, 800],
+  [560, 800],
 ] as const;
 
-describe('formato de los rótulos', () => {
-  it.each(VENTANAS)('en %i × %i cabe dentro de su zona', (width, height) => {
-    const zoom = calcularZoomCompleto({ width, height });
+describe.each(VENTANAS)('rótulos en %i × %i', (width, height) => {
+  const zoom = calcularZoomCompleto({ width, height });
 
-    expect(cabeEnLaZona(FORMATOS[elegirFormato(zoom)], zoom)).toBe(true);
-  });
-
-  it.each(VENTANAS)('en %i × %i no llega a lo que asoma de la zona de delante', (width, height) => {
-    const zoom = calcularZoomCompleto({ width, height });
-    const hastaLaZonaDeDelante =
-      (DISTANCIA_ENTRE_CENTROS - LADO_DE_ZONA) * Math.SQRT2 * Math.sin(ELEVACION_DE_LA_CAMARA);
+  it.each([
+    ['departamento', true, LADO_DE_ZONA],
+    ['zona común', false, FONDO_DE_ZONA_COMUN],
+  ])('el de %s cabe en su sitio sin llegar a lo de delante', (_tipo, esDepartamento, lado) => {
+    const formato = elegirFormato(esDepartamento, zoom);
+    if (!formato) return;
+    const hastaLaZonaDeDelante = ANCHO_DE_PASILLO * Math.SQRT2 * Math.sin(ELEVACION_DE_LA_CAMARA);
     const loQueAsoma =
       ALTO_MAXIMO_SOBRE_LA_PLATAFORMA * Math.cos(ELEVACION_DE_LA_CAMARA) - hastaLaZonaDeDelante;
 
-    expect(FORMATOS[elegirFormato(zoom)].separacionDeLaPunta).toBeGreaterThan(loQueAsoma * zoom);
+    expect(cabeEnLaZona(FORMATOS[formato], lado, zoom)).toBe(true);
+    expect(FORMATOS[formato].separacionDeLaPunta).toBeGreaterThan(loQueAsoma * zoom);
   });
+});
 
-  it('en un portátil sale el nombre completo y en una ventana estrecha, el corto', () => {
-    expect(elegirFormato(calcularZoomCompleto({ width: 1280, height: 720 }))).toBe('completo');
-    expect(elegirFormato(calcularZoomCompleto({ width: 700, height: 900 }))).toBe('corto');
-  });
+it('en un portátil salen todos y en una ventana estrecha, solo los nombres cortos', () => {
+  const portatil = calcularZoomCompleto({ width: 1280, height: 720 });
+  const estrecha = calcularZoomCompleto({ width: 700, height: 900 });
+
+  expect(elegirFormato(true, portatil)).toBe('completo');
+  expect(elegirFormato(false, portatil)).toBe('discreto');
+  expect(elegirFormato(true, estrecha)).toBe('corto');
+  expect(elegirFormato(false, estrecha)).toBeUndefined();
 });

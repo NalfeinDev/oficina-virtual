@@ -13,6 +13,7 @@ const esquemaColoresDeLaEscena = z.object({
     planta: esquemaColor,
     cristal: esquemaColor,
   }),
+  comunes: z.object({ plataforma: esquemaColor, muebles: esquemaColor }),
   zonas: z.record(esquemaDepartamento, esquemaColor),
 });
 
@@ -35,6 +36,7 @@ export function leerColoresDelTema(): ColoresDeLaEscena {
       planta: leer('planta'),
       cristal: leer('cristal'),
     },
+    comunes: { plataforma: leer('zona-comun'), muebles: leer('mueble-comun') },
     zonas: Object.fromEntries(DEPARTAMENTOS.map((id) => [id, leer(`departamento-${id}`)])),
   });
 }

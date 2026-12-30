@@ -1,13 +1,7 @@
 import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { describe, expect, it } from 'vitest';
 
-import {
-  ALTO_DE_PLATAFORMA,
-  ELEVACION_DE_LA_CAMARA,
-  FONDO_DEL_SUELO,
-  FRENTE_DEL_SUELO,
-  LADO_DE_ZONA,
-} from './medidas';
+import { ALTO_DE_PLATAFORMA, ELEVACION_DE_LA_CAMARA, LADO_DE_ZONA, SUELO } from './medidas';
 import { calcularCentroDeZona } from './plano';
 
 const ANCHO_DE_PASILLO = 2;
@@ -34,7 +28,8 @@ describe('plano de la oficina', () => {
     const borde = Math.max(...centros.map(({ x }) => x)) + LADO_DE_ZONA / 2;
     const tapado = ALTO_DE_PLATAFORMA / Math.tan(ELEVACION_DE_LA_CAMARA) / Math.SQRT2;
 
-    expect(FRENTE_DEL_SUELO - borde).toBeCloseTo(1);
-    expect(-FONDO_DEL_SUELO - borde).toBeCloseTo(1 + tapado);
+    expect(SUELO.frente.x - borde).toBeCloseTo(1);
+    expect(SUELO.frente.z - borde).toBeCloseTo(1);
+    expect(-SUELO.fondo.x - borde).toBeCloseTo(1 + tapado);
   });
 });

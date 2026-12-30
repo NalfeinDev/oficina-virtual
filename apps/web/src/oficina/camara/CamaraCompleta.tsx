@@ -1,7 +1,7 @@
 import { useThree } from '@react-three/fiber';
 import { useLayoutEffect } from 'react';
 
-import { ELEVACION_DE_LA_CAMARA } from '../configuracion/medidas';
+import { CENTRO_DEL_SUELO, ELEVACION_DE_LA_CAMARA } from '../configuracion/medidas';
 import { ALTURA_DE_LA_MIRADA, calcularZoomCompleto } from './encaje';
 
 const DISTANCIA = 60;
@@ -14,8 +14,9 @@ export function CamaraCompleta() {
 
   useLayoutEffect(() => {
     const { camera, invalidate } = leerEstado();
-    camera.position.set(DISTANCIA_EN_PLANTA, ALTURA, DISTANCIA_EN_PLANTA);
-    camera.lookAt(0, ALTURA_DE_LA_MIRADA, 0);
+    const { x, z } = CENTRO_DEL_SUELO;
+    camera.position.set(x + DISTANCIA_EN_PLANTA, ALTURA, z + DISTANCIA_EN_PLANTA);
+    camera.lookAt(x, ALTURA_DE_LA_MIRADA, z);
     camera.zoom = calcularZoomCompleto(tamanio);
     camera.updateProjectionMatrix();
     invalidate();

@@ -19,7 +19,7 @@ export function OficinaVista() {
 
   return (
     <figure aria-label={DESCRIPCION} className="relative isolate h-dvh bg-fondo">
-      <Canvas orthographic flat frameloop="demand">
+      <Canvas orthographic flat shadows="percentage" frameloop="demand">
         <CamaraCompleta />
         <Escena colores={colores} />
         <ColocarRotulos contenedor={rotulos} />

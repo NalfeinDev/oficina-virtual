@@ -4,13 +4,9 @@ import { act, create } from '@react-three/test-renderer';
 import { Vector3 } from 'three';
 import { expect, it } from 'vitest';
 
-import {
-  ALTO_DE_PLATAFORMA,
-  ALTO_DEL_SUELO,
-  FONDO_DEL_SUELO,
-  FRENTE_DEL_SUELO,
-} from '../configuracion/medidas';
+import { ALTO_DE_PLATAFORMA, ALTO_DEL_SUELO, SUELO } from '../configuracion/medidas';
 import { calcularCentroDeZona } from '../configuracion/plano';
+import { ZONAS_COMUNES } from '../zonas-comunes/zonas-comunes';
 import { type Caja, calcularCajaDePared, calcularCajaDePieza } from '../zonas/cajas';
 import { COMPOSICIONES } from '../zonas/composiciones';
 import { CamaraCompleta } from './CamaraCompleta';
@@ -33,8 +29,8 @@ function listarEsquinas({
   );
 }
 
-const ESQUINAS_DEL_SUELO = [FONDO_DEL_SUELO, FRENTE_DEL_SUELO].flatMap((x) =>
-  [FONDO_DEL_SUELO, FRENTE_DEL_SUELO].map((z) => new Vector3(x, -ALTO_DEL_SUELO, z)),
+const ESQUINAS_DEL_SUELO = [SUELO.fondo.x, SUELO.frente.x].flatMap((x) =>
+  [SUELO.fondo.z, SUELO.frente.z].map((z) => new Vector3(x, -ALTO_DEL_SUELO, z)),
 );
 
 const ESQUINAS_DE_MUEBLES_Y_PAREDES = DEPARTAMENTOS.flatMap((id) => {
@@ -44,6 +40,19 @@ const ESQUINAS_DE_MUEBLES_Y_PAREDES = DEPARTAMENTOS.flatMap((id) => {
     .flatMap(listarEsquinas)
     .map((esquina) => esquina.add(new Vector3(x, ALTO_DE_PLATAFORMA, z)));
 });
+
+const ESQUINAS_DE_ZONAS_COMUNES = ZONAS_COMUNES.flatMap(({ centro, piezas }) =>
+  piezas
+    .map(calcularCajaDePieza)
+    .flatMap(listarEsquinas)
+    .map((esquina) => esquina.add(new Vector3(centro.x, ALTO_DE_PLATAFORMA, centro.z))),
+);
+
+const TODAS_LAS_ESQUINAS = [
+  ...ESQUINAS_DEL_SUELO,
+  ...ESQUINAS_DE_MUEBLES_Y_PAREDES,
+  ...ESQUINAS_DE_ZONAS_COMUNES,
+];
 
 it('se ve la oficina entera, con sus paredes, también al cambiar la ventana', async () => {
   let leerEstado: (() => RootState) | undefined;
@@ -65,7 +74,7 @@ it('se ve la oficina entera, con sus paredes, también al cambiar la ventana', a
     await act(async () => estado().setSize(ancho, alto));
     const { camera } = estado();
     camera.updateMatrixWorld();
-    for (const esquina of [...ESQUINAS_DEL_SUELO, ...ESQUINAS_DE_MUEBLES_Y_PAREDES]) {
+    for (const esquina of TODAS_LAS_ESQUINAS) {
       const { x, y } = esquina.clone().project(camera);
       expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(1);
     }
