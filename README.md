@@ -56,7 +56,11 @@ El código está en español: nombres, pruebas y commits.
 
 ### Un solo contrato para la API y la web
 
-Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. La API valida con él lo que envía, la web valida lo que recibe y los tipos de TypeScript salen del mismo sitio. Si una respuesta lleva un campo de más, la API falla en lugar de enviarlo: así no se escapa un dato interno por descuido.
+Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. La API valida con él lo que envía, la web valida lo que recibe y los tipos de TypeScript salen del mismo sitio. Si una respuesta lleva un campo de más, la API falla en lugar de enviarlo: así no se escapa un dato interno por descuido. Una ruta que se olvida del esquema, al recibir o al responder, falla también, y una prueba las recorre todas.
+
+### Los registros no guardan datos personales
+
+Cada petición deja una línea con el método, la ruta declarada, el estado, la duración y un identificador, que es el mismo que ve la usuaria si algo falla. De un error se guardan el tipo, el código y la traza, pero no el mensaje: los de la base de datos llevan los datos dentro.
 
 ### Los límites entre carpetas se comprueban
 
