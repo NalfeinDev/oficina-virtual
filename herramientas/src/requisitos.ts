@@ -9,7 +9,7 @@ import {
 } from '../../apps/api/src/configuracion/entorno.ts';
 import { RequisitoIncumplido } from './requisito-incumplido.ts';
 
-const PUERTO_DE_LA_BASE_POR_DEFECTO = 5433;
+export const PUERTO_DE_LA_BASE_POR_DEFECTO = 5433;
 
 type Variables = Record<string, string | undefined>;
 

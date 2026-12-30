@@ -1,0 +1,185 @@
+datasource db {
+  provider = "postgresql"
+}
+
+model Usuaria {
+  id                  String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  correo              String    @unique
+  nombre              String
+  contrasenaHash      String?   @map("contrasena_hash")
+  pimientaVersion     Int?      @map("pimienta_version") @db.SmallInt
+  totpCifrado         Bytes?    @map("totp_cifrado")
+  totpActivadoEn      DateTime? @map("totp_activado_en") @db.Timestamptz(6)
+  totpUltimoIntervalo BigInt?   @map("totp_ultimo_intervalo")
+  zonaHoraria         String    @default("Europe/Madrid") @map("zona_horaria")
+  creadoEn            DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoEn       DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  sesiones            Sesion[]
+  dispositivos        DispositivoConfianza[]
+  codigosRecuperacion CodigoRecuperacion[]
+  enlaces             EnlaceUnUso[]
+  accesosPendientes   AccesoPendiente[]
+  auditoria           Auditoria[]
+
+  @@map("usuarias")
+}
+
+model Sesion {
+  id                String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  usuariaId         String    @map("usuaria_id") @db.Uuid
+  identificadorHash String    @unique @map("identificador_hash")
+  dispositivo       String
+  ultimoUsoEn       DateTime  @default(now()) @map("ultimo_uso_en") @db.Timestamptz(6)
+  verificadaEn      DateTime? @map("verificada_en") @db.Timestamptz(6)
+  caducaEn          DateTime  @map("caduca_en") @db.Timestamptz(6)
+  creadoEn          DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  usuaria Usuaria @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+
+  @@index([usuariaId])
+  @@index([caducaEn])
+  @@map("sesiones")
+}
+
+model DispositivoConfianza {
+  id                String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  usuariaId         String   @map("usuaria_id") @db.Uuid
+  identificadorHash String   @unique @map("identificador_hash")
+  nombre            String
+  caducaEn          DateTime @map("caduca_en") @db.Timestamptz(6)
+  creadoEn          DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  usuaria Usuaria @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+
+  @@index([usuariaId])
+  @@index([caducaEn])
+  @@map("dispositivos_confianza")
+}
+
+model CodigoRecuperacion {
+  id         String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  usuariaId  String    @map("usuaria_id") @db.Uuid
+  codigoHash String    @map("codigo_hash")
+  usadoEn    DateTime? @map("usado_en") @db.Timestamptz(6)
+  creadoEn   DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  usuaria Usuaria @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+
+  @@unique([usuariaId, codigoHash])
+  @@map("codigos_recuperacion")
+}
+
+enum TipoDeEnlace {
+  alta
+  recuperar_contrasena
+
+  @@map("tipo_enlace")
+}
+
+model EnlaceUnUso {
+  id                String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  usuariaId         String       @map("usuaria_id") @db.Uuid
+  tipo              TipoDeEnlace
+  identificadorHash String       @unique @map("identificador_hash")
+  caducaEn          DateTime     @map("caduca_en") @db.Timestamptz(6)
+  usadoEn           DateTime?    @map("usado_en") @db.Timestamptz(6)
+  creadoEn          DateTime     @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  usuaria           Usuaria           @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+  accesosPendientes AccesoPendiente[]
+
+  @@index([caducaEn])
+  @@map("enlaces_un_uso")
+}
+
+enum TipoDeAccesoPendiente {
+  codigo
+  alta
+  cambio_totp
+
+  @@map("tipo_acceso_pendiente")
+}
+
+model AccesoPendiente {
+  id                String                @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  usuariaId         String                @map("usuaria_id") @db.Uuid
+  tipo              TipoDeAccesoPendiente
+  identificadorHash String                @unique @map("identificador_hash")
+  enlaceId          String?               @map("enlace_id") @db.Uuid
+  contrasenaHash    String?               @map("contrasena_hash")
+  pimientaVersion   Int?                  @map("pimienta_version") @db.SmallInt
+  totpCifrado       Bytes?                @map("totp_cifrado")
+  fallos            Int                   @default(0) @db.SmallInt
+  caducaEn          DateTime              @map("caduca_en") @db.Timestamptz(6)
+  creadoEn          DateTime              @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  usuaria Usuaria      @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+  enlace  EnlaceUnUso? @relation(fields: [enlaceId], references: [id], onDelete: Cascade)
+
+  @@index([usuariaId])
+  @@index([enlaceId])
+  @@index([caducaEn])
+  @@map("accesos_pendientes")
+}
+
+enum TipoDeIntento {
+  cuenta
+  ip
+  dispositivo
+  recuperacion_cuenta
+  recuperacion_ip
+
+  @@map("tipo_intento")
+}
+
+model IntentoDeAcceso {
+  tipo               TipoDeIntento
+  claveHash          String        @map("clave_hash")
+  fallos             Int           @default(0)
+  siguienteIntentoEn DateTime?     @map("siguiente_intento_en") @db.Timestamptz(6)
+  actualizadoEn      DateTime      @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  @@id([tipo, claveHash])
+  @@index([actualizadoEn])
+  @@map("intentos_acceso")
+}
+
+enum AccionAuditada {
+  alta
+  entrar
+  salir
+  identificar_de_nuevo
+  recuperar_contrasena
+  cambiar_contrasena
+  cambiar_segundo_factor
+  crear_codigos_recuperacion
+  usar_codigo_recuperacion
+  confiar_en_dispositivo
+  olvidar_dispositivo
+  cerrar_sesion
+
+  @@map("accion_auditada")
+}
+
+enum ResultadoAuditado {
+  correcto
+  fallido
+
+  @@map("resultado_auditado")
+}
+
+model Auditoria {
+  id         String            @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  usuariaId  String?           @map("usuaria_id") @db.Uuid
+  accion     AccionAuditada
+  resultado  ResultadoAuditado
+  peticionId String?           @map("peticion_id") @db.Uuid
+  creadoEn   DateTime          @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  usuaria Usuaria? @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+
+  @@index([usuariaId, creadoEn])
+  @@index([creadoEn])
+  @@map("auditoria")
+}

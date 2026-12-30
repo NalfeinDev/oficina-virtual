@@ -5,12 +5,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { levantarBase } from './base-de-datos.ts';
 import { ejecutar } from './ejecutar.ts';
 import { prepararDesarrollo } from './preparar-desarrollo.ts';
+import { aplicarMigraciones } from './prisma/migraciones.ts';
 import { RequisitoIncumplido } from './requisito-incumplido.ts';
 import { comprobarPuertoLibre, leerEntornoLocal } from './requisitos.ts';
 
 vi.mock(import('node:fs/promises'));
 vi.mock(import('./base-de-datos.ts'));
 vi.mock(import('./docker.ts'));
+vi.mock(import('./prisma/migraciones.ts'));
 vi.mock(import('./requisitos.ts'));
 vi.mock(import('./ejecutar.ts'), () => ({
   RAIZ_DEL_REPOSITORIO: '/repo/',
@@ -33,10 +35,11 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-it('levanta la base, compila los contratos antes que la API y dice dónde abrir la web', async () => {
+it('levanta la base, aplica las migraciones, compila los contratos antes que la API y dice dónde abrir la web', async () => {
   await prepararDesarrollo();
 
   expect(levantarBase).toHaveBeenCalledWith(5440);
+  expect(aplicarMigraciones).toHaveBeenCalledAfter(vi.mocked(levantarBase));
   expect(vi.mocked(ejecutar).mock.calls.map(([, argumentos]) => argumentos[1])).toEqual([
     '@oficina/contratos',
     '@oficina/api',

@@ -1,5 +1,5 @@
 import type { Client } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { conectarComo } from '../conexion.js';
 
@@ -16,20 +16,43 @@ describe('permisos de la base de datos', () => {
     await migraciones.query('CREATE TABLE prueba_permisos (id int PRIMARY KEY, texto text)');
   });
 
-  beforeEach(() => migraciones.query('TRUNCATE prueba_permisos'));
-
   afterAll(async () => {
     await migraciones.query('DROP TABLE prueba_permisos');
     await Promise.all([app.end(), migraciones.end()]);
   });
 
-  it('oficina_app lee y escribe en las tablas que crea oficina_migraciones', async () => {
-    await app.query("INSERT INTO prueba_permisos VALUES (1, 'uno'), (2, 'dos')");
-    await app.query("UPDATE prueba_permisos SET texto = 'cambiado' WHERE id = 1");
-    await app.query('DELETE FROM prueba_permisos WHERE id = 2');
+  it('oficina_app no recibe ningún permiso en las tablas nuevas', async () => {
+    await expect(app.query('SELECT * FROM prueba_permisos')).rejects.toMatchObject({
+      code: PERMISO_DENEGADO,
+    });
+  });
 
-    const { rows } = await app.query('SELECT id, texto FROM prueba_permisos');
-    expect(rows).toEqual([{ id: 1, texto: 'cambiado' }]);
+  it('oficina_app tiene en cada tabla solo los permisos previstos', async () => {
+    const { rows } = await app.query<{ tabla: string; permisos: string }>(`
+      SELECT c.relname AS tabla, string_agg(p.permiso, ' ' ORDER BY p.orden) AS permisos
+      FROM pg_class c
+      CROSS JOIN unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER'])
+        WITH ORDINALITY AS p (permiso, orden)
+      WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
+        AND has_table_privilege('oficina_app', c.oid, p.permiso)
+      GROUP BY c.relname`);
+
+    expect(Object.fromEntries(rows.map(({ tabla, permisos }) => [tabla, permisos]))).toEqual({
+      usuarias: 'SELECT INSERT UPDATE',
+      sesiones: 'SELECT INSERT UPDATE DELETE',
+      dispositivos_confianza: 'SELECT INSERT DELETE',
+      codigos_recuperacion: 'SELECT INSERT UPDATE DELETE',
+      enlaces_un_uso: 'SELECT INSERT UPDATE DELETE',
+      accesos_pendientes: 'SELECT INSERT UPDATE DELETE',
+      intentos_acceso: 'SELECT INSERT UPDATE DELETE',
+      auditoria: 'SELECT',
+    });
+  });
+
+  it('oficina_app no ve el historial de migraciones', async () => {
+    await expect(app.query('SELECT * FROM _prisma_migrations')).rejects.toMatchObject({
+      code: PERMISO_DENEGADO,
+    });
   });
 
   it.each([
@@ -64,8 +87,8 @@ describe('permisos de la base de datos', () => {
     expect(rows).toEqual([{ rolname: 'oficina_app' }, { rolname: 'oficina_migraciones' }]);
   });
 
-  it('oficina_app solo puede conectarse a su base', async () => {
-    await expect(conectarComo('oficina_app', { database: 'postgres' })).rejects.toMatchObject({
+  it.each(['postgres', 'oficina_sombra'])('oficina_app no puede entrar en %s', async (database) => {
+    await expect(conectarComo('oficina_app', { database })).rejects.toMatchObject({
       code: PERMISO_DENEGADO,
     });
   });

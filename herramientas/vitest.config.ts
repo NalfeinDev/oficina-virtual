@@ -12,6 +12,7 @@ export default defineConfig({
         'src/comprobar-comentarios.ts',
         'src/comprobar-node.js',
         'src/desarrollo.ts',
+        'src/prisma.ts',
         'src/verificar.ts',
       ],
       thresholds: { statements: 98, branches: 98, functions: 98, lines: 98 },

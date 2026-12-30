@@ -12,7 +12,4 @@ ALTER DATABASE oficina OWNER TO oficina_migraciones;
 GRANT CONNECT ON DATABASE oficina TO oficina_app;
 GRANT USAGE ON SCHEMA public TO oficina_app;
 
-ALTER DEFAULT PRIVILEGES FOR ROLE oficina_migraciones IN SCHEMA public
-  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO oficina_app;
-
 ALTER ROLE postgres PASSWORD NULL;
