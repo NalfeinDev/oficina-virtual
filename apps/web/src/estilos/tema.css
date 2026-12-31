@@ -2,6 +2,8 @@
 @import '@fontsource/nunito/latin-400.css';
 @import '@fontsource/nunito/latin-700.css';
 
+@custom-variant bajo (@media (max-height: 30rem));
+
 @theme static {
   --font-sans: 'Nunito', ui-rounded, system-ui, sans-serif;
 

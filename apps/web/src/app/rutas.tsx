@@ -1,8 +1,17 @@
+import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
 
-import { PaginaEstado } from '../funcionalidades/servicio/PaginaEstado';
+import { PaginaEntrar } from '../acceso/entrar/PaginaEntrar';
+import { PaginaContrasenaOlvidada } from '../acceso/PaginaContrasenaOlvidada';
+import { AbriendoLaOficina } from './AbriendoLaOficina';
+import { ConSesion } from './ConSesion';
 import { ErrorInesperado } from './ErrorInesperado';
 import { PaginaQueNoExiste } from './PaginaQueNoExiste';
+
+const PaginaOficina = lazy(async () => {
+  const { PaginaOficina: Pagina } = await import('./PaginaOficina');
+  return { default: Pagina };
+});
 
 const RUTAS_DE_DESARROLLO: RouteObject[] = import.meta.env.DEV
   ? [
@@ -19,17 +28,15 @@ const RUTAS_DE_DESARROLLO: RouteObject[] = import.meta.env.DEV
 export const rutas: RouteObject[] = [
   {
     ErrorBoundary: ErrorInesperado,
+    HydrateFallback: AbriendoLaOficina,
     children: [
-      {
-        path: '/:departamento?',
-        lazy: async () => {
-          const { PaginaOficina } = await import('./PaginaOficina');
-          return { Component: PaginaOficina };
-        },
-        HydrateFallback: () => <output className="block p-8">Abriendo la oficina…</output>,
-      },
-      { path: '/estado', Component: PaginaEstado },
+      { path: '/entrar', Component: PaginaEntrar },
+      { path: '/contrasena-olvidada', Component: PaginaContrasenaOlvidada },
       ...RUTAS_DE_DESARROLLO,
+      {
+        Component: ConSesion,
+        children: [{ path: '/:departamento?', Component: PaginaOficina }],
+      },
       { path: '*', Component: PaginaQueNoExiste },
     ],
   },

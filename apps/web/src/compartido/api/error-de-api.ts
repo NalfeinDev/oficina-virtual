@@ -19,3 +19,11 @@ export class ErrorDeApi extends Error {
     this.detalles = detalles;
   }
 }
+
+export function tieneCodigo(error: unknown, codigo: ErrorDeApi['codigo']): boolean {
+  return error instanceof ErrorDeApi && error.codigo === codigo;
+}
+
+export function esFalloDeConexion(error: unknown): boolean {
+  return tieneCodigo(error, 'SIN_CONEXION') || tieneCodigo(error, 'RESPUESTA_FALLIDA');
+}

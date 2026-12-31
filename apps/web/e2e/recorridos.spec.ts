@@ -3,7 +3,7 @@ import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../src/compartido/departamentos/departamentos.js';
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { prueba } from './apoyo/prueba.js';
+import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 import { buscarRotulo, esperarQuieta, medir } from './apoyo/rotulos.js';
 
 const ALTO_HASTA_EL_CENTRO_DEL_ROTULO = 12;

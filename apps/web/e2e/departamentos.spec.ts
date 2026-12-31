@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { prueba } from './apoyo/prueba.js';
+import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 import { buscarRotulo } from './apoyo/rotulos.js';
 
 async function medirCentro(page: Page, avatar: string) {

@@ -1,0 +1,33 @@
+import { Eye, EyeOff } from 'lucide-react';
+import { useState } from 'react';
+
+import { Button } from '../interfaz/button';
+import { Campo, type PropiedadesCampo } from './Campo';
+
+type PropiedadesCampoContrasena = Omit<PropiedadesCampo, 'type' | 'boton'>;
+
+export function CampoContrasena(propiedades: PropiedadesCampoContrasena) {
+  const [seVe, setSeVe] = useState(false);
+  const Icono = seVe ? EyeOff : Eye;
+
+  return (
+    <Campo
+      {...propiedades}
+      type={seVe ? 'text' : 'password'}
+      autoCapitalize="none"
+      autoCorrect="off"
+      spellCheck={false}
+      boton={
+        <Button
+          variant="suave"
+          size="icono"
+          aria-label="Ver la contraseña"
+          aria-pressed={seVe}
+          onClick={() => setSeVe(!seVe)}
+        >
+          <Icono aria-hidden className="size-5" />
+        </Button>
+      }
+    />
+  );
+}

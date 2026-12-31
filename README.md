@@ -159,7 +159,7 @@ Y por último `PIMIENTAS`, el secreto que refuerza las contraseñas. Tiene el mi
 pnpm dev
 ```
 
-Levanta la base de datos, aplica las migraciones pendientes y arranca la API y la web, con recarga al guardar. Abre <http://localhost:5173> para ver la oficina. En <http://localhost:5173/estado>, si la API responde, pone «Todo funciona.».
+Levanta la base de datos, aplica las migraciones pendientes y arranca la API y la web, con recarga al guardar. Abre <http://localhost:5173>: sin sesión, lo primero es entrar. En Safari no se puede, porque no guarda por HTTP la cookie de la sesión; en Chrome y Firefox, sí.
 
 `Ctrl+C` para la API y la web. Los correos se leen en <http://localhost:8025>. La base de datos y Mailpit siguen en marcha; se paran con `docker compose stop`.
 

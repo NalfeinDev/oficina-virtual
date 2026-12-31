@@ -23,7 +23,7 @@ export function PaginaDeError({
 
   return (
     <main className="grid min-h-dvh place-items-center bg-fondo p-margen">
-      <div className="rounded-superficie bg-superficie shadow-superficie">
+      <div className="rounded-superficie bg-superficie text-tinta shadow-superficie">
         <PantallaDeError
           fallo={fallo}
           alPulsar={alPulsar}

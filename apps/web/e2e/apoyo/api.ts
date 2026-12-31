@@ -1,32 +1,31 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 
 import { expect } from '@playwright/test';
 
-import { DIRECCION_LOCAL, PUERTO_API, PUERTO_WEB } from './puertos.js';
+import { DIRECCION_LOCAL, PUERTO_API, URL_API, URL_WEB } from './puertos.js';
 
-const CARPETA_API = fileURLToPath(new URL('../../../api/', import.meta.url));
-const URL_ESTADO = `http://${DIRECCION_LOCAL}:${PUERTO_API}/api/servicio/estado`;
+export const CARPETA_API = fileURLToPath(new URL('../../../api/', import.meta.url));
+const URL_ESTADO = `${URL_API}/servicio/estado`;
+
+export const ENTORNO_DE_LA_API = {
+  DIRECCION: DIRECCION_LOCAL,
+  PUERTO: String(PUERTO_API),
+  ORIGEN_PUBLICO: URL_WEB,
+  PROXIES_DE_CONFIANZA: DIRECCION_LOCAL,
+  CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
+  CORREO_REMITENTE: 'oficina@ejemplo.test',
+};
 
 export class ApiDePruebas {
   #proceso: ChildProcess | undefined;
 
   async arrancar(): Promise<void> {
+    if (this.#proceso) return;
     const proceso = spawn(process.execPath, ['dist/main.js'], {
       cwd: CARPETA_API,
-      env: {
-        ...process.env,
-        DIRECCION: DIRECCION_LOCAL,
-        PUERTO: String(PUERTO_API),
-        ORIGEN_PUBLICO: `http://localhost:${PUERTO_WEB}`,
-        CLAVES_DE_CIFRADO: `1:${randomBytes(32).toString('hex')}`,
-        PIMIENTAS: `1:${randomBytes(32).toString('hex')}`,
-        CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
-        CORREO_REMITENTE: 'oficina@ejemplo.test',
-        BD_CONTRASENA_APP: 'sin-base-de-datos',
-      },
+      env: { ...process.env, ...ENTORNO_DE_LA_API },
       stdio: ['ignore', 'ignore', 'inherit'],
     });
     this.#proceso = proceso;

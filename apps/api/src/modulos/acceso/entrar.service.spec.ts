@@ -71,7 +71,7 @@ it('una contraseña mala y un correo que no existe responden lo mismo', async ()
     expect(status).toBe(401);
     expect(body).toEqual({
       codigo: 'CREDENCIALES_NO_VALIDAS',
-      mensaje: 'El correo o la contraseña no coinciden.',
+      mensaje: 'El correo o la contraseña no coinciden. Revísalos y vuelve a probar.',
       peticionId: expect.any(String),
     });
   }

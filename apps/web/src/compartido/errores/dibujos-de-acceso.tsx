@@ -63,3 +63,25 @@ export function Puerta() {
     </g>
   );
 }
+
+export function Valla() {
+  return (
+    <g strokeLinecap="round" strokeLinejoin="round">
+      <path d="M124 60v50M176 60v50" className="stroke-mueble-madera stroke-5" />
+      <rect
+        x="114"
+        y="52"
+        width="72"
+        height="20"
+        rx="5"
+        className="fill-madera stroke-mueble-madera stroke-2"
+      />
+      <path
+        d="M130 54l-10 16M150 54l-10 16M170 54l-10 16M184 58l-7 12"
+        className="stroke-mueble-madera stroke-4"
+      />
+      <path d="M124 90h52" className="stroke-mueble-madera stroke-4" />
+      <circle cx="150" cy="42" r="7" className="fill-departamento-hogar" />
+    </g>
+  );
+}

@@ -33,7 +33,7 @@ export const FICHAS_DE_ERROR = {
   },
   CREDENCIALES_NO_VALIDAS: {
     estado: HttpStatus.UNAUTHORIZED,
-    mensaje: 'El correo o la contraseña no coinciden.',
+    mensaje: 'El correo o la contraseña no coinciden. Revísalos y vuelve a probar.',
   },
   CODIGO_NO_VALIDO: {
     estado: HttpStatus.UNAUTHORIZED,

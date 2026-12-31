@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 
-import { prueba } from './apoyo/prueba.js';
+import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 import { buscarRotulo, esperarQuieta, medir } from './apoyo/rotulos.js';
 
 const LADO_DEL_MAPA_DE_SOMBRAS = 2048;

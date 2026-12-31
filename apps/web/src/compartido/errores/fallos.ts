@@ -3,7 +3,15 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 import type { Expresion } from '../agentes/expresiones';
 
 export type Dibujo =
-  'papeles' | 'cartel' | 'enchufe' | 'lienzo' | 'cafetera' | 'candado' | 'relojDeArena' | 'puerta';
+  | 'papeles'
+  | 'cartel'
+  | 'enchufe'
+  | 'lienzo'
+  | 'cafetera'
+  | 'candado'
+  | 'relojDeArena'
+  | 'puerta'
+  | 'valla';
 
 interface FichaDeFallo {
   agente: Departamento;
@@ -101,6 +109,15 @@ export const FALLOS = {
     frase: 'Cerré la puerta al ver que no había nadie. Llama y te abro enseguida.',
     explicacion: 'Ha pasado un tiempo y hay que volver a entrar. Es solo por seguridad.',
     boton: 'Entrar',
+  },
+  recuperarEnObras: {
+    agente: 'correo',
+    expresion: 'mediaSonrisa',
+    dibujo: 'valla',
+    frase: 'Estoy montando esta parte de la oficina. Aún me falta apretar un par de tornillos.',
+    explicacion:
+      'Cambiar la contraseña desde aquí está en obras. Si no la recuerdas, pide ayuda a quien te preparó la oficina.',
+    boton: 'Volver',
   },
 } as const satisfies Record<string, FichaDeFallo>;
 

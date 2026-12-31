@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-import { Cafetera, Candado, Puerta, RelojDeArena } from './dibujos-de-acceso';
+import { Cafetera, Candado, Puerta, RelojDeArena, Valla } from './dibujos-de-acceso';
 import type { Dibujo } from './fallos';
 
 const PAPEL = 'fill-superficie stroke-tinta-suave stroke-2';
@@ -82,4 +82,5 @@ export const DIBUJOS = {
   candado: Candado,
   relojDeArena: RelojDeArena,
   puerta: Puerta,
+  valla: Valla,
 } as const satisfies Record<Dibujo, ComponentType>;

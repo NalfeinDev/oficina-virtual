@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { prueba } from './apoyo/prueba.js';
+import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 import { buscarRotulo, esperarQuieta } from './apoyo/rotulos.js';
 
 const buscarPanel = (page: Page) => page.getByRole('dialog');
@@ -81,14 +81,14 @@ prueba('la letra sale de la propia web', async ({ page }) => {
       ajenas.push(url.href);
     if (peticion.resourceType() === 'font') letras.push(url.pathname);
   });
-  await page.goto('/estado');
+  await page.goto('/entrar');
   await page.goto('/salud');
   await expect(buscarPanel(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
   expect(await page.evaluate(() => document.fonts.check('700 16px Nunito'))).toBe(true);
   expect(new Set(letras).size).toBe(2);
-  expect(ajenas.filter((url) => !url.startsWith('data:') && !url.includes('/estado'))).toEqual([]);
+  expect(ajenas.filter((url) => !url.startsWith('data:') && !url.includes('/entrar'))).toEqual([]);
 });
 
 prueba('si se pide menos movimiento, el panel aparece sin animación', async ({ page }) => {

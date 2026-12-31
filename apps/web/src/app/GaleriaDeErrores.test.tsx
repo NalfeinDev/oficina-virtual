@@ -27,5 +27,5 @@ it('en la versión publicada no hay galería', async () => {
   vi.unstubAllEnvs();
 
   const direcciones = publicadas.rutas.flatMap(({ children }) => children?.map(({ path }) => path));
-  expect(direcciones).toEqual(['/:departamento?', '/estado', '*']);
+  expect(direcciones).toEqual(['/entrar', '/contrasena-olvidada', undefined, '*']);
 });
