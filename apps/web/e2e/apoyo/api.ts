@@ -23,6 +23,8 @@ export class ApiDePruebas {
         ORIGEN_PUBLICO: `http://localhost:${PUERTO_WEB}`,
         CLAVES_DE_CIFRADO: `1:${randomBytes(32).toString('hex')}`,
         PIMIENTAS: `1:${randomBytes(32).toString('hex')}`,
+        CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
+        CORREO_REMITENTE: 'oficina@ejemplo.test',
         BD_CONTRASENA_APP: 'sin-base-de-datos',
       },
       stdio: ['ignore', 'ignore', 'inherit'],

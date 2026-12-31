@@ -76,6 +76,12 @@ La contraseña se guarda como un hash Argon2id de 64 MiB. Antes se mezcla con un
 
 Los fallos se cuentan por cuenta y por IP, en la base de datos, y cada intento se apunta antes de comprobarlo: mandar cien a la vez no permite probar más. A partir del límite hay que esperar cada vez más, hasta 15 minutos, pero nunca se bloquea para siempre. Un correo que no existe responde lo mismo, cuenta igual y tarda parecido que uno real.
 
+### Los avisos dicen lo justo
+
+Cuando entra un dispositivo nuevo, se agotan los intentos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. No lleva enlaces, contraseñas ni códigos: así, uno que los pida es falso. Van en texto plano y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
+
+En desarrollo no sale nada: los recoge [Mailpit](https://mailpit.axllent.org).
+
 ### Lo sensible va cifrado, y su clave se puede cambiar
 
 Los campos sensibles se cifran uno a uno con AES-256-GCM antes de llegar a la base de datos. Cada dato queda ligado a su tabla, su campo, su fila y su dueña: si alguien lo copia a otro sitio, no se descifra. Lleva además la versión de la clave, y por eso se puede cambiar sin parar la aplicación ni perder datos.
@@ -92,7 +98,7 @@ La web y la API no pueden importarse entre sí, un módulo de la API solo puede 
 
 Hay dos usuarios de PostgreSQL: uno para las migraciones, que crea las tablas, y otro para la aplicación, que no puede crear, cambiar ni borrar ninguna. No recibe permisos por defecto: cada migración le da los justos para cada tabla, y una prueba falla si tiene alguno de más. El superusuario se queda sin contraseña al inicializar, de modo que no puede entrar por la red. Está en [`01-usuarios.sql`](docker/postgres/01-usuarios.sql).
 
-El registro de auditoría va más allá: la aplicación añade filas y las lee, pero no puede cambiarlas, borrarlas ni elegir su fecha. Lo que pasa de 90 días lo borra una función de la base de datos que no admite parámetros y solo hace eso.
+El registro de auditoría va más allá: la aplicación añade filas y las lee, pero no puede cambiarlas, borrarlas ni elegir su fecha. Lo que pasa de 90 días lo borra cada día una función de la base de datos que no admite parámetros y solo hace eso.
 
 ### Pruebas contra piezas reales
 
@@ -139,6 +145,8 @@ Falta también la clave con la que se cifran los datos sensibles, `CLAVES_DE_CIF
 
 Y por último `PIMIENTAS`, el secreto que refuerza las contraseñas. Tiene el mismo formato y debe ser otro distinto: `1:` y 64 cifras nuevas. Si se pierde, ninguna contraseña guardada vuelve a servir.
 
+`CORREO_SALIENTE` y `CORREO_REMITENTE` ya sirven para desarrollar. Fuera de este equipo, el servidor se escribe como `smtps://usuario:contraseña@servidor:465`; con `smtp://` se exige STARTTLS.
+
 **3. Arrancar**
 
 ```sh
@@ -147,7 +155,7 @@ pnpm dev
 
 Levanta la base de datos, aplica las migraciones pendientes y arranca la API y la web, con recarga al guardar. Abre <http://localhost:5173> para ver la oficina. En <http://localhost:5173/estado>, si la API responde, pone «Todo funciona.».
 
-`Ctrl+C` para la API y la web. La base de datos sigue en marcha; se para con `docker compose stop`.
+`Ctrl+C` para la API y la web. Los correos se leen en <http://localhost:8025>. La base de datos y Mailpit siguen en marcha; se paran con `docker compose stop`.
 
 ## Comandos
 

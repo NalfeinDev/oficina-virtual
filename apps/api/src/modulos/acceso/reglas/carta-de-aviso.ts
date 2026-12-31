@@ -1,0 +1,85 @@
+import type { Carta } from '../../../infraestructura/correo-saliente/correo-saliente.js';
+import { describirDispositivo } from './describir-dispositivo.js';
+
+const FIRMA = 'Un abrazo,\nClara, desde tu oficina';
+
+const CON_LA_PUERTA_DE_SIEMPRE =
+  'Entra en la oficina como siempre, escribiendo tú la dirección, y cambia la contraseña';
+
+const AVISOS = {
+  dispositivo_nuevo: {
+    asunto: 'Has entrado desde un dispositivo nuevo',
+    quePasa:
+      'Alguien ha entrado en tu oficina con tu contraseña y tu código. Si has sido tú, todo está en orden: no tienes que hacer nada.',
+    siNoHaSidoElla: `${CON_LA_PUERTA_DE_SIEMPRE}. Con eso se cierra la sesión en todos los demás dispositivos.`,
+  },
+  varios_fallos: {
+    asunto: 'Varios intentos fallidos de entrar en tu oficina',
+    quePasa:
+      'Alguien ha fallado cinco veces la contraseña o el código. Con esos intentos no ha entrado nadie, y ahora hay que esperar un poco antes de probar otra vez. Si has sido tú, con las prisas, no pasa nada: respira, espera un momento y vuelve a intentarlo.',
+    siNoHaSidoElla: `Tu oficina sigue cerrada. ${CON_LA_PUERTA_DE_SIEMPRE} si la usas en algún otro sitio o crees que alguien la conoce.`,
+  },
+  cuenta_lista: {
+    asunto: 'Tu cuenta de la oficina está lista',
+    quePasa:
+      'Se ha terminado el alta de tu cuenta, con una contraseña y un segundo factor nuevos. Si ya la tenías, las sesiones, los dispositivos y los códigos de antes han dejado de valer.',
+    siNoHaSidoElla:
+      'Avisa cuanto antes a la persona que cuida de tu oficina, para que la cierre y la prepare otra vez contigo.',
+  },
+  contrasena_cambiada: {
+    asunto: 'La contraseña de tu oficina ha cambiado',
+    quePasa:
+      'La contraseña de tu oficina es otra desde ahora. Se ha cerrado la sesión en los demás dispositivos, y todos volverán a pedir el código. Si has sido tú, ya está todo hecho.',
+    siNoHaSidoElla:
+      'Entra en la oficina escribiendo tú la dirección, pulsa «He olvidado la contraseña» y pon una nueva. Si no puedes, avisa cuanto antes a la persona que cuida de tu oficina.',
+  },
+  segundo_factor_cambiado: {
+    asunto: 'El segundo factor de tu oficina ha cambiado',
+    quePasa:
+      'Los códigos para entrar salen ahora de otra aplicación o de otro móvil, y los de antes ya no valen. Se ha cerrado la sesión en los demás dispositivos. Si has sido tú, ya está todo hecho.',
+    siNoHaSidoElla:
+      'Avisa cuanto antes a la persona que cuida de tu oficina: puede cerrarla y preparártela otra vez.',
+  },
+  codigo_de_recuperacion_usado: {
+    asunto: 'Se ha usado uno de tus códigos de recuperación',
+    quePasa:
+      'Alguien ha usado uno de tus códigos de recuperación en lugar del código del móvil. Ese código ya no vale más. Si has sido tú, perfecto, para eso están. Si has perdido el móvil, acuérdate de cambiar el segundo factor.',
+    siNoHaSidoElla: `${CON_LA_PUERTA_DE_SIEMPRE}. Después crea códigos de recuperación nuevos: los de ahora dejarán de valer.`,
+  },
+} as const satisfies Record<string, FichaDeAviso>;
+
+interface FichaDeAviso {
+  asunto: string;
+  quePasa: string;
+  siNoHaSidoElla: string;
+}
+
+export type TipoDeAviso = keyof typeof AVISOS;
+
+const FECHA_Y_HORA = new Intl.DateTimeFormat('es-ES', {
+  dateStyle: 'full',
+  timeStyle: 'short',
+  timeZone: 'Europe/Madrid',
+});
+
+interface Detalles {
+  cuando: Date;
+  navegador?: string | undefined;
+}
+
+export function escribirAviso(
+  tipo: TipoDeAviso,
+  { cuando, navegador }: Detalles,
+): Omit<Carta, 'para'> {
+  const { asunto, quePasa, siNoHaSidoElla } = AVISOS[tipo];
+  const datos = [`Cuándo: ${FECHA_Y_HORA.format(cuando)} (hora de Madrid)`];
+  if (navegador !== undefined) datos.push(`Desde: ${describirDispositivo(navegador)}`);
+  const parrafos = [
+    'Hola:',
+    quePasa,
+    datos.join('\n'),
+    `¿No has sido tú? ${siNoHaSidoElla}`,
+    FIRMA,
+  ];
+  return { asunto, texto: parrafos.join('\n\n') };
+}

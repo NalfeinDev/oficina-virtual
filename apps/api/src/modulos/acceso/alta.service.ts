@@ -9,6 +9,7 @@ import { ENTORNO } from '../../configuracion/configuracion.module.js';
 import type { Entorno } from '../../configuracion/entorno.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
+import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { CierreService } from './cierre.service.js';
 import { ContrasenaNuevaService } from './contrasena-nueva.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
@@ -56,6 +57,7 @@ export class AltaService {
     private readonly cierre: CierreService,
     private readonly intentos: IntentosService,
     private readonly auditoria: AuditoriaRepository,
+    private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
     @Inject(ENTORNO) private readonly entorno: Entorno,
@@ -107,9 +109,11 @@ export class AltaService {
       this.reloj.ahora(),
     );
     if (intervalo === undefined) return this.#rechazarCodigo(paso, origen);
-    return this.prisma.$transaction((transaccion) =>
+    const terminada = await this.prisma.$transaction((transaccion) =>
       this.#guardar({ paso, alta, secreto, intervalo, origen }, transaccion),
     );
+    this.avisos.avisar(paso.usuariaId, 'cuenta_lista');
+    return terminada;
   }
 
   async #rechazarCodigo(paso: Paso, { peticionId }: OrigenDeLaPeticion): Promise<never> {

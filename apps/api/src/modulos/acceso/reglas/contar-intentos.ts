@@ -11,12 +11,16 @@ export interface Recuento {
 const MS_POR_SEGUNDO = 1000;
 const PRIMERA_ESPERA_EN_SEGUNDOS = 30;
 const ESPERA_MAXIMA_EN_SEGUNDOS = 15 * 60;
-const MS_PARA_OLVIDAR = 24 * 60 * 60 * MS_POR_SEGUNDO;
+export const MS_PARA_OLVIDAR = 24 * 60 * 60 * MS_POR_SEGUNDO;
 
 export function calcularEsperaPendiente({ siguienteIntentoEn }: Recuento, ahora: Date): number {
   if (!siguienteIntentoEn) return 0;
   const ms = siguienteIntentoEn.getTime() - ahora.getTime();
   return Math.max(0, Math.ceil(ms / MS_POR_SEGUNDO));
+}
+
+export function gastaElUltimoLibre(tipo: TipoDeContador, { fallos }: Recuento): boolean {
+  return tipo !== 'ip' && fallos === FALLOS_LIBRES[tipo];
 }
 
 export function sumarFallo(tipo: TipoDeContador, anterior: Recuento, ahora: Date): Recuento {

@@ -5,6 +5,7 @@ import type { OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-pe
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
+import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import type { Anteriores } from './codigo.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
 import { DispositivosService } from './dispositivos.service.js';
@@ -27,6 +28,7 @@ export class EntrarService {
     private readonly pasos: PasosService,
     private readonly sesiones: SesionesService,
     private readonly auditoria: AuditoriaRepository,
+    private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -42,8 +44,10 @@ export class EntrarService {
       ? this.intentos.contadoresDelDispositivo(dispositivoId)
       : this.intentos.contadoresDe(correo, origen.ip);
 
-    const reconocida = await this.intentos.intentar(contadores, async () =>
-      (await this.contrasenas.comprobar(contrasena, cuenta)) ? cuenta : undefined,
+    const reconocida = await this.intentos.intentar(
+      contadores,
+      async () => ((await this.contrasenas.comprobar(contrasena, cuenta)) ? cuenta : undefined),
+      () => cuenta && this.avisos.avisar(cuenta.usuariaId, 'varios_fallos'),
     );
     if (!reconocida) return this.#rechazar(cuenta?.usuariaId, origen);
 

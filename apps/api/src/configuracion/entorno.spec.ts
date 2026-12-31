@@ -8,6 +8,8 @@ const ENTORNO_VALIDO = {
   BD_CONTRASENA_APP: 'inventada',
   CLAVES_DE_CIFRADO: `1:${'a'.repeat(64)}`,
   PIMIENTAS: `1:${'b'.repeat(64)}`,
+  CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
+  CORREO_REMITENTE: 'oficina@ejemplo.test',
   ORIGEN_PUBLICO: 'https://oficina.test',
 };
 
@@ -26,6 +28,13 @@ describe('leerEntorno', () => {
     expect(leerEntorno({ ...ENTORNO_VALIDO, HOME: '/inventado' })).toEqual({
       CLAVES_DE_CIFRADO: { versionActual: 1, claves: expect.any(Map) },
       PIMIENTAS: { versionActual: 1, claves: expect.any(Map) },
+      CORREO_SALIENTE: {
+        servidor: '127.0.0.1',
+        puerto: 1025,
+        conTls: false,
+        exigirStartTls: false,
+      },
+      CORREO_REMITENTE: 'oficina@ejemplo.test',
       DIRECCION: '127.0.0.1',
       PUERTO: 3000,
       BD_PUERTO: 5433,
@@ -41,6 +50,8 @@ describe('leerEntorno', () => {
     'BD_CONTRASENA_APP',
     'CLAVES_DE_CIFRADO',
     'PIMIENTAS',
+    'CORREO_SALIENTE',
+    'CORREO_REMITENTE',
     'ORIGEN_PUBLICO',
   ])('dice que falta %s, tanto ausente como vacía', (nombre) => {
     const mensaje = `Revisa las variables de entorno. Falta ${nombre}.`;
@@ -52,7 +63,8 @@ describe('leerEntorno', () => {
   it('nombra todas las que faltan a la vez', () => {
     expect(mensajeDeError({})).toBe(
       'Revisa las variables de entorno. Falta DIRECCION. Falta PUERTO. ' +
-        'Falta BD_CONTRASENA_APP. Falta CLAVES_DE_CIFRADO. Falta PIMIENTAS. Falta ORIGEN_PUBLICO.',
+        'Falta BD_CONTRASENA_APP. Falta CLAVES_DE_CIFRADO. Falta PIMIENTAS. ' +
+        'Falta CORREO_SALIENTE. Falta CORREO_REMITENTE. Falta ORIGEN_PUBLICO.',
     );
   });
 
@@ -89,6 +101,40 @@ describe('leerEntorno', () => {
   ])('rechaza el origen "%s"', (origen) => {
     expect(mensajeDeError({ ...ENTORNO_VALIDO, ORIGEN_PUBLICO: origen })).toBe(
       'Revisa las variables de entorno. ORIGEN_PUBLICO no es válida.',
+    );
+  });
+
+  it.each([
+    [
+      'smtps://vera%40ejemplo.test:a%3Ab@correo.test',
+      {
+        servidor: 'correo.test',
+        puerto: 465,
+        conTls: true,
+        exigirStartTls: false,
+        credenciales: { user: 'vera@ejemplo.test', pass: 'a:b' },
+      },
+    ],
+    [
+      'smtp://correo.test',
+      { servidor: 'correo.test', puerto: 587, conTls: false, exigirStartTls: true },
+    ],
+  ])('fuera de este equipo, el correo sale siempre cifrado: %s', (direccion, servidor) => {
+    expect(leerEntorno({ ...ENTORNO_VALIDO, CORREO_SALIENTE: direccion }).CORREO_SALIENTE).toEqual(
+      servidor,
+    );
+  });
+
+  it.each([
+    'https://correo.test',
+    'correo.test:25',
+    'smtps://correo.test/ruta',
+    'smtps://correo.test?tls=no',
+    'smtps://solo-usuario@correo.test',
+    'smtps://vera:%E0%A4@correo.test',
+  ])('rechaza el servidor de correo "%s" sin mostrarlo', (direccion) => {
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, CORREO_SALIENTE: direccion })).toBe(
+      'Revisa las variables de entorno. CORREO_SALIENTE no es válida.',
     );
   });
 

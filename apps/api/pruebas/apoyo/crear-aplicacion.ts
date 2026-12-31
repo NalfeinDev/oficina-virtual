@@ -9,8 +9,11 @@ import {
   configurarAplicacion,
   OPCIONES_DE_LA_APLICACION,
 } from '../../src/configurar-aplicacion.js';
+import { CorreoSaliente } from '../../src/infraestructura/correo-saliente/correo-saliente.js';
 import { PrismaService } from '../../src/infraestructura/prisma/prisma.service.js';
 import { crearRegistro, REGISTRO } from '../../src/infraestructura/registros/registro.js';
+import { LimpiezaTarea } from '../../src/modulos/acceso/limpieza.tarea.js';
+import { BuzonDePruebas } from './buzon-de-pruebas.js';
 import { crearLlavero } from './llavero.js';
 
 export const ORIGEN = 'https://oficina.test';
@@ -22,6 +25,13 @@ const ENTORNO_SIN_BASE: Entorno = {
   BD_CONTRASENA_APP: 'inventada',
   CLAVES_DE_CIFRADO: crearLlavero(1),
   PIMIENTAS: crearLlavero(1),
+  CORREO_SALIENTE: {
+    servidor: '127.0.0.1',
+    puerto: 1,
+    conTls: false,
+    exigirStartTls: false,
+  },
+  CORREO_REMITENTE: 'oficina@ejemplo.test',
   ORIGEN_PUBLICO: ORIGEN,
   PROXIES_DE_CONFIANZA: [],
 };
@@ -31,6 +41,7 @@ interface Opciones {
   entorno?: Partial<Entorno>;
   ahora?: () => Date;
   prisma?: object;
+  correo?: CorreoSaliente;
 }
 
 interface AplicacionDePruebas {
@@ -43,6 +54,7 @@ export async function crearAplicacion({
   entorno = {},
   ahora = () => new Date(),
   prisma,
+  correo = new BuzonDePruebas(),
 }: Opciones = {}): Promise<AplicacionDePruebas> {
   const lineas: Record<string, unknown>[] = [];
   const registro = crearRegistro({ write: (linea) => lineas.push(JSON.parse(linea)) });
@@ -53,7 +65,11 @@ export async function crearAplicacion({
     .overrideProvider(REGISTRO)
     .useValue(registro)
     .overrideProvider(Reloj)
-    .useValue({ ahora });
+    .useValue({ ahora })
+    .overrideProvider(CorreoSaliente)
+    .useValue(correo)
+    .overrideProvider(LimpiezaTarea)
+    .useValue({});
   if (prisma) preparacion.overrideProvider(PrismaService).useValue(prisma);
   const modulo = await preparacion.compile();
   const aplicacion = modulo.createNestApplication<NestExpressApplication>(

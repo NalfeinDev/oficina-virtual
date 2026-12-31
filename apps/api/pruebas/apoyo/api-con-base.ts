@@ -3,9 +3,12 @@ import type { Client } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, inject } from 'vitest';
 
+import type { Carta } from '../../src/infraestructura/correo-saliente/correo-saliente.js';
+import { EnviosService } from '../../src/infraestructura/correo-saliente/envios.service.js';
 import { conectarComo } from '../conexion.js';
 import { codigoDe, CONTRASENA, crearUsuaria, type UsuariaDePruebas } from '../fabricas/usuaria.js';
 import { crearAplicacion, ORIGEN } from './crear-aplicacion.js';
+import { BuzonDePruebas } from './buzon-de-pruebas.js';
 import { Navegador } from './navegador.js';
 
 const INICIO = new Date('2026-12-01T10:00:00Z');
@@ -20,6 +23,7 @@ interface Envio {
 export class ApiConBase {
   aplicacion!: NestExpressApplication;
   base!: Client;
+  readonly buzon = new BuzonDePruebas();
   lineas: Record<string, unknown>[] = [];
   usuaria!: UsuariaDePruebas;
   ahora = INICIO;
@@ -79,6 +83,7 @@ export class ApiConBase {
         PROXIES_DE_CONFIANZA: PROXY_LOCAL,
       },
       ahora: () => this.ahora,
+      correo: this.buzon,
     });
     this.aplicacion = aplicacion;
     this.lineas = lineas;
@@ -86,11 +91,18 @@ export class ApiConBase {
 
   async empezarPrueba(): Promise<void> {
     this.ahora = INICIO;
+    this.buzon.cartas.length = 0;
     this.#pruebasEmpezadas += 1;
     this.usuaria = await this.crearOtraUsuaria();
   }
 
+  async leerCartas(): Promise<Carta[]> {
+    await this.aplicacion.get(EnviosService, { strict: false }).esperarATodos();
+    return this.buzon.cartas;
+  }
+
   async limpiar(): Promise<void> {
+    await this.leerCartas();
     await this.base.query('DELETE FROM usuarias WHERE id = ANY($1)', [this.#propias]);
     await this.base.query('DELETE FROM intentos_acceso');
     await this.base.query('DELETE FROM auditoria');

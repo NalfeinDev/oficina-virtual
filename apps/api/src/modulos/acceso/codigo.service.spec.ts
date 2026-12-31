@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { BaseEnMemoria } from '../../../pruebas/apoyo/base-en-memoria.js';
 import { leerCookiesNuevas } from '../../../pruebas/apoyo/cookies.js';
+import { BuzonDePruebas } from '../../../pruebas/apoyo/buzon-de-pruebas.js';
 import { crearAplicacion, ORIGEN } from '../../../pruebas/apoyo/crear-aplicacion.js';
 import {
   codigoDe,
@@ -12,6 +13,7 @@ import {
   otroCodigo,
   type UsuariaDePruebas,
 } from '../../../pruebas/fabricas/usuaria.js';
+import { EnviosService } from '../../infraestructura/correo-saliente/envios.service.js';
 import { PasosRepository } from './pasos.repository.js';
 import { SesionesService } from './sesiones.service.js';
 
@@ -19,6 +21,7 @@ const MINUTO = 60_000;
 
 let aplicacion: NestExpressApplication;
 let base: BaseEnMemoria;
+let buzon: BuzonDePruebas;
 let ahora: Date;
 let vera: UsuariaDePruebas;
 let cookies: Record<string, string>;
@@ -27,7 +30,8 @@ beforeEach(async () => {
   ahora = new Date('2026-12-01T10:00:00Z');
   cookies = {};
   base = new BaseEnMemoria();
-  ({ aplicacion } = await crearAplicacion({ ahora: () => ahora, prisma: base }));
+  buzon = new BuzonDePruebas();
+  ({ aplicacion } = await crearAplicacion({ ahora: () => ahora, prisma: base, correo: buzon }));
   vera = await crearUsuaria(aplicacion);
 });
 
@@ -90,6 +94,17 @@ it('un código malo se rechaza, se cuenta y se audita', async () => {
   expect(base.accesoPendiente.filas).toMatchObject([{ fallos: 1 }]);
   expect(base.intentoDeAcceso.filas).toMatchObject([{ fallos: 1 }, { fallos: 1 }]);
   expect(base.auditoria.filas).toMatchObject([{ accion: 'entrar', resultado: 'fallido' }]);
+});
+
+it('al quinto código malo le llega un aviso', async () => {
+  await entrar();
+  const malo = otroCodigo(codigoDe(vera, ahora));
+  for (let i = 0; i < 5; i += 1) await escribirCodigo(malo);
+  await aplicacion.get(EnviosService, { strict: false }).esperarATodos();
+
+  expect(buzon.cartas).toMatchObject([
+    { para: vera.correo, asunto: 'Varios intentos fallidos de entrar en tu oficina' },
+  ]);
 });
 
 it('a los 5 minutos hay que volver a la contraseña, y el paso viejo se borra', async () => {

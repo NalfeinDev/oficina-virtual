@@ -14,6 +14,8 @@ const VARIABLES = {
   BD_CONTRASENA_APP: 'inventada',
   CLAVES_DE_CIFRADO: `${CLAVE_1},2:${'b'.repeat(64)}`,
   PIMIENTAS: CLAVE_1,
+  CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
+  CORREO_REMITENTE: 'oficina@ejemplo.test',
   ORIGEN_PUBLICO: 'https://oficina.test',
 };
 const llavero = leerEntorno(VARIABLES).CLAVES_DE_CIFRADO;

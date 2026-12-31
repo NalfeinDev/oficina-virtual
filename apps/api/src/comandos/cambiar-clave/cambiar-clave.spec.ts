@@ -20,6 +20,8 @@ it('sin base de datos lo explica y dice que se puede repetir', async () => {
     BD_CONTRASENA_APP: 'contrasena-inventada',
     CLAVES_DE_CIFRADO: `1:${CLAVE}`,
     PIMIENTAS: `1:${CLAVE}`,
+    CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
+    CORREO_REMITENTE: 'oficina@ejemplo.test',
     ORIGEN_PUBLICO: 'https://oficina.test',
   });
 

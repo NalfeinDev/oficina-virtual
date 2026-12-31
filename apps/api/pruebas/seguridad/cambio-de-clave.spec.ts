@@ -36,6 +36,8 @@ const variables = (claves: string) => {
     BD_CONTRASENA_APP: contrasenas.oficina_app,
     CLAVES_DE_CIFRADO: claves,
     PIMIENTAS: CLAVE_1,
+    CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
+    CORREO_REMITENTE: 'oficina@ejemplo.test',
     ORIGEN_PUBLICO: 'https://oficina.test',
   };
 };

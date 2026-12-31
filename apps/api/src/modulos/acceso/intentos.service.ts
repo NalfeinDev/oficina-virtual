@@ -9,6 +9,8 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 import { type Contador, IntentosRepository } from './intentos.repository.js';
 import {
   calcularEsperaPendiente,
+  gastaElUltimoLibre,
+  type Recuento,
   sumarFallo,
   type TipoDeContador,
 } from './reglas/contar-intentos.js';
@@ -43,30 +45,39 @@ export class IntentosService {
   async intentar<T>(
     contadores: Contador[],
     comprobar: () => Promise<T | undefined>,
+    alGastarElUltimoLibre?: () => void,
   ): Promise<T | undefined> {
-    await this.#apuntar(contadores);
+    const esElUltimoLibre = await this.#apuntar(contadores);
     let haFallado = false;
     try {
       const resultado = await comprobar();
       haFallado = resultado === undefined;
+      if (haFallado && esElUltimoLibre) alGastarElUltimoLibre?.();
       return resultado;
     } finally {
       if (!haFallado) await this.#devolver(contadores);
     }
   }
 
-  async #apuntar(contadores: Contador[]): Promise<void> {
+  #apuntar(contadores: Contador[]): Promise<boolean> {
     const ahora = this.reloj.ahora();
-    await this.prisma.$transaction(async (transaccion) => {
-      for (const contador of contadores) await this.#sumar(contador, ahora, transaccion);
+    return this.prisma.$transaction(async (transaccion) => {
+      let esElUltimoLibre = false;
+      for (const contador of contadores) {
+        const recuento = await this.#sumar(contador, ahora, transaccion);
+        esElUltimoLibre ||= gastaElUltimoLibre(contador.tipo, recuento);
+      }
+      return esElUltimoLibre;
     });
   }
 
-  async #sumar(contador: Contador, ahora: Date, transaccion: Transaccion): Promise<void> {
+  async #sumar(contador: Contador, ahora: Date, transaccion: Transaccion): Promise<Recuento> {
     const anterior = await this.intentos.leerYBloquear(contador, ahora, transaccion);
     const esperaEnSegundos = calcularEsperaPendiente(anterior, ahora);
     if (esperaEnSegundos > 0) throw new ErrorDeDominio('DEMASIADOS_INTENTOS', { esperaEnSegundos });
-    await this.intentos.guardar(contador, sumarFallo(contador.tipo, anterior, ahora), transaccion);
+    const recuento = sumarFallo(contador.tipo, anterior, ahora);
+    await this.intentos.guardar(contador, recuento, transaccion);
+    return recuento;
   }
 
   async #devolver(contadores: Contador[]): Promise<void> {

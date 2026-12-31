@@ -1,0 +1,56 @@
+import { afterEach, beforeEach, expect, it } from 'vitest';
+
+import { abrirServidorSmtp } from '../../../pruebas/apoyo/servidor-smtp.js';
+import { type Entorno, leerEntorno } from '../../configuracion/entorno.js';
+import { CorreoPorSmtp } from './correo-por-smtp.js';
+
+const CARTA = { para: 'vera@ejemplo.test', asunto: 'Aviso', texto: 'Una línea' };
+
+let smtp: Awaited<ReturnType<typeof abrirServidorSmtp>>;
+let entorno: Entorno;
+
+beforeEach(async () => {
+  smtp = await abrirServidorSmtp();
+  entorno = leerEntorno({
+    DIRECCION: '127.0.0.1',
+    PUERTO: '3000',
+    BD_CONTRASENA_APP: 'inventada',
+    CLAVES_DE_CIFRADO: `1:${'a'.repeat(64)}`,
+    PIMIENTAS: `1:${'b'.repeat(64)}`,
+    CORREO_SALIENTE: `smtp://127.0.0.1:${smtp.puerto}`,
+    CORREO_REMITENTE: 'oficina@ejemplo.test',
+    ORIGEN_PUBLICO: 'https://oficina.test',
+  });
+});
+
+afterEach(() => smtp.cerrar());
+
+it('entrega la carta como texto, con el remitente de la configuración', async () => {
+  await new CorreoPorSmtp(entorno).enviar(CARTA);
+
+  expect(smtp.recibido).toContain('MAIL FROM:<oficina@ejemplo.test>');
+  expect(smtp.recibido).toContain('RCPT TO:<vera@ejemplo.test>');
+  expect(smtp.recibido.join('\n')).toContain('Content-Type: text/plain');
+  expect(smtp.recibido.join('\n')).not.toContain('text/html');
+});
+
+it('un salto de línea o HTML no añaden cabeceras, destinatarios ni formato', async () => {
+  await new CorreoPorSmtp(entorno).enviar({
+    ...CARTA,
+    asunto: 'Aviso\r\nBcc: leo@ejemplo.test',
+    texto: '<img src=x>',
+  });
+
+  const todo = smtp.recibido.join('\n');
+  expect(todo).not.toMatch(/^Bcc:/im);
+  expect(smtp.recibido.filter((orden) => orden.startsWith('RCPT'))).toHaveLength(1);
+  expect(todo).toContain('Content-Type: text/plain');
+});
+
+it('si el servidor no cifra y no es de este equipo, no envía nada', async () => {
+  const sinCifrar = { ...entorno.CORREO_SALIENTE, exigirStartTls: true };
+  const correo = new CorreoPorSmtp({ ...entorno, CORREO_SALIENTE: sinCifrar });
+
+  await expect(correo.enviar(CARTA)).rejects.toMatchObject({ code: 'ETLS' });
+  expect(smtp.recibido.join('\n')).not.toContain('MAIL FROM');
+});

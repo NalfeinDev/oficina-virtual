@@ -8,6 +8,7 @@ import { ENTORNO } from '../../configuracion/configuracion.module.js';
 import type { Entorno } from '../../configuracion/entorno.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
+import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import type { Paso } from './decoradores/paso.js';
 import { DispositivosService } from './dispositivos.service.js';
 import type { Contador } from './intentos.repository.js';
@@ -46,6 +47,7 @@ export class CodigoService {
     private readonly dispositivos: DispositivosService,
     private readonly intentos: IntentosService,
     private readonly auditoria: AuditoriaRepository,
+    private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
     @Inject(ENTORNO) private readonly entorno: Entorno,
@@ -62,20 +64,27 @@ export class CodigoService {
       await this.usuarias.leerSegundoFactor(usuariaId);
     const contadores = this.intentos.contadoresDe(correo, origen.ip);
 
-    const acceso = await this.intentos.intentar(contadores, async () => {
-      const secreto = leerSecretoTotp(
-        lugarEnLaCuenta(usuariaId),
-        totpCifrado,
-        this.entorno.CLAVES_DE_CIFRADO,
-      );
-      const intervalo = buscarIntervalo(
-        { codigo, secreto, ultimoIntervalo: totpUltimoIntervalo },
-        this.reloj.ahora(),
-      );
-      if (intervalo === undefined) return undefined;
-      return this.#abrir({ paso, intervalo, confiar, origen, anteriores, contadores });
-    });
-    if (acceso) return acceso;
+    const acceso = await this.intentos.intentar(
+      contadores,
+      async () => {
+        const secreto = leerSecretoTotp(
+          lugarEnLaCuenta(usuariaId),
+          totpCifrado,
+          this.entorno.CLAVES_DE_CIFRADO,
+        );
+        const intervalo = buscarIntervalo(
+          { codigo, secreto, ultimoIntervalo: totpUltimoIntervalo },
+          this.reloj.ahora(),
+        );
+        if (intervalo === undefined) return undefined;
+        return this.#abrir({ paso, intervalo, confiar, origen, anteriores, contadores });
+      },
+      () => this.avisos.avisar(usuariaId, 'varios_fallos'),
+    );
+    if (acceso) {
+      this.avisos.avisar(usuariaId, 'dispositivo_nuevo', origen.navegador);
+      return acceso;
+    }
 
     await this.pasos.sumarFallo(paso);
     const { peticionId } = origen;

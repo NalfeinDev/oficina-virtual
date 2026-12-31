@@ -107,6 +107,10 @@ export class BaseEnMemoria {
     }
   }
 
+  async $queryRaw(): Promise<unknown[]> {
+    return [];
+  }
+
   async $disconnect(): Promise<void> {}
 
   onModuleDestroy(): void {}
