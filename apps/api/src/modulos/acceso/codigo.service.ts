@@ -13,8 +13,8 @@ import { DispositivosService } from './dispositivos.service.js';
 import type { Contador } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
 import { PasosRepository } from './pasos.repository.js';
-import { buscarIntervalo } from './reglas/buscar-intervalo.js';
-import { leerSecretoTotp } from './reglas/secreto-totp.js';
+import { buscarIntervalo } from './reglas/totp.js';
+import { leerSecretoTotp, lugarEnLaCuenta } from './reglas/secreto-totp.js';
 import { SesionesService } from './sesiones.service.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
@@ -57,13 +57,17 @@ export class CodigoService {
     origen: OrigenDeLaPeticion,
     anteriores: Anteriores,
   ): Promise<AccesoAbierto> {
-    const { usuariaId, id } = paso;
+    const { usuariaId } = paso;
     const { correo, totpCifrado, totpUltimoIntervalo } =
       await this.usuarias.leerSegundoFactor(usuariaId);
     const contadores = this.intentos.contadoresDe(correo, origen.ip);
 
     const acceso = await this.intentos.intentar(contadores, async () => {
-      const secreto = leerSecretoTotp(usuariaId, totpCifrado, this.entorno.CLAVES_DE_CIFRADO);
+      const secreto = leerSecretoTotp(
+        lugarEnLaCuenta(usuariaId),
+        totpCifrado,
+        this.entorno.CLAVES_DE_CIFRADO,
+      );
       const intervalo = buscarIntervalo(
         { codigo, secreto, ultimoIntervalo: totpUltimoIntervalo },
         this.reloj.ahora(),
@@ -73,7 +77,7 @@ export class CodigoService {
     });
     if (acceso) return acceso;
 
-    await this.pasos.sumarFallo(usuariaId, id);
+    await this.pasos.sumarFallo(paso);
     const { peticionId } = origen;
     await this.auditoria.anotar(usuariaId, { accion: 'entrar', resultado: 'fallido', peticionId });
     throw new ErrorDeDominio('CODIGO_NO_VALIDO');
@@ -81,14 +85,14 @@ export class CodigoService {
 
   #abrir(entrada: EntradaConCodigo): Promise<AccesoAbierto | undefined> {
     const { paso, intervalo, origen, anteriores, contadores } = entrada;
-    const { usuariaId, id } = paso;
+    const { usuariaId } = paso;
     const { navegador, peticionId } = origen;
 
     return this.prisma.$transaction(async (transaccion) => {
       if (!(await this.usuarias.gastarIntervalo(usuariaId, intervalo, transaccion))) {
         return undefined;
       }
-      if (!(await this.pasos.gastar(usuariaId, id, transaccion))) {
+      if (!(await this.pasos.gastar(paso, transaccion))) {
         throw new ErrorDeDominio('PASO_CADUCADO');
       }
       const sesion = await this.sesiones.abrir(

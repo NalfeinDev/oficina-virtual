@@ -9,7 +9,7 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { ModulesContainer, Reflector } from '@nestjs/core';
 import { z } from 'zod';
 
-import { ConPaso } from '../../src/modulos/acceso/decoradores/paso.js';
+import { ConPaso, type TipoDePaso } from '../../src/modulos/acceso/decoradores/paso.js';
 import { Publica } from '../../src/comun/decoradores/publica.js';
 
 const OPCIONES_DE_SALIDA = 'class_serializer:options';
@@ -30,7 +30,7 @@ export interface Ruta {
   metodo: MetodoHttp;
   direccion: string;
   esPublica: boolean;
-  exigePaso: boolean;
+  paso: TipoDePaso | undefined;
   controlador: object;
   manejador: object;
   entradas: unknown[];
@@ -70,7 +70,7 @@ function listarLasDeUnControlador(controlador: object): Ruta[] {
       metodo: metodoHttp,
       direccion,
       esPublica: reflector.getAllAndOverride(Publica, destinos) ?? false,
-      exigePaso: reflector.getAllAndOverride(ConPaso, destinos) !== undefined,
+      paso: reflector.getAllAndOverride<TipoDePaso | undefined>(ConPaso, destinos),
       controlador,
       manejador,
       entradas: Object.entries(argumentos)

@@ -31,6 +31,11 @@ export class TablaEnMemoria {
     return fila ? { ...fila } : null;
   }
 
+  async findFirst() {
+    const [fila] = this.filas;
+    return fila ? { ...fila } : null;
+  }
+
   async findUniqueOrThrow(consulta: Consulta) {
     const fila = await this.findUnique(consulta);
     if (!fila) throw new Error('No existe');
@@ -41,6 +46,11 @@ export class TablaEnMemoria {
     const fila = { id: randomUUID(), ...this.#porDefecto, ...data };
     this.filas.push(fila);
     return { ...fila };
+  }
+
+  async createMany({ data }: { data: Fila[] }) {
+    for (const fila of data) await this.create({ data: fila });
+    return { count: data.length };
   }
 
   async updateMany({ where, data }: Consulta & { data: Fila }) {
@@ -66,10 +76,23 @@ export class TablaEnMemoria {
 }
 
 export class BaseEnMemoria {
-  readonly usuaria = new TablaEnMemoria({ totpUltimoIntervalo: null });
+  readonly usuaria = new TablaEnMemoria({
+    contrasenaHash: null,
+    pimientaVersion: null,
+    totpCifrado: null,
+    totpActivadoEn: null,
+    totpUltimoIntervalo: null,
+  });
   readonly sesion = new TablaEnMemoria();
   readonly dispositivoConfianza = new TablaEnMemoria();
-  readonly accesoPendiente = new TablaEnMemoria({ fallos: 0 });
+  readonly accesoPendiente = new TablaEnMemoria({
+    contrasenaHash: null,
+    pimientaVersion: null,
+    totpCifrado: null,
+    fallos: 0,
+  });
+  readonly enlaceUnUso = new TablaEnMemoria({ usadoEn: null });
+  readonly codigoRecuperacion = new TablaEnMemoria({ usadoEn: null });
   readonly intentoDeAcceso = new TablaEnMemoria({ fallos: 0, siguienteIntentoEn: null });
   readonly auditoria = new TablaEnMemoria();
 
@@ -83,6 +106,8 @@ export class BaseEnMemoria {
       throw error;
     }
   }
+
+  async $disconnect(): Promise<void> {}
 
   onModuleDestroy(): void {}
 }

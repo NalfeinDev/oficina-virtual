@@ -44,6 +44,10 @@ export class DispositivosRepository {
     await transaccion.dispositivoConfianza.deleteMany({ where: { usuariaId, identificadorHash } });
   }
 
+  async borrarTodos(usuariaId: string, transaccion: Transaccion): Promise<void> {
+    await transaccion.dispositivoConfianza.deleteMany({ where: { usuariaId } });
+  }
+
   async borrarCaducados(usuariaId: string, ahora: Date, transaccion: Transaccion): Promise<void> {
     await transaccion.dispositivoConfianza.deleteMany({
       where: { usuariaId, caducaEn: { lte: ahora } },

@@ -26,6 +26,10 @@ export class IntentosService {
     return [this.#crearContador('ip', ip), this.#crearContador('cuenta', correo)];
   }
 
+  contadoresDeLaIp(ip: string): Contador[] {
+    return [this.#crearContador('ip', ip)];
+  }
+
   contadoresDelDispositivo(dispositivoId: string): Contador[] {
     return [this.#crearContador('dispositivo', dispositivoId)];
   }

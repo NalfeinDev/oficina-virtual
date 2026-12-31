@@ -4,8 +4,9 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, inject } from 'vitest';
 
 import { conectarComo } from '../conexion.js';
-import { crearUsuaria, type UsuariaDePruebas } from '../fabricas/usuaria.js';
+import { codigoDe, CONTRASENA, crearUsuaria, type UsuariaDePruebas } from '../fabricas/usuaria.js';
 import { crearAplicacion, ORIGEN } from './crear-aplicacion.js';
+import { Navegador } from './navegador.js';
 
 const INICIO = new Date('2026-12-01T10:00:00Z');
 const PROXY_LOCAL = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
@@ -53,6 +54,19 @@ export class ApiConBase {
       .get(`/api${ruta}`)
       .set('X-Forwarded-For', this.#ipDeLaPrueba())
       .set('Cookie', cookies.join('; '));
+  }
+
+  navegador(ip = this.#ipDeLaPrueba()): Navegador {
+    return new Navegador(this.aplicacion, ip);
+  }
+
+  async entrarDelTodo({ confiar = false } = {}): Promise<Navegador> {
+    const navegador = this.navegador();
+    await navegador.enviar('/entrar', { correo: this.usuaria.correo, contrasena: CONTRASENA });
+    const codigo = codigoDe(this.usuaria, this.ahora);
+    const { ok, status } = await navegador.enviar('/codigo', { codigo, confiar });
+    if (!ok) throw new Error(`No ha entrado: ${status}`);
+    return navegador;
   }
 
   async abrir(): Promise<void> {

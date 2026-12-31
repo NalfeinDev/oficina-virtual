@@ -1,6 +1,12 @@
 import { Secret, TOTP } from 'otpauth';
 
 const INTERVALOS_DE_DESFASE = 1;
+const BYTES_DEL_SECRETO = 20;
+
+interface DestinoDelSecreto {
+  issuer?: string;
+  label?: string;
+}
 
 interface CodigoRecibido {
   codigo: string;
@@ -23,8 +29,13 @@ export function buscarIntervalo(
   return desfase === null ? undefined : BigInt(totp.counter({ timestamp }) + desfase);
 }
 
-export function crearTotp(secreto: string): TOTP {
+export function crearSecretoTotp(): string {
+  return new Secret({ size: BYTES_DEL_SECRETO }).base32;
+}
+
+export function crearTotp(secreto: string, destino: DestinoDelSecreto = {}): TOTP {
   return new TOTP({
+    ...destino,
     secret: Secret.fromBase32(secreto),
     algorithm: 'SHA1',
     digits: 6,

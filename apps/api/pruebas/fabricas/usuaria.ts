@@ -7,8 +7,11 @@ import { ENTORNO } from '../../src/configuracion/configuracion.module.js';
 import type { Entorno } from '../../src/configuracion/entorno.js';
 import { PrismaService } from '../../src/infraestructura/prisma/prisma.service.js';
 import { ContrasenasService } from '../../src/modulos/acceso/contrasenas.service.js';
-import { crearTotp } from '../../src/modulos/acceso/reglas/buscar-intervalo.js';
-import { guardarSecretoTotp } from '../../src/modulos/acceso/reglas/secreto-totp.js';
+import { crearTotp } from '../../src/modulos/acceso/reglas/totp.js';
+import {
+  guardarSecretoTotp,
+  lugarEnLaCuenta,
+} from '../../src/modulos/acceso/reglas/secreto-totp.js';
 
 export const CONTRASENA = 'cuatro patos en bicicleta';
 
@@ -32,7 +35,11 @@ export async function crearUsuaria(aplicacion: INestApplication): Promise<Usuari
       correo: usuaria.correo,
       nombre: 'Vera',
       ...guardada,
-      totpCifrado: guardarSecretoTotp(usuaria.id, usuaria.secreto, CLAVES_DE_CIFRADO),
+      totpCifrado: guardarSecretoTotp(
+        lugarEnLaCuenta(usuaria.id),
+        usuaria.secreto,
+        CLAVES_DE_CIFRADO,
+      ),
       totpActivadoEn: new Date('2026-01-01T00:00:00Z'),
     },
     select: { id: true },

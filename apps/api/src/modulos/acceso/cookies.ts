@@ -1,10 +1,10 @@
 import type { Response } from 'express';
 
-import { MS_DE_LA_CONFIANZA, MS_DE_LA_SESION, MS_DEL_PASO } from './duraciones.js';
+import { MS_DE_LA_CONFIANZA, MS_DE_LA_SESION, MS_DEL_ENLACE_DE_ALTA } from './duraciones.js';
 
 export const COOKIES = {
   sesion: { nombre: '__Host-sesion', maxAge: MS_DE_LA_SESION },
-  paso: { nombre: '__Host-paso', maxAge: MS_DEL_PASO },
+  paso: { nombre: '__Host-paso', maxAge: MS_DEL_ENLACE_DE_ALTA },
   dispositivo: { nombre: '__Host-dispositivo', maxAge: MS_DE_LA_CONFIANZA },
 } as const;
 

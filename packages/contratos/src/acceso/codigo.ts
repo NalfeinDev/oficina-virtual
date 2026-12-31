@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-const SEIS_CIFRAS = /^[0-9]{6}$/;
+import { esquemaSeisCifras } from './segundo-factor.js';
 
 export const esquemaCodigo = z.strictObject({
-  codigo: z.string().regex(SEIS_CIFRAS, 'Escribe las 6 cifras del código.'),
+  codigo: esquemaSeisCifras,
   confiar: z.boolean(),
 });
 

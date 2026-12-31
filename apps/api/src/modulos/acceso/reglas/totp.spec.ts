@@ -1,7 +1,7 @@
 import { Secret } from 'otpauth';
 import { expect, it } from 'vitest';
 
-import { buscarIntervalo } from './buscar-intervalo.js';
+import { buscarIntervalo } from './totp.js';
 
 const EJEMPLO_DEL_RFC_6238 = Secret.fromLatin1('12345678901234567890').base32;
 const OTRO_EJEMPLO = Secret.fromLatin1('09876543210987654321').base32;

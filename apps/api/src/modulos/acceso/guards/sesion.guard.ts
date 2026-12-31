@@ -4,12 +4,16 @@ import { Reflector } from '@nestjs/core';
 import { Publica } from '../../../comun/decoradores/publica.js';
 import type { PeticionConSesion } from '../../../comun/decoradores/usuaria-actual.js';
 import { ErrorDeDominio } from '../../../comun/errores/error-de-dominio.js';
-import type { TipoDeAccesoPendiente } from '../../../generado/prisma/client.js';
 import { COOKIES } from '../cookies.js';
-import { ConPaso, type PeticionConPaso } from '../decoradores/paso.js';
+import { ConPaso, type PeticionConPaso, type TipoDePaso } from '../decoradores/paso.js';
 import { PasosService } from '../pasos.service.js';
 import { leerCookie } from '../reglas/leer-cookie.js';
 import { SesionesService } from '../sesiones.service.js';
+
+const ERRORES_DEL_PASO = {
+  codigo: 'PASO_CADUCADO',
+  alta: 'ALTA_CADUCADA',
+} as const;
 
 @Injectable()
 export class SesionGuard implements CanActivate {
@@ -30,10 +34,10 @@ export class SesionGuard implements CanActivate {
     return true;
   }
 
-  async #exigirPaso(peticion: PeticionConPaso, tipo: TipoDeAccesoPendiente): Promise<void> {
+  async #exigirPaso(peticion: PeticionConPaso, tipo: TipoDePaso): Promise<void> {
     const identificador = leerCookie(peticion.headers.cookie, COOKIES.paso.nombre);
     const paso = identificador && (await this.pasos.reconocer(identificador, tipo));
-    if (!paso) throw new ErrorDeDominio('PASO_CADUCADO');
+    if (!paso) throw new ErrorDeDominio(ERRORES_DEL_PASO[tipo]);
     peticion.paso = paso;
   }
 

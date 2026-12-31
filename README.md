@@ -66,6 +66,10 @@ La sesión se guarda en el servidor. En la base de datos solo está el hash de s
 
 La contraseña sola no abre nada: da un paso intermedio de 5 minutos que solo sirve para escribir el código de 6 cifras de una aplicación de autenticación. Cada código vale una vez, también si llegan dos peticiones iguales a la vez, porque gastarlo y abrir la sesión van en la misma transacción. Se puede confiar en un dispositivo durante 30 días para no escribir el código, pero nunca para saltarse la contraseña.
 
+### No hay registro: la cuenta se crea desde el servidor
+
+`pnpm usuaria:alta` pregunta el correo y el nombre y enseña un enlace que vale 30 minutos. Se enseña una vez, en una pantalla aparte que desaparece, y en la base solo queda su hash. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
+
 ### Adivinar la contraseña sale caro
 
 La contraseña se guarda como un hash Argon2id de 64 MiB. Antes se mezcla con un secreto que vive fuera de la base de datos: con una copia de la base no se puede ni empezar a probar. Si se endurecen los parámetros o se cambia el secreto, cada hash se renueva solo la siguiente vez que se acierta.
@@ -153,6 +157,7 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm medir` | Compila la web y la abre con un medidor de fps. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
 | `pnpm bd:migrar` | Aplica las migraciones pendientes. `pnpm dev` ya lo hace |
 | `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
+| `pnpm usuaria:alta` | Crea la cuenta, o la rehace, y enseña el enlace para terminar el alta |
 | `pnpm clave:cambiar` | Cifra de nuevo los datos sensibles con la clave más reciente |
 | `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
 | `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |

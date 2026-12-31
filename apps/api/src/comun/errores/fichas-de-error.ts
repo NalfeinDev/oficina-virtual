@@ -44,6 +44,14 @@ export const FICHAS_DE_ERROR = {
     mensaje:
       'Ha pasado demasiado tiempo o ha habido muchos fallos. Escribe otra vez tu contraseña.',
   },
+  ENLACE_NO_VALIDO: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Este enlace ya se ha usado o ha caducado. Pide otro y seguimos.',
+  },
+  ALTA_CADUCADA: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Se ha acabado el tiempo para terminar. Pide otro enlace a quien te dio este.',
+  },
   DEMASIADOS_INTENTOS: {
     estado: HttpStatus.TOO_MANY_REQUESTS,
     mensaje: 'Demasiados intentos seguidos. Espera un poco y vuelve a probar.',

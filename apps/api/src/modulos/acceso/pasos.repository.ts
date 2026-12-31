@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
 
 import type { TipoDeAccesoPendiente } from '../../generado/prisma/client.js';
+import type { DatoCifrado } from '../../infraestructura/cifrado/cifrar-campo.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import type { Paso } from './decoradores/paso.js';
+import type { ContrasenaGuardada } from './reglas/cuenta-activa.js';
 
 interface PasoNuevo {
   tipo: TipoDeAccesoPendiente;
   identificadorHash: string;
+  enlaceId: string | null;
   creadoEn: Date;
   caducaEn: Date;
 }
@@ -17,7 +21,21 @@ export class PasosRepository {
   buscarPorHash(identificadorHash: string) {
     return this.prisma.accesoPendiente.findUnique({
       where: { identificadorHash },
-      select: { id: true, usuariaId: true, tipo: true, fallos: true, caducaEn: true },
+      select: {
+        id: true,
+        usuariaId: true,
+        tipo: true,
+        contrasenaHash: true,
+        fallos: true,
+        caducaEn: true,
+      },
+    });
+  }
+
+  leerContenido({ id, usuariaId }: Paso) {
+    return this.prisma.accesoPendiente.findUniqueOrThrow({
+      where: { id, usuariaId },
+      select: { enlaceId: true, contrasenaHash: true, pimientaVersion: true, totpCifrado: true },
     });
   }
 
@@ -28,16 +46,30 @@ export class PasosRepository {
     });
   }
 
-  async sumarFallo(usuariaId: string, id: string): Promise<void> {
+  async guardarCredenciales(
+    { id, usuariaId }: Paso,
+    credenciales: ContrasenaGuardada & { totpCifrado: DatoCifrado },
+  ): Promise<void> {
+    await this.prisma.accesoPendiente.updateMany({
+      where: { id, usuariaId },
+      data: { ...credenciales, fallos: 0 },
+    });
+  }
+
+  async sumarFallo({ id, usuariaId }: Paso): Promise<void> {
     await this.prisma.accesoPendiente.updateMany({
       where: { id, usuariaId },
       data: { fallos: { increment: 1 } },
     });
   }
 
-  async gastar(usuariaId: string, id: string, transaccion: Transaccion): Promise<boolean> {
+  async gastar({ id, usuariaId }: Paso, transaccion: Transaccion): Promise<boolean> {
     const { count } = await transaccion.accesoPendiente.deleteMany({ where: { id, usuariaId } });
     return count === 1;
+  }
+
+  async borrarTodos(usuariaId: string, transaccion: Transaccion): Promise<void> {
+    await transaccion.accesoPendiente.deleteMany({ where: { usuariaId } });
   }
 
   async borrarCaducados(usuariaId: string, ahora: Date): Promise<void> {

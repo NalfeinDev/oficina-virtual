@@ -51,7 +51,7 @@ export class EntrarService {
     const { usuariaId } = reconocida;
     const sesion = await this.#abrirSiHayConfianza(usuariaId, origen, anteriores, contadores);
     if (sesion) return { siguiente: 'oficina', sesion };
-    return { siguiente: 'codigo', paso: await this.pasos.empezar(usuariaId, 'codigo') };
+    return { siguiente: 'codigo', paso: await this.pasos.empezarConCodigo(usuariaId) };
   }
 
   async #rechazar(

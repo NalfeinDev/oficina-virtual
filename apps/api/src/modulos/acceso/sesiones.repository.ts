@@ -38,6 +38,10 @@ export class SesionesRepository {
     await transaccion.sesion.deleteMany({ where: { usuariaId, identificadorHash } });
   }
 
+  async borrarTodas(usuariaId: string, transaccion: Transaccion): Promise<void> {
+    await transaccion.sesion.deleteMany({ where: { usuariaId } });
+  }
+
   async borrarCaducadas(usuariaId: string, ahora: Date, transaccion: Transaccion): Promise<void> {
     await transaccion.sesion.deleteMany({ where: { usuariaId, caducaEn: { lte: ahora } } });
   }

@@ -7,11 +7,18 @@ import {
   type CuentaActiva,
   leerCuentaActiva,
 } from './reglas/cuenta-activa.js';
+import type { DatosPropios } from './reglas/lleva-sus-datos.js';
 
 interface SegundoFactor {
   correo: string;
   totpCifrado: DatoCifrado;
   totpUltimoIntervalo: bigint | null;
+}
+
+interface Credenciales extends ContrasenaGuardada {
+  totpCifrado: DatoCifrado;
+  totpActivadoEn: Date;
+  totpUltimoIntervalo: bigint;
 }
 
 @Injectable()
@@ -51,6 +58,33 @@ export class UsuariasRepository {
       where: { id: usuariaId, contrasenaHash: contrasenaHashAnterior },
       data: nueva,
     });
+  }
+
+  buscarUnica(transaccion: Transaccion = this.prisma) {
+    return transaccion.usuaria.findFirst({
+      select: { id: true, correo: true, totpActivadoEn: true },
+    });
+  }
+
+  async crear(datos: DatosPropios, transaccion: Transaccion): Promise<string> {
+    const { id } = await transaccion.usuaria.create({ data: datos, select: { id: true } });
+    return id;
+  }
+
+  async corregirDatos(
+    usuariaId: string,
+    datos: DatosPropios,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.usuaria.updateMany({ where: { id: usuariaId }, data: datos });
+  }
+
+  async guardarCredenciales(
+    usuariaId: string,
+    credenciales: Credenciales,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.usuaria.updateMany({ where: { id: usuariaId }, data: credenciales });
   }
 
   async gastarIntervalo(

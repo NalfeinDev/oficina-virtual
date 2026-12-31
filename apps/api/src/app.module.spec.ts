@@ -14,8 +14,17 @@ import { type Paso, PasoActual } from './modulos/acceso/decoradores/paso.js';
 import { crearAplicacion, ORIGEN } from '../pruebas/apoyo/crear-aplicacion.js';
 import { listarRutas } from '../pruebas/apoyo/rutas.js';
 
-const RUTAS_CON_PASO = ['POST /acceso/codigo'];
-const RUTAS_PUBLICAS = ['POST /acceso/entrar', 'GET /servicio/estado'];
+const CODIGO_SIN_PERMISO = {
+  ninguno: 'SIN_SESION',
+  codigo: 'PASO_CADUCADO',
+  alta: 'ALTA_CADUCADA',
+};
+const RUTAS_CON_PASO = [
+  'POST /acceso/codigo',
+  'POST /acceso/alta/contrasena',
+  'POST /acceso/alta/terminar',
+];
+const RUTAS_PUBLICAS = ['POST /acceso/entrar', 'POST /acceso/alta/abrir', 'GET /servicio/estado'];
 
 @Controller('puertas')
 class ControladorDePuertas {
@@ -66,7 +75,7 @@ it('solo son públicas las rutas de la lista permitida', async () => {
 it('solo aceptan el paso intermedio las rutas previstas', async () => {
   ({ aplicacion } = await crearAplicacion());
 
-  const conPaso = listarRutas(aplicacion).filter(({ exigePaso }) => exigePaso);
+  const conPaso = listarRutas(aplicacion).filter(({ paso }) => paso);
 
   expect(conPaso.map(({ nombre }) => nombre)).toEqual(RUTAS_CON_PASO);
 });
@@ -76,12 +85,12 @@ it('todas las demás responden 401 sin sesión', async () => {
   const cerradas = listarRutas(aplicacion).filter(({ esPublica }) => !esPublica);
 
   expect(cerradas.map(({ nombre }) => nombre)).toContain('GET /puertas');
-  for (const { nombre, metodo, direccion, exigePaso } of cerradas) {
+  for (const { nombre, metodo, direccion, paso } of cerradas) {
     const { status, body } = await api[metodo](`/api${direccion}`).set('Origin', ORIGEN);
     expect({ nombre, status, codigo: body.codigo }).toEqual({
       nombre,
       status: 401,
-      codigo: exigePaso ? 'PASO_CADUCADO' : 'SIN_SESION',
+      codigo: CODIGO_SIN_PERMISO[paso ?? 'ninguno'],
     });
   }
 });
