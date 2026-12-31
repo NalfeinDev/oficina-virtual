@@ -86,7 +86,9 @@ export class ContrasenaOlvidadaService {
     const medio = await this.intentos.intentar(
       contadores,
       () => this.#guardar({ enlace, codigo, nueva, contadores, peticionId }),
-      () => this.avisos.avisar(usuariaId, 'varios_fallos'),
+      (haAgotadoLosLibres) => {
+        if (haAgotadoLosLibres) this.avisos.avisar(usuariaId, 'varios_fallos');
+      },
     );
     if (!medio) await this.#rechazar(usuariaId, peticionId);
     this.avisos.avisar(usuariaId, 'contrasena_cambiada');

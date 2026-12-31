@@ -73,12 +73,18 @@ export class AccesoController {
     @Origen() origen: OrigenDeLaPeticion,
     @Cookie('sesion') sesion: string | undefined,
     @Cookie('dispositivo') dispositivo: string | undefined,
+    @Cookie('conocido') conocido: string | undefined,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<void> {
-    const acceso = await this.codigos.comprobar(paso, datos, origen, { sesion, dispositivo });
+    const acceso = await this.codigos.comprobar(paso, datos, origen, {
+      sesion,
+      dispositivo,
+      conocido,
+    });
     quitarCookie(respuesta, 'paso');
     ponerCookie(respuesta, 'sesion', acceso.sesion);
     ponerCookie(respuesta, 'dispositivo', acceso.dispositivo);
+    ponerCookie(respuesta, 'conocido', acceso.conocido);
   }
 
   @Post('salir')

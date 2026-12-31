@@ -4,7 +4,7 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 import type { Recuento, TipoDeContador } from './reglas/contar-intentos.js';
 import type { TipoDeCupo } from './reglas/cupo-por-hora.js';
 
-type TipoGuardado = TipoDeContador | TipoDeCupo;
+type TipoGuardado = TipoDeContador | TipoDeCupo | 'codigo_fallido';
 
 export interface Contador<Tipo extends TipoGuardado = TipoDeContador> {
   tipo: Tipo;
@@ -41,6 +41,16 @@ export class IntentosRepository {
     transaccion: Transaccion,
   ): Promise<void> {
     await transaccion.intentoDeAcceso.deleteMany({ where: { tipo, claveHash } });
+  }
+
+  async ponerACero(
+    { tipo, claveHash }: Contador<TipoGuardado>,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.intentoDeAcceso.updateMany({
+      where: { tipo, claveHash },
+      data: { fallos: 0 },
+    });
   }
 
   async devolver({ tipo, claveHash }: Contador<TipoGuardado>): Promise<void> {

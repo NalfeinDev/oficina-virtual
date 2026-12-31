@@ -9,6 +9,7 @@ import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
+import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
 import { IntentosService } from './intentos.service.js';
 import { type MedioDelSegundoFactor, SegundoFactorService } from './segundo-factor.service.js';
 import { SesionesRepository } from './sesiones.repository.js';
@@ -22,6 +23,7 @@ export class IdentificarseService {
     private readonly segundoFactor: SegundoFactorService,
     private readonly sesiones: SesionesRepository,
     private readonly intentos: IntentosService,
+    private readonly fallosDelCodigo: FallosDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
@@ -36,13 +38,19 @@ export class IdentificarseService {
     const { usuariaId } = sesion;
     const cuenta = await this.usuarias.leerCuenta(usuariaId);
 
+    let esBuenaLaContrasena = false;
     const medio = await this.intentos.intentar(
       this.intentos.contadoresDe(cuenta.correo, ip),
       async () => {
-        if (!(await this.contrasenas.comprobar(contrasena, cuenta))) return undefined;
+        esBuenaLaContrasena = await this.contrasenas.comprobar(contrasena, cuenta);
+        if (!esBuenaLaContrasena) return undefined;
         return this.#gastarCodigo(sesion, codigo, peticionId);
       },
-      () => this.avisos.avisar(usuariaId, 'varios_fallos'),
+      async (haAgotadoLosLibres) => {
+        if (esBuenaLaContrasena) {
+          await this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, navegador);
+        } else if (haAgotadoLosLibres) this.avisos.avisar(usuariaId, 'varios_fallos');
+      },
     );
     if (!medio) await this.#rechazar(usuariaId, peticionId);
     if (medio === 'recuperacion') {
@@ -58,6 +66,7 @@ export class IdentificarseService {
     return this.prisma.$transaction(async (transaccion) => {
       const medio = await this.segundoFactor.gastar(usuariaId, codigo, peticionId, transaccion);
       if (!medio) return undefined;
+      await this.fallosDelCodigo.olvidar(usuariaId, transaccion);
       const ahora = this.reloj.ahora();
       await this.sesiones.apuntarIdentificacion(usuariaId, id, ahora, transaccion);
       await this.auditoria.anotar(

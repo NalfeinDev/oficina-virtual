@@ -19,6 +19,13 @@ const AVISOS = {
       'Alguien ha fallado cinco veces la contraseña o el código. Con esos intentos no ha entrado nadie, y ahora hay que esperar un poco antes de probar otra vez. Si has sido tú, con las prisas, no pasa nada: respira, espera un momento y vuelve a intentarlo.',
     siNoHaSidoElla: `Tu oficina sigue cerrada. ${CON_LA_PUERTA_DE_SIEMPRE} si la usas en algún otro sitio o crees que alguien la conoce.`,
   },
+  contrasena_conocida: {
+    asunto: 'Alguien sabe la contraseña de tu oficina',
+    quePasa:
+      'Alguien ha escrito bien tu contraseña, pero ha fallado el código. Sin el código no se puede pasar, así que se ha quedado fuera. Si has sido tú y te has liado con los números, no pasa nada: espera al siguiente código y vuelve a probar.',
+    siNoHaSidoElla:
+      'Entonces otra persona sabe tu contraseña, y hay que cambiarla ya. Entra en la oficina escribiendo tú la dirección y pon una nueva, que no uses en ningún otro sitio. Y no le des a nadie un código, aunque te lo pida con prisas.',
+  },
   cuenta_lista: {
     asunto: 'Tu cuenta de la oficina está lista',
     quePasa:

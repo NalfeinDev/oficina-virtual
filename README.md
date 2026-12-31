@@ -84,7 +84,7 @@ Los fallos se cuentan por cuenta y por IP, en la base de datos, y cada intento s
 
 ### Los avisos dicen lo justo
 
-Cuando entra un dispositivo nuevo, se agotan los intentos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. No lleva enlaces, contraseñas ni códigos: así, uno que los pida es falso. Van en texto plano y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
+Cuando entra un dispositivo nuevo, se agotan los intentos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. Si alguien acierta la contraseña y falla el código, el aviso es otro y sale antes: hay que cambiarla ya. Un navegador que ya ha entrado se reconoce con una cookie que solo sirve para no repetir el aviso; no da ningún permiso. No lleva enlaces, contraseñas ni códigos: así, uno que los pida es falso. Van en texto plano y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
 
 En desarrollo no sale nada: los recoge [Mailpit](https://mailpit.axllent.org).
 

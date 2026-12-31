@@ -10,6 +10,7 @@ import {
 } from '../../infraestructura/cifrado/identificador.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
+import { ConocidosRepository } from './conocidos.repository.js';
 import { DispositivosRepository } from './dispositivos.repository.js';
 import { MS_DE_LA_CONFIANZA, sumarMs } from './duraciones.js';
 import { describirDispositivo } from './reglas/describir-dispositivo.js';
@@ -18,6 +19,7 @@ import { describirDispositivo } from './reglas/describir-dispositivo.js';
 export class DispositivosService {
   constructor(
     private readonly dispositivos: DispositivosRepository,
+    private readonly conocidos: ConocidosRepository,
     private readonly auditoria: AuditoriaRepository,
     private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
@@ -57,6 +59,7 @@ export class DispositivosService {
     return this.prisma.$transaction(async (transaccion) => {
       const estaba = await this.dispositivos.borrar(usuariaId, id, transaccion);
       if (!estaba) throw new ErrorDeDominio('NO_ENCONTRADO');
+      await this.conocidos.borrarTodos(usuariaId, transaccion);
       await this.auditoria.anotar(
         usuariaId,
         { accion: 'olvidar_dispositivo', resultado: 'correcto', peticionId },

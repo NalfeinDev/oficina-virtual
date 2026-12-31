@@ -6,8 +6,10 @@ import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
+import { ConocidosService } from './conocidos.service.js';
 import type { Paso } from './decoradores/paso.js';
 import { DispositivosService } from './dispositivos.service.js';
+import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
 import type { Contador } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
 import { PasosRepository } from './pasos.repository.js';
@@ -21,23 +23,23 @@ export interface Anteriores {
   dispositivo: string | undefined;
 }
 
+interface CookiesAnteriores extends Anteriores {
+  conocido: string | undefined;
+}
+
 interface AccesoAbierto {
   sesion: string;
   dispositivo: string | undefined;
-  medio: MedioDelSegundoFactor;
+  conocido: string;
+  aviso: TipoDeAviso | undefined;
 }
-
-const AVISOS_AL_ENTRAR = {
-  movil: 'dispositivo_nuevo',
-  recuperacion: 'codigo_de_recuperacion_usado',
-} as const satisfies Record<MedioDelSegundoFactor, TipoDeAviso>;
 
 interface EntradaConCodigo {
   paso: Paso;
   codigo: string;
   confiar: boolean;
   origen: OrigenDeLaPeticion;
-  anteriores: Anteriores;
+  anteriores: CookiesAnteriores;
   contadores: Contador[];
 }
 
@@ -49,7 +51,9 @@ export class CodigoService {
     private readonly pasos: PasosRepository,
     private readonly sesiones: SesionesService,
     private readonly dispositivos: DispositivosService,
+    private readonly conocidos: ConocidosService,
     private readonly intentos: IntentosService,
+    private readonly fallosDelCodigo: FallosDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
@@ -59,7 +63,7 @@ export class CodigoService {
     paso: Paso,
     { codigo, confiar }: Codigo,
     origen: OrigenDeLaPeticion,
-    anteriores: Anteriores,
+    anteriores: CookiesAnteriores,
   ): Promise<AccesoAbierto> {
     const { usuariaId } = paso;
     const { correo } = await this.usuarias.leerPresentacion(usuariaId);
@@ -68,10 +72,11 @@ export class CodigoService {
     const acceso = await this.intentos.intentar(
       contadores,
       () => this.#abrir({ paso, codigo, confiar, origen, anteriores, contadores }),
-      () => this.avisos.avisar(usuariaId, 'varios_fallos'),
+      (haAgotadoLosLibres) =>
+        this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen.navegador),
     );
     if (acceso) {
-      this.avisos.avisar(usuariaId, AVISOS_AL_ENTRAR[acceso.medio], origen.navegador);
+      if (acceso.aviso) this.avisos.avisar(usuariaId, acceso.aviso, origen.navegador);
       return acceso;
     }
 
@@ -98,13 +103,19 @@ export class CodigoService {
         transaccion,
       );
       const dispositivo = await this.#confiarSiLoPide(entrada, transaccion);
+      const { identificador: conocido, esNuevo } = await this.conocidos.apuntarUso(
+        usuariaId,
+        anteriores.conocido,
+        transaccion,
+      );
       await this.intentos.olvidar(contadores, transaccion);
+      await this.fallosDelCodigo.olvidar(usuariaId, transaccion);
       await this.auditoria.anotar(
         usuariaId,
         { accion: 'entrar', resultado: 'correcto', peticionId },
         transaccion,
       );
-      return { sesion, dispositivo, medio };
+      return { sesion, dispositivo, conocido, aviso: elegirAviso(medio, esNuevo) };
     });
   }
 
@@ -125,4 +136,9 @@ export class CodigoService {
       transaccion,
     );
   }
+}
+
+function elegirAviso(medio: MedioDelSegundoFactor, esNuevo: boolean): TipoDeAviso | undefined {
+  if (medio === 'recuperacion') return 'codigo_de_recuperacion_usado';
+  return esNuevo ? 'dispositivo_nuevo' : undefined;
 }

@@ -6,6 +6,7 @@ import {
   resumirIdentificador,
 } from '../../infraestructura/cifrado/identificador.js';
 import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import { ConocidosRepository } from './conocidos.repository.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
 import { DispositivosRepository } from './dispositivos.repository.js';
 import { EnlacesRepository } from './enlaces.repository.js';
@@ -17,6 +18,7 @@ export class CierreService {
   constructor(
     private readonly sesiones: SesionesRepository,
     private readonly dispositivos: DispositivosRepository,
+    private readonly conocidos: ConocidosRepository,
     private readonly pasos: PasosRepository,
     private readonly enlaces: EnlacesRepository,
   ) {}
@@ -45,6 +47,7 @@ export class CierreService {
 
   async #olvidarLoPendiente(usuariaId: string, transaccion: Transaccion): Promise<void> {
     await this.dispositivos.borrarTodos(usuariaId, transaccion);
+    await this.conocidos.borrarTodos(usuariaId, transaccion);
     await this.pasos.borrarTodos(usuariaId, transaccion);
     await this.enlaces.borrarSinUsar(usuariaId, transaccion);
   }

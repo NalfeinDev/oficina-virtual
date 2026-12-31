@@ -11,6 +11,7 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { CierreService } from './cierre.service.js';
+import { ConocidosService } from './conocidos.service.js';
 import { ContrasenaNuevaService } from './contrasena-nueva.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
 import type { Paso } from './decoradores/paso.js';
@@ -32,6 +33,7 @@ import { UsuariasRepository } from './usuarias.repository.js';
 
 interface AltaTerminada {
   sesion: string;
+  conocido: string;
   codigos: string[];
 }
 
@@ -54,6 +56,7 @@ export class AltaService {
     private readonly contrasenaNueva: ContrasenaNuevaService,
     private readonly recuperacion: RecuperacionService,
     private readonly sesiones: SesionesService,
+    private readonly conocidos: ConocidosService,
     private readonly cierre: CierreService,
     private readonly intentos: IntentosService,
     private readonly auditoria: AuditoriaRepository,
@@ -160,6 +163,11 @@ export class AltaService {
       { accion: 'alta', resultado: 'correcto', peticionId },
       transaccion,
     );
-    return { sesion, codigos };
+    const { identificador: conocido } = await this.conocidos.apuntarUso(
+      usuariaId,
+      undefined,
+      transaccion,
+    );
+    return { sesion, conocido, codigos };
   }
 }

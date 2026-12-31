@@ -73,10 +73,11 @@ export class AltaController {
     @Origen() origen: OrigenDeLaPeticion,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<CodigosDeRecuperacion> {
-    const { sesion, codigos } = await this.alta.terminar(paso, codigo, origen);
+    const { sesion, conocido, codigos } = await this.alta.terminar(paso, codigo, origen);
     quitarCookie(respuesta, 'paso');
     quitarCookie(respuesta, 'dispositivo');
     ponerCookie(respuesta, 'sesion', sesion);
+    ponerCookie(respuesta, 'conocido', conocido);
     return { codigos };
   }
 }

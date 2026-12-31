@@ -93,6 +93,7 @@ export class BaseEnMemoria {
   });
   readonly sesion = new TablaEnMemoria();
   readonly dispositivoConfianza = new TablaEnMemoria();
+  readonly dispositivoConocido = new TablaEnMemoria();
   readonly accesoPendiente = new TablaEnMemoria({
     contrasenaHash: null,
     pimientaVersion: null,

@@ -96,18 +96,22 @@ it('un código malo se rechaza, se cuenta y se audita', async () => {
   expect(respuesta.status).toBe(401);
   expect(respuesta.body.codigo).toBe('CODIGO_NO_VALIDO');
   expect(base.accesoPendiente.filas).toMatchObject([{ fallos: 1 }]);
-  expect(base.intentoDeAcceso.filas).toMatchObject([{ fallos: 1 }, { fallos: 1 }]);
+  expect(base.intentoDeAcceso.filas).toMatchObject([
+    { tipo: 'ip', fallos: 1 },
+    { tipo: 'cuenta', fallos: 1 },
+    { tipo: 'codigo_fallido', fallos: 1 },
+  ]);
   expect(base.auditoria.filas).toMatchObject([{ accion: 'entrar', resultado: 'fallido' }]);
 });
 
-it('al quinto código malo le llega un aviso', async () => {
+it('tras cinco códigos malos con la contraseña buena, un solo aviso de que alguien la sabe', async () => {
   await entrar();
   const malo = otroCodigo(codigoDe(vera, ahora));
   for (let i = 0; i < 5; i += 1) await escribirCodigo(malo);
   await aplicacion.get(EnviosService, { strict: false }).esperarATodos();
 
   expect(buzon.cartas).toMatchObject([
-    { para: vera.correo, asunto: 'Varios intentos fallidos de entrar en tu oficina' },
+    { para: vera.correo, asunto: 'Alguien sabe la contraseña de tu oficina' },
   ]);
 });
 
@@ -194,4 +198,19 @@ it('si se olvida el dispositivo mientras entra, se pide el código', async () =>
     .mockResolvedValueOnce(null);
 
   expect((await entrar()).body).toEqual({ siguiente: 'codigo' });
+});
+
+async function entrarYContarCartas(): Promise<number> {
+  await entrar();
+  expect((await escribirCodigo()).status).toBe(204);
+  pasar(MINUTO);
+  await aplicacion.get(EnviosService, { strict: false }).esperarATodos();
+  return buzon.cartas.length;
+}
+
+it('un navegador que ya ha entrado no vuelve a avisar, y sin su cookie sí', async () => {
+  expect(await entrarYContarCartas()).toBe(1);
+  expect(await entrarYContarCartas()).toBe(1);
+  delete cookies['__Host-conocido'];
+  expect(await entrarYContarCartas()).toBe(2);
 });

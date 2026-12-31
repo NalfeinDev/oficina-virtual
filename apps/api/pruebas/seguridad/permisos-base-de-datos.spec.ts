@@ -41,6 +41,7 @@ describe('permisos de la base de datos', () => {
       usuarias: 'SELECT INSERT UPDATE',
       sesiones: 'SELECT INSERT UPDATE DELETE',
       dispositivos_confianza: 'SELECT INSERT DELETE',
+      dispositivos_conocidos: 'SELECT INSERT UPDATE DELETE',
       codigos_recuperacion: 'SELECT INSERT UPDATE DELETE',
       enlaces_un_uso: 'SELECT INSERT UPDATE DELETE',
       accesos_pendientes: 'SELECT INSERT UPDATE DELETE',

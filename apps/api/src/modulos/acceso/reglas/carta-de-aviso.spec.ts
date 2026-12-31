@@ -8,6 +8,7 @@ const IPHONE = 'Mozilla/5.0 (iPhone) Version/19.0 Safari/604.1';
 it.each([
   'dispositivo_nuevo',
   'varios_fallos',
+  'contrasena_conocida',
   'cuenta_lista',
   'contrasena_cambiada',
   'segundo_factor_cambiado',

@@ -45,14 +45,14 @@ export class IntentosService {
   async intentar<T>(
     contadores: Contador[],
     comprobar: () => Promise<T | undefined>,
-    alGastarElUltimoLibre?: () => void,
+    alFallar?: (haAgotadoLosLibres: boolean) => Promise<void> | void,
   ): Promise<T | undefined> {
-    const esElUltimoLibre = await this.#apuntar(contadores);
+    const haAgotadoLosLibres = await this.#apuntar(contadores);
     let haFallado = false;
     try {
       const resultado = await comprobar();
       haFallado = resultado === undefined;
-      if (haFallado && esElUltimoLibre) alGastarElUltimoLibre?.();
+      if (haFallado) await alFallar?.(haAgotadoLosLibres);
       return resultado;
     } finally {
       if (!haFallado) await this.#devolver(contadores);

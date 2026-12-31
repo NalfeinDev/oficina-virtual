@@ -40,5 +40,6 @@ export class ContrasenaOlvidadaController {
     await this.olvidada.restablecer(datos, origen);
     quitarCookie(respuesta, 'sesion');
     quitarCookie(respuesta, 'dispositivo');
+    quitarCookie(respuesta, 'conocido');
   }
 }

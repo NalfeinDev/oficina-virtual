@@ -37,6 +37,9 @@ import { ContrasenaOlvidadaService } from './contrasena-olvidada.service.js';
 import { CuposService } from './cupos.service.js';
 import { IdentificarseService } from './identificarse.service.js';
 import { SegundoFactorService } from './segundo-factor.service.js';
+import { ConocidosRepository } from './conocidos.repository.js';
+import { ConocidosService } from './conocidos.service.js';
+import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
 
 @Module({
   controllers: [
@@ -47,6 +50,9 @@ import { SegundoFactorService } from './segundo-factor.service.js';
     CuentaController,
   ],
   providers: [
+    ConocidosRepository,
+    ConocidosService,
+    FallosDelCodigoService,
     CambiarContrasenaService,
     CambiarSegundoFactorService,
     ContrasenaOlvidadaService,

@@ -60,6 +60,7 @@ export class CuentaController {
     const identificador = await this.contrasena.cambiar(sesion, contrasena, peticionId);
     ponerCookie(respuesta, 'sesion', identificador);
     quitarCookie(respuesta, 'dispositivo');
+    quitarCookie(respuesta, 'conocido');
   }
 
   @ConIdentificacionReciente()
@@ -91,6 +92,7 @@ export class CuentaController {
     ponerCookie(respuesta, 'sesion', identificador);
     quitarCookie(respuesta, 'paso');
     quitarCookie(respuesta, 'dispositivo');
+    quitarCookie(respuesta, 'conocido');
   }
 
   @ConIdentificacionReciente()

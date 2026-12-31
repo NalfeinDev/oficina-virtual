@@ -47,7 +47,9 @@ export class EntrarService {
     const reconocida = await this.intentos.intentar(
       contadores,
       async () => ((await this.contrasenas.comprobar(contrasena, cuenta)) ? cuenta : undefined),
-      () => cuenta && this.avisos.avisar(cuenta.usuariaId, 'varios_fallos'),
+      (haAgotadoLosLibres) => {
+        if (cuenta && haAgotadoLosLibres) this.avisos.avisar(cuenta.usuariaId, 'varios_fallos');
+      },
     );
     if (!reconocida) return this.#rechazar(cuenta?.usuariaId, origen);
 

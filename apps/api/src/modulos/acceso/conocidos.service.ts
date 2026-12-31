@@ -1,0 +1,50 @@
+import { Injectable } from '@nestjs/common';
+
+import { Reloj } from '../../comun/fechas/reloj.js';
+import {
+  crearIdentificador,
+  resumirIdentificador,
+} from '../../infraestructura/cifrado/identificador.js';
+import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import { ConocidosRepository } from './conocidos.repository.js';
+import { MS_SIN_VER_UN_CONOCIDO, sumarMs } from './duraciones.js';
+
+interface Conocido {
+  identificador: string;
+  esNuevo: boolean;
+}
+
+@Injectable()
+export class ConocidosService {
+  constructor(
+    private readonly conocidos: ConocidosRepository,
+    private readonly reloj: Reloj,
+  ) {}
+
+  async apuntarUso(
+    usuariaId: string,
+    anterior: string | undefined,
+    transaccion: Transaccion,
+  ): Promise<Conocido> {
+    const ahora = this.reloj.ahora();
+    const caducaEn = sumarMs(ahora, MS_SIN_VER_UN_CONOCIDO);
+    const yaEstaba =
+      anterior !== undefined &&
+      (await this.conocidos.prolongar(
+        usuariaId,
+        resumirIdentificador(anterior),
+        { ahora, caducaEn },
+        transaccion,
+      ));
+    if (yaEstaba) return { identificador: anterior, esNuevo: false };
+
+    const identificador = crearIdentificador();
+    await this.conocidos.borrarCaducados(usuariaId, ahora, transaccion);
+    await this.conocidos.crear(
+      usuariaId,
+      { identificadorHash: resumirIdentificador(identificador), creadoEn: ahora, caducaEn },
+      transaccion,
+    );
+    return { identificador, esNuevo: true };
+  }
+}

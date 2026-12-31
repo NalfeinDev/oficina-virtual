@@ -140,6 +140,8 @@ describe('tablas de acceso', () => {
     `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en, fallos) SELECT id, 'codigo', '${HASH}', now() + interval '1 day', -1 FROM ${SU_CUENTA}`,
     `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en, contrasena_hash) SELECT id, 'codigo', '${HASH}', now() + interval '1 day', '${CONTRASENA}' FROM ${SU_CUENTA}`,
     `INSERT INTO accesos_pendientes (usuaria_id, tipo, identificador_hash, caduca_en, contrasena_hash, pimienta_version) SELECT id, 'codigo', '${HASH}', now() + interval '1 day', 'secreta', 1 FROM ${SU_CUENTA}`,
+    `INSERT INTO dispositivos_conocidos (usuaria_id, identificador_hash, caduca_en) SELECT id, 'claro', now() + interval '1 day' FROM ${SU_CUENTA}`,
+    `INSERT INTO dispositivos_conocidos (usuaria_id, identificador_hash, caduca_en) SELECT id, '${HASH}', now() FROM ${SU_CUENTA}`,
     `INSERT INTO codigos_recuperacion (usuaria_id, codigo_hash) SELECT id, 'claro' FROM ${SU_CUENTA}`,
     "INSERT INTO intentos_acceso (tipo, clave_hash) VALUES ('cuenta', 'vera@ejemplo.test')",
     `INSERT INTO intentos_acceso (tipo, clave_hash, fallos) VALUES ('ip', '${HASH}', -1)`,
@@ -180,6 +182,8 @@ describe('tablas de acceso', () => {
       SELECT id, '${HASH}', 'x', now() + interval '1 day' FROM ${SU_CUENTA};
       INSERT INTO dispositivos_confianza (usuaria_id, identificador_hash, nombre, caduca_en)
       SELECT id, '${HASH}', 'x', now() + interval '1 day' FROM ${SU_CUENTA};
+      INSERT INTO dispositivos_conocidos (usuaria_id, identificador_hash, caduca_en)
+      SELECT id, '${HASH}', now() + interval '1 day' FROM ${SU_CUENTA};
       INSERT INTO codigos_recuperacion (usuaria_id, codigo_hash) SELECT id, '${HASH}' FROM ${SU_CUENTA};
       INSERT INTO auditoria (usuaria_id, accion, resultado)
       SELECT id, 'entrar', 'correcto' FROM ${SU_CUENTA}`);
@@ -197,10 +201,10 @@ describe('tablas de acceso', () => {
       }
       return totales;
     };
-    expect(await contar()).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(await contar()).toEqual([1, 1, 1, 1, 1, 1, 1]);
 
     await migraciones.query('DELETE FROM usuarias WHERE id = $1', [usuariaId]);
 
-    expect(await contar()).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(await contar()).toEqual([0, 0, 0, 0, 0, 0, 0]);
   });
 });
