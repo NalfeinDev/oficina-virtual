@@ -1,19 +1,21 @@
-import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
+import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { Check, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useId } from 'react';
+import { type Ref, useId } from 'react';
 import { NavLink } from 'react-router';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
-import { IconoDeDepartamento } from '../../compartido/departamentos/IconoDeDepartamento';
+import { Retrato } from '../../compartido/ilustraciones/Retrato';
 import { Button } from '../../compartido/interfaz/button';
 
 interface PropiedadesListaDeDepartamentos {
   estaAbierta: boolean;
+  primerEnlace: Ref<HTMLAnchorElement>;
   alAbrirOPlegar: () => void;
 }
 
 export function ListaDeDepartamentos({
   estaAbierta,
+  primerEnlace,
   alAbrirOPlegar,
 }: PropiedadesListaDeDepartamentos) {
   const idDeLaLista = useId();
@@ -40,8 +42,8 @@ export function ListaDeDepartamentos({
         className={`grid transition-[grid-template-rows,opacity] duration-900 ease-camara motion-reduce:transition-none ${estaAbierta ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}
       >
         <ul className="min-h-0 overflow-hidden">
-          {DEPARTAMENTOS.map((id) => (
-            <ElementoDeLaLista key={id} id={id} />
+          {DEPARTAMENTOS.map((id, posicion) => (
+            <ElementoDeLaLista key={id} id={id} ref={posicion === 0 ? primerEnlace : undefined} />
           ))}
         </ul>
       </div>
@@ -49,14 +51,20 @@ export function ListaDeDepartamentos({
   );
 }
 
-function ElementoDeLaLista({ id }: { id: (typeof DEPARTAMENTOS)[number] }) {
+interface PropiedadesElementoDeLaLista {
+  id: Departamento;
+  ref: Ref<HTMLAnchorElement> | undefined;
+}
+
+function ElementoDeLaLista({ id, ref }: PropiedadesElementoDeLaLista) {
   return (
     <li>
       <NavLink
+        ref={ref}
         to={`/${id}`}
         className="group flex min-h-toque items-center gap-2.5 rounded-base px-2 text-base outline-principal hover:bg-campo focus-visible:outline-3 focus-visible:-outline-offset-3 aria-[current=page]:bg-principal-suave"
       >
-        <IconoDeDepartamento departamento={id} />
+        <Retrato de={id} tamanio="pequenio" />
         {FICHAS_DE_DEPARTAMENTOS[id].nombre}
         <Check
           aria-hidden

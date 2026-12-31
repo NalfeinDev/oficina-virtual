@@ -40,6 +40,13 @@ async function llegarAlCodigo() {
 }
 
 describe('correo y contraseña', () => {
+  it('recibe diciendo que la oficina espera', () => {
+    pintarRutas('/entrar');
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Tu oficina te espera');
+    expect(screen.getByText('Entra y vemos qué hay para hoy.')).toBeVisible();
+  });
+
   it('los campos ayudan al gestor de contraseñas y al teclado del móvil', () => {
     pintarRutas('/entrar');
 
@@ -148,7 +155,7 @@ describe('correo y contraseña', () => {
     expect(campoCorreo()).toHaveValue(CORREO);
 
     await userEvent.click(screen.getByRole('link', { name: 'He olvidado la contraseña' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('está en obras');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('escríbeme y te ayudo');
     await userEvent.click(screen.getByRole('button', { name: 'Volver' }));
     expect(enrutador.state.location.pathname).toBe('/entrar');
   });

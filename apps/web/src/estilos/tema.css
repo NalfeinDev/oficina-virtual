@@ -20,11 +20,13 @@
   --color-pared: #f5ece3;
   --color-campo: #f1edfa;
   --color-campo-encima: #e9e2f8;
+  --color-borde-campo: #6f6584;
 
   --text-titulo: 2.125rem;
   --text-titulo--line-height: 1.15;
 
   --radius-base: 1.25rem;
+  --radius-cristal: 2.25rem;
 
   --shadow-superficie: 0 1px 2px rgb(59 49 41 / 0.08), 0 8px 24px rgb(59 49 41 / 0.12);
 
@@ -34,10 +36,14 @@
   --spacing-formulario: 27.5rem;
   --spacing-mensaje: 2.25rem;
   --spacing-aviso: 4rem;
+  --spacing-escena: min(15rem, 24dvh);
 
   --breakpoint-lateral: 900px;
   --spacing-ancho-panel: 384px;
   --spacing-alto-panel: min(260px, 40dvh);
+
+  --animate-tarjeta: aparecer 200ms ease-out both;
+  --animate-asomarse: asomarse 360ms 100ms ease-out both;
 
   --ease-camara: linear(
     0,
@@ -62,14 +68,6 @@
   --color-zona-comun: #ddd6cc;
   --color-mueble-comun: #a89e92;
 
-  --color-piel-clara: #f2cfa8;
-  --color-piel-morena: #c98f62;
-  --color-piel-oscura: #8a5a3c;
-  --color-pelo-negro: #2f2826;
-  --color-pelo-castanio: #7a5236;
-  --color-pelo-castanio-oscuro: #4f3626;
-  --color-pelo-castanio-rojizo: #9a5033;
-
   --color-departamento-coordinacion: #8b6fe8;
   --color-departamento-salud: #f0956b;
   --color-departamento-estudios: #5db4dd;
@@ -79,4 +77,87 @@
   --color-departamento-gastos: #4fb57a;
   --color-departamento-creativos: #c58ae0;
   --color-departamento-mascota: #45bfa3;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+
+@keyframes asomarse {
+  from {
+    translate: 0 50%;
+    clip-path: inset(-10% -10% 100% -10%);
+  }
+
+  65% {
+    translate: 0;
+    clip-path: inset(-10% -10% 50% -10%);
+  }
+
+  to {
+    clip-path: inset(-10%);
+  }
+}
+
+@utility sobre-cristal {
+  --velo: 50%;
+  --opacidad-del-cristal: 60%;
+  --borde-del-cristal: rgb(255 255 255 / 0.7);
+  --color-tinta-suave: #51463c;
+  --color-apagado: #d3c8dc;
+  --color-principal: #503aa6;
+  --color-campo: #fffdf9;
+  --color-campo-encima: #f6f2fd;
+
+  @media (prefers-color-scheme: dark) {
+    color-scheme: dark;
+
+    --opacidad-del-cristal: 80%;
+    --borde-del-cristal: rgb(255 255 255 / 0.24);
+    --color-pared: #2a2f4a;
+    --color-superficie: #383a5a;
+    --color-campo: #1c1d33;
+    --color-campo-encima: #23243d;
+    --color-borde-campo: #a39ec4;
+    --color-tinta: #f6efe6;
+    --color-tinta-suave: #cdc6dc;
+    --color-apagado: #4d4d70;
+    --color-principal: #b9a6f7;
+    --color-principal-encima: #c9bafa;
+    --color-principal-pulsado: #d8cdfc;
+    --color-principal-suave: #3f3d66;
+  }
+}
+
+@utility velo {
+  background-color: color-mix(in srgb, var(--color-pared) var(--velo), transparent);
+
+  @media (prefers-color-scheme: dark) {
+    background-color: var(--color-pared);
+    mix-blend-mode: multiply;
+  }
+}
+
+@utility cristal {
+  border: 1px solid var(--borde-del-cristal, transparent);
+  background-color: color-mix(
+    in srgb,
+    var(--color-superficie) var(--opacidad-del-cristal, 100%),
+    transparent
+  );
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: var(--color-superficie);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--color-superficie);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

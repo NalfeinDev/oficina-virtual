@@ -39,7 +39,7 @@ export function PanelDeDepartamento({ elegido, alCerrar }: PropiedadesPanelDeDep
             >
               <LimiteDeError
                 renderAlternativa={(reintentar) => (
-                  <PantallaDeError fallo="despacho" agente={departamento} alPulsar={reintentar} />
+                  <PantallaDeError fallo="despacho" alPulsar={reintentar} />
                 )}
               >
                 <EnObras departamento={departamento} />

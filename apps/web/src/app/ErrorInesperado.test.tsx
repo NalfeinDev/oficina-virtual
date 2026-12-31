@@ -17,7 +17,7 @@ it('si una página se rompe lo cuenta un agente, sin enseñar el detalle', async
   simularSesion();
   pintarRutas('/');
 
-  expect(await screen.findByText(`«${FALLOS.inesperado.frase}»`)).toBeVisible();
+  expect(await screen.findByText(FALLOS.inesperado.frase)).toBeVisible();
   expect(document.body).not.toHaveTextContent('detalle interno');
 
   const reload = vi.fn<() => void>();

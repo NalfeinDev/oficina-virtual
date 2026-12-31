@@ -103,7 +103,7 @@ prueba('una contraseña que no es: lo explica y conserva el correo', async ({ pa
 prueba('«He olvidado la contraseña» está en obras y se puede volver', async ({ page }) => {
   await page.goto('/entrar');
   await page.getByRole('link', { name: 'He olvidado la contraseña' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('está en obras');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('escríbeme y te ayudo');
   await comprobarQueCabe(page);
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 

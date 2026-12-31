@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { elegirFalloDePantalla, redactarError } from '../../compartido/api/contar-fallos';
@@ -8,7 +7,6 @@ import { Campo } from '../../compartido/formularios/Campo';
 import { CampoContrasena } from '../../compartido/formularios/CampoContrasena';
 import { Button } from '../../compartido/interfaz/button';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
-import { elegirSaludo } from './saludos';
 import type { useFormularioDeContrasena } from './useFormularioDeContrasena';
 
 const HA_CADUCADO =
@@ -21,7 +19,6 @@ interface PropiedadesPasoDeLaContrasena {
 
 export function PasoDeLaContrasena({ formulario, haCaducado }: PropiedadesPasoDeLaContrasena) {
   const { register, errors, enviar, estaEnviando, error, olvidarError } = formulario;
-  const [saludo] = useState(() => elegirSaludo(Math.random()));
   const fallo = elegirFalloDePantalla(error);
   if (fallo) {
     return (
@@ -33,7 +30,7 @@ export function PasoDeLaContrasena({ formulario, haCaducado }: PropiedadesPasoDe
 
   const aviso = haCaducado ? HA_CADUCADO : undefined;
   return (
-    <MarcoDeAcceso {...saludo}>
+    <MarcoDeAcceso titulo="Tu oficina te espera" frase="Entra y vemos qué hay para hoy.">
       <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-1">
         <Campo
           etiqueta="Correo"

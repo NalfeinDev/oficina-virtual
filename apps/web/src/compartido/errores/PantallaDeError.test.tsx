@@ -2,7 +2,9 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { FICHAS_DE_DEPARTAMENTOS } from '../departamentos/departamentos';
+import { ESCENAS, type NombreDeEscena } from '../ilustraciones/escenas';
+import { nombrar } from '../ilustraciones/quien';
+import { buscarRetratos } from '../../pruebas/buscar-retratos';
 import { type Fallo, FALLOS } from './fallos';
 import { PaginaDeError } from './PaginaDeError';
 import { PantallaDeError } from './PantallaDeError';
@@ -16,16 +18,72 @@ describe.each(nombres)('fallo «%s»', (fallo) => {
   it('lo cuenta un agente, sin palabras técnicas y con un botón que actúa', async () => {
     const alPulsar = vi.fn<() => void>();
     render(<PantallaDeError fallo={fallo} alPulsar={alPulsar} />);
-    const { agente, frase, explicacion, boton } = FALLOS[fallo];
+    const { quien, frase, explicacion, boton } = FALLOS[fallo];
 
     const aviso = screen.getByRole('alert');
     expect(aviso).toHaveTextContent(frase);
-    expect(aviso).toHaveTextContent(FICHAS_DE_DEPARTAMENTOS[agente].avatar);
+    expect(aviso).toHaveTextContent(nombrar(quien));
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(explicacion);
     expect(aviso.textContent).not.toMatch(PALABRAS_TECNICAS);
 
     await userEvent.click(screen.getByRole('button', { name: boton }));
     expect(alPulsar).toHaveBeenCalledOnce();
+  });
+});
+
+const ESCENA_DE_CADA_FALLO: [Fallo, NombreDeEscena][] = [
+  ['inesperado', 'kiro-papeles'],
+  ['despacho', 'kiro-atascada'],
+  ['enlaceIncompleto', 'clara-rota'],
+  ['enlaceQueNoVale', 'clara-caducada'],
+  ['altaTerminada', 'kiro-puerta'],
+  ['paginaQueNoExiste', 'milo-perdido'],
+  ['sinConexion', 'hugo-conexion'],
+  ['sinWebGL', 'nora-cuadro'],
+  ['vistaDetenida', 'nora-charco'],
+  ['demasiadosIntentos', 'emma-espera'],
+  ['sinPermiso', 'vera-candado'],
+  ['sesionCaducada', 'vera-dormida'],
+  ['falloNuestro', 'ignacio-caido'],
+  ['recuperarEnObras', 'ignacio-mantenimiento'],
+];
+
+it('ninguna pantalla repite dibujo', () => {
+  const escenas = nombres.map((fallo) => FALLOS[fallo].escena);
+
+  expect(new Set(escenas).size).toBe(nombres.length);
+});
+
+describe.each([
+  ['a página completa', PaginaDeError],
+  ['dentro de un panel', PantallaDeError],
+])('las imágenes, %s', (_, Pantalla) => {
+  it.each(ESCENA_DE_CADA_FALLO)('«%s» enseña %s, y la describe', (fallo, escena) => {
+    render(<Pantalla fallo={fallo} alPulsar={() => {}} />);
+
+    const imagen = screen.getByRole('img', { name: ESCENAS[escena] });
+    expect(imagen).toHaveAttribute('src', expect.stringMatching(`${escena}-480.webp`));
+    expect(imagen).toHaveAttribute('srcset', expect.stringMatching(`${escena}-850.webp.* 2x`));
+    expect(imagen.previousElementSibling).toHaveAttribute('type', 'image/avif');
+  });
+
+  it.each(nombres)('«%s» se firma con el nombre y su retrato', (fallo) => {
+    render(<Pantalla fallo={fallo} alPulsar={() => {}} />);
+    const nombre = nombrar(FALLOS[fallo].quien);
+
+    expect(buscarRetratos(screen.getByText(nombre))).toEqual([nombre.toLowerCase()]);
+  });
+
+  it.each(['falloNuestro', 'recuperarEnObras'] as const)('«%s» lo firma Ignacio', (fallo) => {
+    render(<Pantalla fallo={fallo} alPulsar={() => {}} />);
+
+    expect(screen.getByText('Ignacio')).toBeVisible();
+  });
+
+  it('lo que se dice va sin comillas', () => {
+    render(<Pantalla fallo="sinConexion" alPulsar={() => {}} />);
+
+    expect(screen.getByText(FALLOS.sinConexion.frase).textContent).not.toMatch(/[«»]/);
   });
 });
 

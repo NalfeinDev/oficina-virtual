@@ -30,7 +30,7 @@ export function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) 
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn('text-xl leading-6 font-extrabold', className)}
+      className={cn('text-lg leading-6 font-extrabold', className)}
       {...props}
     />
   );

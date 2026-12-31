@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { expect, it } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
+import { buscarRetratos } from '../pruebas/buscar-retratos';
 import { FRASES_DE_LOS_AGENTES } from './frases';
 import { PanelDeDepartamento } from './PanelDeDepartamento';
 
@@ -35,6 +36,7 @@ it.each(DEPARTAMENTOS)('el de %s dice su nombre, su agente, su frase y que está
   expect(panel).toHaveAccessibleDescription(`Con ${avatar}`);
   expect(within(panel).getByText(`«${FRASES_DE_LOS_AGENTES[id]}»`)).toBeInTheDocument();
   expect(within(panel).getByText('En obras.')).toBeInTheDocument();
+  expect(buscarRetratos(panel)).toEqual([avatar.toLowerCase()]);
   expect(within(panel).getAllByRole('button')).toHaveLength(1);
 });
 

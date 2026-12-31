@@ -21,7 +21,11 @@ export function OficinaVista({ elegido, claveDelViaje, alElegir }: PropiedadesOf
 
   return (
     <div className="relative isolate h-dvh overflow-hidden bg-fondo">
-      <ListaDeDepartamentos estaAbierta={lista.estaAbierta} alAbrirOPlegar={lista.abrirOPlegar} />
+      <ListaDeDepartamentos
+        estaAbierta={lista.estaAbierta}
+        primerEnlace={lista.primerEnlace}
+        alAbrirOPlegar={lista.abrirOPlegar}
+      />
       <LimiteDeError
         className="h-full"
         renderAlternativa={(reintentar) => (
@@ -29,6 +33,7 @@ export function OficinaVista({ elegido, claveDelViaje, alElegir }: PropiedadesOf
             hayPanel={elegido !== undefined}
             estaLaListaAbierta={lista.estaAbierta}
             alReintentar={reintentar}
+            alVerLosDepartamentos={lista.abrirEIrAlPrimero}
           />
         )}
       >

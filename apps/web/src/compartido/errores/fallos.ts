@@ -1,22 +1,9 @@
-import type { Departamento } from '@oficina/contratos/departamentos/departamento';
-
-import type { Expresion } from '../agentes/expresiones';
-
-export type Dibujo =
-  | 'papeles'
-  | 'cartel'
-  | 'enchufe'
-  | 'lienzo'
-  | 'cafetera'
-  | 'candado'
-  | 'relojDeArena'
-  | 'puerta'
-  | 'valla';
+import type { NombreDeEscena } from '../ilustraciones/escenas';
+import type { Quien } from '../ilustraciones/quien';
 
 interface FichaDeFallo {
-  agente: Departamento;
-  expresion: Expresion;
-  dibujo: Dibujo;
+  quien: Quien;
+  escena: NombreDeEscena;
   frase: string;
   explicacion: string;
   boton: string;
@@ -27,122 +14,102 @@ const VOLVER_A_LA_OFICINA = 'Volver a la oficina';
 
 export const FALLOS = {
   inesperado: {
-    agente: 'coordinacion',
-    expresion: 'apurado',
-    dibujo: 'papeles',
+    quien: 'coordinacion',
+    escena: 'kiro-papeles',
     frase: 'Se me ha caído la bandeja con todos los papeles. Los recojo y seguimos.',
     explicacion: 'Algo no ha ido bien al abrir esta página, y suele arreglarse al repetirlo.',
     boton: REINTENTAR,
   },
   paginaQueNoExiste: {
-    agente: 'mascota',
-    expresion: 'despistado',
-    dibujo: 'cartel',
-    frase: 'Pluto ha olfateado por todas partes y aquí no hay nada. Te acompañamos de vuelta.',
+    quien: 'mascota',
+    escena: 'milo-perdido',
+    frase: 'He mirado el mapa del derecho y del revés, y aquí no hay nada.',
     explicacion: 'Esta página no existe o ha cambiado de sitio.',
     boton: VOLVER_A_LA_OFICINA,
   },
   sinConexion: {
-    agente: 'gestiones',
-    expresion: 'mediaSonrisa',
-    dibujo: 'enchufe',
-    frase: 'He llamado un par de veces y no me contestan. Cuando quieras, pruebo otra vez.',
+    quien: 'gestiones',
+    escena: 'hugo-conexion',
+    frase: 'Me he hecho un lío con los cables y no hay línea.',
     explicacion: 'No hay conexión con la oficina: mira si tienes internet y vuelve a intentarlo.',
     boton: REINTENTAR,
   },
   sinWebGL: {
-    agente: 'creativos',
-    expresion: 'mediaSonrisa',
-    dibujo: 'lienzo',
-    frase: 'Hoy no me sale el dibujo de la oficina, pero todas las puertas están abiertas.',
-    explicacion:
-      'Este navegador no puede mostrar la vista en 3D, pero todo se abre desde la lista de departamentos.',
-    boton: REINTENTAR,
+    quien: 'creativos',
+    escena: 'nora-cuadro',
+    frase: 'Hoy no me sale el dibujo, pero todas las puertas están abiertas.',
+    explicacion: 'Este navegador no puede mostrar la vista en 3D. Usa la lista de departamentos.',
+    boton: 'Ver los departamentos',
   },
   vistaDetenida: {
-    agente: 'creativos',
-    expresion: 'apurado',
-    dibujo: 'lienzo',
-    frase: 'Se me ha borrado el dibujo a medias. Dame un momento y lo vuelvo a pintar.',
+    quien: 'creativos',
+    escena: 'nora-charco',
+    frase: 'Se me ha escurrido toda la pintura. Enseguida lo repinto.',
     explicacion: 'La vista en 3D se ha parado, pero todo se abre desde la lista de departamentos.',
     boton: REINTENTAR,
   },
   despacho: {
-    agente: 'coordinacion',
-    expresion: 'despistado',
-    dibujo: 'papeles',
-    frase: 'Se me han mezclado los papeles de la mesa. Los ordeno y te atiendo.',
+    quien: 'coordinacion',
+    escena: 'kiro-atascada',
+    frase: 'Esta puerta se ha atascado. Empujo un poco más y te atiendo.',
     explicacion:
       'Este despacho no se ha podido abrir, pero el resto de la oficina sigue en marcha.',
     boton: REINTENTAR,
   },
   falloNuestro: {
-    agente: 'gastos',
-    expresion: 'apurado',
-    dibujo: 'cafetera',
-    frase: 'Se nos ha atascado la cafetera, y con ella media oficina. Ya estamos en ello.',
-    explicacion:
-      'El fallo es nuestro, no tuyo. Espera un momento y vuelve a intentarlo; si sigue igual, guarda el código de abajo.',
+    quien: 'tecnico',
+    escena: 'ignacio-caido',
+    frase: 'Esto se ha caído, y yo casi también. Me acabo el café y lo levanto.',
+    explicacion: 'El fallo es nuestro. Vuelve a intentarlo y, si sigue igual, guarda el código.',
     boton: REINTENTAR,
   },
   sinPermiso: {
-    agente: 'hogar',
-    expresion: 'mediaSonrisa',
-    dibujo: 'candado',
-    frase: 'Esta puerta tiene candado, y la llave no la tengo yo. Vamos por otro lado.',
+    quien: 'hogar',
+    escena: 'vera-candado',
+    frase: 'He probado todas mis llaves y este candado no cede. Vamos por otro lado.',
     explicacion: 'Esto no se puede abrir desde aquí. Vuelve a la oficina y sigue desde allí.',
     boton: VOLVER_A_LA_OFICINA,
   },
   demasiadosIntentos: {
-    agente: 'salud',
-    expresion: 'mediaSonrisa',
-    dibujo: 'relojDeArena',
-    frase: 'Paramos un momentito. Respira, bebe agua, y ahora probamos otra vez.',
-    explicacion:
-      'Ha habido varios intentos seguidos y, para proteger tu cuenta, hay que esperar un poco.',
+    quien: 'salud',
+    escena: 'emma-espera',
+    frase: 'Paramos un momentito. Respira, y ahora probamos otra vez.',
+    explicacion: 'Han sido varios intentos seguidos. La espera protege tu cuenta.',
     boton: 'Volver a probar',
   },
   sesionCaducada: {
-    agente: 'correo',
-    expresion: 'mediaSonrisa',
-    dibujo: 'puerta',
-    frase: 'Cerré la puerta al ver que no había nadie. Llama y te abro enseguida.',
+    quien: 'hogar',
+    escena: 'vera-dormida',
+    frase: 'Me he quedado dormida esperándote. Dime que eres tú y te abro.',
     explicacion: 'Ha pasado un tiempo y hay que volver a entrar. Es solo por seguridad.',
     boton: 'Entrar',
   },
   enlaceQueNoVale: {
-    agente: 'coordinacion',
-    expresion: 'mediaSonrisa',
-    dibujo: 'relojDeArena',
-    frase: 'Esta invitación ya no abre la puerta, pero hacer otra es un momento.',
-    explicacion:
-      'El enlace ya se ha usado o ha pasado su media hora. Si terminaste, entra con tu contraseña; si no, pide otro a quien te dio este.',
+    quien: 'correo',
+    escena: 'clara-caducada',
+    frase: 'Este enlace lleva aquí siglos y ya no abre nada.',
+    explicacion: 'Ya se ha usado o ha caducado. Entra con tu contraseña o pide otro enlace.',
     boton: 'Ir a entrar',
   },
   enlaceIncompleto: {
-    agente: 'coordinacion',
-    expresion: 'despistado',
-    dibujo: 'papeles',
-    frase: 'A esta invitación le falta un trozo. Creo que se quedó en el mensaje.',
-    explicacion: 'Al enlace le falta un trozo. Vuelve al mensaje y ábrelo o cópialo entero.',
+    quien: 'correo',
+    escena: 'clara-rota',
+    frase: 'A este enlace le falta un trozo, y no lo encuentro.',
+    explicacion: 'El enlace no está completo. Vuelve al mensaje y ábrelo o cópialo entero.',
     boton: 'Ir a entrar',
   },
   altaTerminada: {
-    agente: 'coordinacion',
-    expresion: 'mediaSonrisa',
-    dibujo: 'puerta',
+    quien: 'coordinacion',
+    escena: 'kiro-puerta',
     frase: 'Todo preparado: ya tienes tu llave y la puerta está abierta.',
-    explicacion:
-      'Tu cuenta ya está lista. Los códigos de recuperación solo se enseñan una vez: si no los guardaste, crea otros en Configuración.',
+    explicacion: 'Tu cuenta ya está lista. ¿Sin códigos de recuperación? Créalos en Configuración.',
     boton: 'Ir a la oficina',
   },
   recuperarEnObras: {
-    agente: 'correo',
-    expresion: 'mediaSonrisa',
-    dibujo: 'valla',
-    frase: 'Estoy montando esta parte de la oficina. Aún me falta apretar un par de tornillos.',
-    explicacion:
-      'Cambiar la contraseña desde aquí está en obras. Si no la recuerdas, pide ayuda a quien te preparó la oficina.',
+    quien: 'tecnico',
+    escena: 'ignacio-mantenimiento',
+    frase: 'Estoy montando esta parte. En mi ordenador ya funciona.',
+    explicacion: 'Si no recuerdas la contraseña, escríbeme y te ayudo a entrar.',
     boton: 'Volver',
   },
 } as const satisfies Record<string, FichaDeFallo>;

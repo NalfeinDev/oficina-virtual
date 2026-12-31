@@ -38,7 +38,7 @@ export function Campo({
           aria-invalid={error !== undefined}
           aria-describedby={cn(ayuda && idAyuda, error && idError) || undefined}
           className={cn(
-            'min-h-control w-full scroll-mb-40 rounded-base border border-transparent bg-campo px-4 text-lg outline-principal transition-colors hover:bg-campo-encima focus-visible:border-principal focus-visible:outline-3 aria-invalid:border-tinta aria-invalid:inset-ring aria-invalid:inset-ring-tinta motion-reduce:transition-none',
+            'min-h-control w-full scroll-mb-40 rounded-base border border-borde-campo bg-campo px-4 text-lg outline-principal transition-colors hover:bg-campo-encima focus-visible:border-principal focus-visible:outline-3 aria-invalid:border-tinta aria-invalid:inset-ring aria-invalid:inset-ring-tinta motion-reduce:transition-none',
             boton && 'pr-14',
             className,
           )}

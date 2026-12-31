@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
+import { buscarRetratos } from '../../pruebas/buscar-retratos';
 import { ListaDeDepartamentos } from './ListaDeDepartamentos';
 import { useListaPlegable } from './useListaPlegable';
 
@@ -16,8 +17,14 @@ afterEach(() => {
 });
 
 function Lista() {
-  const { estaAbierta, abrirOPlegar } = useListaPlegable();
-  return <ListaDeDepartamentos estaAbierta={estaAbierta} alAbrirOPlegar={abrirOPlegar} />;
+  const { estaAbierta, primerEnlace, abrirOPlegar } = useListaPlegable();
+  return (
+    <ListaDeDepartamentos
+      estaAbierta={estaAbierta}
+      primerEnlace={primerEnlace}
+      alAbrirOPlegar={abrirOPlegar}
+    />
+  );
 }
 
 function pintarEn(direccion: string) {
@@ -33,6 +40,15 @@ it('tiene los nueve departamentos, y ninguna zona común', () => {
   const enlaces = screen.getAllByRole('link').map((enlace) => enlace.textContent);
 
   expect(enlaces).toEqual(DEPARTAMENTOS.map((id) => FICHAS_DE_DEPARTAMENTOS[id].nombre));
+});
+
+it('cada uno lleva el retrato de su agente, sin repetirlo a quien escucha la pantalla', () => {
+  pintarEn('/');
+
+  expect(buscarRetratos(screen.getByRole('navigation'))).toEqual(
+    DEPARTAMENTOS.map((id) => FICHAS_DE_DEPARTAMENTOS[id].avatar.toLowerCase()),
+  );
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });
 
 it('dice cuál está elegido', () => {

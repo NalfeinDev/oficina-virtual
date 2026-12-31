@@ -7,7 +7,7 @@ import { PanelDeDepartamento } from './PanelDeDepartamento';
 
 vi.mock(import('./EnObras'));
 
-it('si falla lo de dentro, lo cuenta su agente y el panel se puede cerrar o reintentar', async () => {
+it('si falla lo de dentro, lo cuenta Kiro y el panel se puede cerrar o reintentar', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.mocked(EnObras).mockImplementation(() => {
     throw new Error('detalle interno');
@@ -15,7 +15,7 @@ it('si falla lo de dentro, lo cuenta su agente y el panel se puede cerrar o rein
   const alCerrar = vi.fn<() => void>();
   render(<PanelDeDepartamento elegido="salud" alCerrar={alCerrar} />);
   const panel = screen.getByRole('dialog', { name: 'Salud y bienestar' });
-  expect(within(panel).getByRole('alert')).toHaveTextContent('Emma');
+  expect(within(panel).getByRole('alert')).toHaveTextContent('Kiro');
   expect(panel).not.toHaveTextContent('detalle interno');
 
   await userEvent.click(within(panel).getByRole('button', { name: 'Cerrar el panel' }));

@@ -84,7 +84,7 @@ describe('el enlace', () => {
     simularEnvio('/alta/abrir', responder);
     pintarRutas(direccion);
 
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('falta un trozo');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('no está completo');
   });
 
   it('gastado o caducado, explica cómo pedir otro y deja ir a entrar', async () => {

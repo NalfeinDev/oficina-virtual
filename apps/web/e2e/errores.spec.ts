@@ -68,8 +68,8 @@ for (const [width, height] of [
     await expect(buscarAviso(page)).toContainText('no puede mostrar la vista en 3D');
     expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 
-    const boton = page.getByRole('button', { name: 'Departamentos' });
-    if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.press('Enter');
+    await page.getByRole('button', { name: 'Ver los departamentos' }).press('Enter');
+    await expect(page.getByRole('link', { name: 'Coordinación de mi vida' })).toBeFocused();
     await page.getByRole('link', { name: 'Gastos y ahorro' }).press('Enter');
     await expect(page.getByRole('dialog')).toHaveAccessibleName('Gastos y ahorro');
     await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
