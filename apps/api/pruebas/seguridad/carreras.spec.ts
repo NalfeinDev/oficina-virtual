@@ -7,6 +7,7 @@ import { ContrasenasFiltradasService } from '../../src/infraestructura/contrasen
 import { ContrasenasService } from '../../src/modulos/acceso/contrasenas.service.js';
 import { RecuperacionService } from '../../src/modulos/acceso/recuperacion.service.js';
 import { crearTotp } from '../../src/modulos/acceso/reglas/totp.js';
+import { SegundoFactorService } from '../../src/modulos/acceso/segundo-factor.service.js';
 import { SesionesService } from '../../src/modulos/acceso/sesiones.service.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import type { Navegador } from '../apoyo/navegador.js';
@@ -121,4 +122,26 @@ it('una sesión que se cierra mientras pide códigos de recuperación no los rec
   const entrando = api.navegador();
   await entrando.enviar('/entrar', { ...datos(), contrasena: NUEVA });
   expect((await entrando.enviar('/codigo', { codigo, confiar: false })).status).toBe(204);
+});
+
+it('restablecer mientras alguien entra con el mismo código no bloquea a ninguno de los dos', async () => {
+  const [codigo] = (await (await api.entrarDelTodo()).enviar('/codigos-recuperacion')).body.codigos;
+  const secreto = await crearEnlace(api.aplicacion, api.usuaria.id, 'recuperar_contrasena');
+  const intruso = api.navegador();
+  await intruso.enviar('/entrar', datos());
+  const segundoFactor = api.aplicacion.get(SegundoFactorService, { strict: false });
+  const gastar = segundoFactor.gastar.bind(segundoFactor);
+  let entrando: Promise<Response> | undefined;
+  vi.spyOn(segundoFactor, 'gastar').mockImplementationOnce(async (...argumentos) => {
+    const medio = await gastar(...argumentos);
+    entrando = intruso.enviar('/codigo', { codigo, confiar: false });
+    await Promise.race([entrando, esperar(MS_PARA_COLARSE)]);
+    return medio;
+  });
+
+  const nueva = { secreto, codigo, contrasena: NUEVA };
+  expect((await api.navegador().enviar('/contrasena/restablecer', nueva)).status).toBe(204);
+
+  expect((await entrando)?.status).toBe(401);
+  expect(await api.contar('sesiones')).toBe(0);
 });

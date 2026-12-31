@@ -74,7 +74,7 @@ La contraseña sola no abre nada: da un paso intermedio de 5 minutos que solo si
 
 Si olvida la contraseña, recibe un enlace que vale 15 minutos y un solo uso, pero no basta: hace falta también el código del móvil o uno de los diez códigos de recuperación. Tener acceso a su correo no permite entrar. Pedirlo responde lo mismo y tiene el mismo límite tanto si la cuenta existe como si no.
 
-Al cambiar la contraseña o el móvil se cierran las demás sesiones y se olvidan los dispositivos de confianza, en la misma transacción que el cambio. Para lo delicado hay que haberse identificado en los últimos 5 minutos, con contraseña y código, y una prueba comprueba qué rutas lo exigen.
+Al cambiar la contraseña o el móvil se cierran las demás sesiones y se olvidan los dispositivos de confianza, en la misma transacción que el cambio. Con un móvil nuevo cambian también los códigos de recuperación: los de antes dejan de valer y se dan otros diez. Para lo delicado hay que haberse identificado en los últimos 5 minutos, con contraseña y código, y una prueba comprueba qué rutas lo exigen.
 
 ### Adivinar la contraseña sale caro
 

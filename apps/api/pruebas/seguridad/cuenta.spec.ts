@@ -5,6 +5,7 @@ import { AuditoriaRepository } from '../../src/modulos/acceso/auditoria.reposito
 import { crearTotp } from '../../src/modulos/acceso/reglas/totp.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import type { Navegador } from '../apoyo/navegador.js';
+import { crearEnlace } from '../fabricas/enlace.js';
 import { codigoDe, CONTRASENA, otroCodigo } from '../fabricas/usuaria.js';
 
 const NUEVA = 'siete barcos de papel';
@@ -83,6 +84,20 @@ it.each([
 
   expect(status).toBe(400);
   expect(Object.keys(body.campos)).toEqual(['contrasena']);
+});
+
+it.each([
+  ['recuperar_contrasena', '/contrasena/restablecer'],
+  ['alta', '/alta/abrir'],
+] as const)('al cambiarla deja de valer un enlace pendiente: %s', async (tipo, ruta) => {
+  const este = await api.entrarDelTodo();
+  const secreto = await crearEnlace(api.aplicacion, api.usuaria.id, tipo);
+  expect((await cambiar(este)).status).toBe(204);
+  api.pasar(MEDIO_MINUTO);
+
+  const nueva = { codigo: codigoDe(api.usuaria, api.ahora), contrasena: 'nueve nubes de algodon' };
+  const datos = tipo === 'alta' ? { secreto } : { secreto, ...nueva };
+  expect((await api.navegador().enviar(ruta, datos)).body.codigo).toBe('ENLACE_NO_VALIDO');
 });
 
 it('no admite una filtrada', async () => {

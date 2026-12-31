@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
 
+import { PrismaService } from '../../src/infraestructura/prisma/prisma.service.js';
+import { UsuariasRepository } from '../../src/modulos/acceso/usuarias.repository.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import { leerCookiesNuevas } from '../apoyo/cookies.js';
 import { codigoDe, CONTRASENA, otroCodigo, type UsuariaDePruebas } from '../fabricas/usuaria.js';
@@ -100,6 +102,17 @@ it('el mismo código a la vez abre una sola sesión, con el mismo paso o con dos
   const estados = respuestas.map(({ status }) => status);
   expect(estados.toSorted((uno, otro) => uno - otro)).toEqual([204, 401, 401]);
   expect(await contarSesiones()).toBe(1);
+});
+
+it('la base tampoco deja gastar dos veces el mismo intervalo, ni uno anterior', async () => {
+  const usuarias = api.aplicacion.get(UsuariasRepository, { strict: false });
+  const prisma = api.aplicacion.get(PrismaService, { strict: false });
+  const gastar = (intervalo: bigint) => usuarias.gastarIntervalo(api.usuaria.id, intervalo, prisma);
+
+  expect(await gastar(100n)).toBe(true);
+  expect(await gastar(100n)).toBe(false);
+  expect(await gastar(99n)).toBe(false);
+  expect(await gastar(101n)).toBe(true);
 });
 
 it('un código caducado o de otra cuenta se rechaza', async () => {
