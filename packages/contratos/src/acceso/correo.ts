@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 const CARACTERES_MAXIMOS = 254;
-const CORREO = /^[^\s@]+@[^\s@]+$/;
+const CORREO = /^[^\s@\p{Cc}]+@[^\s@\p{Cc}]+$/u;
 
 export const esquemaCorreo = z
   .string()

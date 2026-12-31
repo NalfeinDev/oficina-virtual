@@ -4,6 +4,7 @@ import { esquemaContrasenaNueva } from './contrasena.js';
 import { esquemaSeisCifras } from './segundo-factor.js';
 
 const CARACTERES_MAXIMOS_DEL_NOMBRE = 100;
+const SIN_CARACTERES_DE_CONTROL = /^\P{Cc}*$/u;
 const CARACTERES_MAXIMOS_DEL_SECRETO = 100;
 
 export const esquemaNombre = z
@@ -11,7 +12,11 @@ export const esquemaNombre = z
   .normalize('NFC')
   .trim()
   .min(1, 'Escribe un nombre.')
-  .max(CARACTERES_MAXIMOS_DEL_NOMBRE, `Como mucho, ${CARACTERES_MAXIMOS_DEL_NOMBRE} caracteres.`);
+  .max(CARACTERES_MAXIMOS_DEL_NOMBRE, `Como mucho, ${CARACTERES_MAXIMOS_DEL_NOMBRE} caracteres.`)
+  .regex(
+    SIN_CARACTERES_DE_CONTROL,
+    'El nombre lleva algún carácter que no se ve. Escríbelo otra vez.',
+  );
 
 export const esquemaSecretoDelEnlace = z
   .string()

@@ -15,6 +15,8 @@ it.each([
   ['V', true],
   ['v'.repeat(100), true],
   ['v'.repeat(101), false],
+  ['Ve\u0000ra', false],
+  ['Ve\nra', false],
 ])('el nombre «%s»: %s', (nombre, vale) => {
   expect(esquemaNombre.safeParse(nombre).success).toBe(vale);
 });

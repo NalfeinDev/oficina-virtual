@@ -19,12 +19,19 @@ it.each(['Vera@Ejemplo.TEST', '  vera@ejemplo.test\n'])(
   },
 );
 
-it.each(['', '   ', 'vera', 'vera@', '@ejemplo.test', 'a@b@c', 've ra@ejemplo.test'])(
-  'el correo "%s" no vale',
-  (correo) => {
-    expect(camposConError({ ...DATOS, correo })).toContain('correo');
-  },
-);
+it.each([
+  '',
+  '   ',
+  'vera',
+  'vera@',
+  '@ejemplo.test',
+  'a@b@c',
+  've ra@ejemplo.test',
+  've\u0000ra@ejemplo.test',
+  'vera@ejemplo\u007F.test',
+])('el correo "%s" no vale', (correo) => {
+  expect(camposConError({ ...DATOS, correo })).toContain('correo');
+});
 
 it('un correo de más de 254 caracteres no vale', () => {
   expect(camposConError({ ...DATOS, correo: correoDe(254) })).toEqual([]);

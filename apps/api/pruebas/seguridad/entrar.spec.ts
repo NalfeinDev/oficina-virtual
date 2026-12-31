@@ -72,6 +72,7 @@ it('en la base solo hay un hash Argon2id, y dos contraseñas iguales dan hashes 
 it.each([
   ['sin contraseña', { contrasena: '' }, 'contrasena'],
   ['sin correo', { correo: '' }, 'correo'],
+  ['con un carácter nulo en el correo', { correo: 've\u0000ra@ejemplo.test' }, 'correo'],
   ['con 129 caracteres', { contrasena: 'a'.repeat(129) }, 'contrasena'],
 ])('%s responde 400, señala el campo y no cuenta como intento', async (_caso, datos, campo) => {
   const respuesta = await api.enviar('/acceso/entrar', {
