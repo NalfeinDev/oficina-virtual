@@ -36,6 +36,10 @@ export class IntentosService {
     return [this.#crearContador('dispositivo', dispositivoId)];
   }
 
+  contadoresPropios(tipo: 'identificacion' | 'restablecer', usuariaId: string): Contador[] {
+    return [this.#crearContador(tipo, usuariaId)];
+  }
+
   async olvidar(contadores: Contador[], transaccion: Transaccion): Promise<void> {
     for (const contador of contadores.filter(({ tipo }) => tipo !== 'ip')) {
       await this.intentos.borrar(contador, transaccion);

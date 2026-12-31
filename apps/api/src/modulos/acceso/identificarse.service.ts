@@ -10,10 +10,17 @@ import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
 import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
+import type { Contador } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
 import { type MedioDelSegundoFactor, SegundoFactorService } from './segundo-factor.service.js';
 import { SesionesRepository } from './sesiones.repository.js';
 import { UsuariasRepository } from './usuarias.repository.js';
+
+interface Identificacion {
+  codigo: string;
+  contadores: Contador[];
+  peticionId: string;
+}
 
 @Injectable()
 export class IdentificarseService {
@@ -33,18 +40,19 @@ export class IdentificarseService {
   async identificar(
     sesion: SesionReconocida,
     { contrasena, codigo }: Identificarse,
-    { ip, navegador, peticionId }: OrigenDeLaPeticion,
+    { navegador, peticionId }: OrigenDeLaPeticion,
   ): Promise<void> {
     const { usuariaId } = sesion;
     const cuenta = await this.usuarias.leerCuenta(usuariaId);
 
+    const contadores = this.intentos.contadoresPropios('identificacion', usuariaId);
     let esBuenaLaContrasena = false;
     const medio = await this.intentos.intentar(
-      this.intentos.contadoresDe(cuenta.correo, ip),
+      contadores,
       async () => {
         esBuenaLaContrasena = await this.contrasenas.comprobar(contrasena, cuenta);
         if (!esBuenaLaContrasena) return undefined;
-        return this.#gastarCodigo(sesion, codigo, peticionId);
+        return this.#gastarCodigo(sesion, { codigo, contadores, peticionId });
       },
       async (haAgotadoLosLibres) => {
         if (esBuenaLaContrasena) {
@@ -60,12 +68,12 @@ export class IdentificarseService {
 
   #gastarCodigo(
     { id, usuariaId }: SesionReconocida,
-    codigo: string,
-    peticionId: string,
+    { codigo, contadores, peticionId }: Identificacion,
   ): Promise<MedioDelSegundoFactor | undefined> {
     return this.prisma.$transaction(async (transaccion) => {
       const medio = await this.segundoFactor.gastar(usuariaId, codigo, peticionId, transaccion);
       if (!medio) return undefined;
+      await this.intentos.olvidar(contadores, transaccion);
       await this.fallosDelCodigo.olvidar(usuariaId, transaccion);
       const ahora = this.reloj.ahora();
       await this.sesiones.apuntarIdentificacion(usuariaId, id, ahora, transaccion);

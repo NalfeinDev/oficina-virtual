@@ -154,7 +154,9 @@ it('identificarse exige las dos cosas, no admite el código ya usado y suma fall
   api.pasar(MEDIO_MINUTO);
   expect((await identificar(este, NUEVA)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
 
-  const { rows } = await api.base.query("SELECT fallos FROM intentos_acceso WHERE tipo = 'cuenta'");
+  const { rows } = await api.base.query(
+    "SELECT fallos FROM intentos_acceso WHERE tipo = 'identificacion'",
+  );
   expect(rows).toEqual([{ fallos: 2 }]);
   for (let i = 0; i < 3; i += 1) await identificar(este, NUEVA);
   expect((await identificar(este)).status).toBe(429);

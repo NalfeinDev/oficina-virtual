@@ -152,6 +152,8 @@ enum TipoDeIntento {
   recuperacion_cuenta
   recuperacion_ip
   codigo_fallido
+  identificacion
+  restablecer
 
   @@map("tipo_intento")
 }

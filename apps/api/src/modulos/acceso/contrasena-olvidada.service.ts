@@ -81,10 +81,11 @@ export class ContrasenaOlvidadaService {
     const datos = await this.usuarias.leerPresentacion(usuariaId);
     await this.contrasenaNueva.exigirQueSeaSegura(contrasena, datos);
     const nueva = await this.contrasenas.crear(contrasena);
-    const contadores = this.intentos.contadoresDe(datos.correo, ip);
+    const propios = this.intentos.contadoresPropios('restablecer', usuariaId);
+    const contadores = [...propios, ...this.intentos.contadoresDe(datos.correo, ip)];
 
     const medio = await this.intentos.intentar(
-      contadores,
+      propios,
       () => this.#guardar({ enlace, codigo, nueva, contadores, peticionId }),
       (haAgotadoLosLibres) => {
         if (haAgotadoLosLibres) this.avisos.avisar(usuariaId, 'varios_fallos');
