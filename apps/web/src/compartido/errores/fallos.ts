@@ -110,6 +110,32 @@ export const FALLOS = {
     explicacion: 'Ha pasado un tiempo y hay que volver a entrar. Es solo por seguridad.',
     boton: 'Entrar',
   },
+  enlaceQueNoVale: {
+    agente: 'coordinacion',
+    expresion: 'mediaSonrisa',
+    dibujo: 'relojDeArena',
+    frase: 'Esta invitación ya no abre la puerta, pero hacer otra es un momento.',
+    explicacion:
+      'El enlace ya se ha usado o ha pasado su media hora. Si terminaste, entra con tu contraseña; si no, pide otro a quien te dio este.',
+    boton: 'Ir a entrar',
+  },
+  enlaceIncompleto: {
+    agente: 'coordinacion',
+    expresion: 'despistado',
+    dibujo: 'papeles',
+    frase: 'A esta invitación le falta un trozo. Creo que se quedó en el mensaje.',
+    explicacion: 'Al enlace le falta un trozo. Vuelve al mensaje y ábrelo o cópialo entero.',
+    boton: 'Ir a entrar',
+  },
+  altaTerminada: {
+    agente: 'coordinacion',
+    expresion: 'mediaSonrisa',
+    dibujo: 'puerta',
+    frase: 'Todo preparado: ya tienes tu llave y la puerta está abierta.',
+    explicacion:
+      'Tu cuenta ya está lista. Los códigos de recuperación solo se enseñan una vez: si no los guardaste, crea otros en Configuración.',
+    boton: 'Ir a la oficina',
+  },
   recuperarEnObras: {
     agente: 'correo',
     expresion: 'mediaSonrisa',

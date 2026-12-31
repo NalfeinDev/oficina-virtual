@@ -6,10 +6,12 @@ Una oficina virtual en 3D para organizar la vida personal de una sola persona. C
 
 ![La oficina vista desde arriba: nueve zonas de colores con muebles hechos con cubos, la cafetería y la sala de juegos al fondo y la lista de departamentos a la izquierda](imagenes/oficina.png)
 
-**Está en desarrollo.** La oficina ya se puede recorrer, hecha con cubos. Todavía no guarda datos, no pide contraseña y no tiene modelos ni personajes en 3D.
+**Está en desarrollo.** Ya se entra con contraseña y código, y la oficina se puede recorrer, hecha con cubos. Los departamentos todavía no guardan nada, y no hay modelos ni personajes en 3D.
 
 ## Qué se puede hacer ya
 
+- Crear la cuenta en tres pasos, desde el enlace que da el servidor: contraseña, código del móvil y códigos de recuperación.
+- Entrar con contraseña y código, o con un código de recuperación si falta el móvil. Cambiar una contraseña olvidada desde la web todavía no se puede: la API ya lo hace y falta la pantalla.
 - Ver la oficina completa: nueve departamentos, cada uno con su color, sus muebles y su rótulo, y al fondo una cafetería y una sala de juegos.
 - Elegir un departamento con un clic en su zona o desde la lista. La cámara se acerca y se abre su panel, a la derecha o desde abajo según el ancho de la ventana. De momento solo presenta a su personaje y dice que está en obras.
 - Compartir o guardar la dirección de cada departamento, y usar atrás y adelante del navegador.
@@ -62,13 +64,13 @@ Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. 
 
 Cualquier ruta de la API exige una sesión, y las públicas se marcan una a una. Una prueba las recorre todas y falla si aparece una pública que no esté en la lista. Lo que modifica datos comprueba además que la petición salga de la propia web, y hay un límite de peticiones por IP.
 
-La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. La pantalla para entrar todavía no existe; la API ya funciona.
+La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. Sin sesión, el navegador solo descarga la pantalla de acceso: el código de la oficina llega después de entrar.
 
 La contraseña sola no abre nada: da un paso intermedio de 5 minutos que solo sirve para escribir el código de 6 cifras de una aplicación de autenticación. Cada código vale una vez, también si llegan dos peticiones iguales a la vez, porque gastarlo y abrir la sesión van en la misma transacción. Se puede confiar en un dispositivo durante 30 días para no escribir el código, pero nunca para saltarse la contraseña.
 
 ### No hay registro: la cuenta se crea desde el servidor
 
-`pnpm usuaria:alta` pregunta el correo y el nombre y enseña un enlace que vale 30 minutos. Se enseña una vez, en una pantalla aparte que desaparece, y en la base solo queda su hash. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
+`pnpm usuaria:alta` pregunta el correo y el nombre y enseña un enlace que vale 30 minutos. Se enseña una vez, en una pantalla aparte que desaparece, y en la base solo queda su hash. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Su secreto va detrás de `#`, que el navegador nunca manda al servidor, y la web lo quita de la barra en cuanto lo lee. El QR del segundo factor se dibuja en el propio navegador. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
 
 ### Recuperar la cuenta no rebaja la seguridad
 
@@ -110,6 +112,7 @@ El registro de auditoría va más allá: la aplicación añade filas y las lee, 
 
 - **Base de datos:** las pruebas de integración levantan con Testcontainers el mismo `compose.yaml` que se usa para desarrollar, con otro nombre, otro volumen y un puerto libre. Comprueban, entre otras cosas, los permisos de cada usuario.
 - **Navegador:** Playwright prueba la web ya compilada contra la API de verdad. Una de las pruebas para la API, comprueba el mensaje de error, la vuelve a arrancar y reintenta con el teclado. Cada pantalla pasa también por axe para buscar fallos de accesibilidad. Los recorridos principales se repiten en Chromium, Firefox y WebKit, a tamaño de ordenador y de iPhone.
+- **Acceso:** los recorridos crean la cuenta con el comando de verdad y entran con códigos calculados. Van por HTTPS, porque WebKit no guarda la cookie de la sesión sin él: el certificado se crea al empezar, vive solo en memoria y solo lo acepta el navegador de pruebas.
 
 ### Precauciones con las dependencias
 
@@ -168,7 +171,7 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | Comando | Qué hace |
 |---|---|
 | `pnpm dev` | Arranca todo para desarrollar |
-| `pnpm medir` | Compila la web y la abre con un medidor de fps. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
+| `pnpm medir` | Compila la web y la abre con un medidor de fps. Necesita `pnpm dev` en marcha y haber entrado antes. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
 | `pnpm bd:migrar` | Aplica las migraciones pendientes. `pnpm dev` ya lo hace |
 | `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
 | `pnpm usuaria:alta` | Crea la cuenta, o la rehace, y enseña el enlace para terminar el alta |

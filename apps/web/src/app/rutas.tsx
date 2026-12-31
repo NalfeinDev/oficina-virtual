@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
 
+import { PaginaAlta } from '../acceso/alta/PaginaAlta';
 import { PaginaEntrar } from '../acceso/entrar/PaginaEntrar';
 import { PaginaContrasenaOlvidada } from '../acceso/PaginaContrasenaOlvidada';
 import { AbriendoLaOficina } from './AbriendoLaOficina';
@@ -31,6 +32,7 @@ export const rutas: RouteObject[] = [
     HydrateFallback: AbriendoLaOficina,
     children: [
       { path: '/entrar', Component: PaginaEntrar },
+      { path: '/alta', Component: PaginaAlta },
       { path: '/contrasena-olvidada', Component: PaginaContrasenaOlvidada },
       ...RUTAS_DE_DESARROLLO,
       {

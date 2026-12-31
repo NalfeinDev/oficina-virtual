@@ -15,9 +15,15 @@ const PANTALLAS: Partial<Record<ErrorDeApi['codigo'], Fallo>> = {
   DEMASIADAS_PETICIONES: 'demasiadosIntentos',
   ORIGEN_NO_PERMITIDO: 'sinPermiso',
   SIN_SESION: 'sesionCaducada',
+  ENLACE_NO_VALIDO: 'enlaceQueNoVale',
+  ALTA_CADUCADA: 'enlaceQueNoVale',
 };
 
-const FALLOS_QUE_TAPAN_EL_FORMULARIO: Fallo[] = ['falloNuestro', 'demasiadosIntentos'];
+const FALLOS_QUE_TAPAN_EL_FORMULARIO: Fallo[] = [
+  'falloNuestro',
+  'demasiadosIntentos',
+  'enlaceQueNoVale',
+];
 
 const SIN_CONEXION =
   'No hay conexión con la oficina. Mira si tienes internet y vuelve a intentarlo: lo que has escrito sigue aquí.';

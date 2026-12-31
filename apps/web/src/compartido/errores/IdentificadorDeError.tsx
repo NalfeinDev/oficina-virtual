@@ -1,13 +1,8 @@
 import { Copy } from 'lucide-react';
 
+import { AVISOS_AL_COPIAR } from '../copiar/avisos-al-copiar';
+import { useCopiar } from '../copiar/useCopiar';
 import { Button } from '../interfaz/button';
-import { useCopiar } from './useCopiar';
-
-const AVISOS = {
-  sinCopiar: '',
-  copiado: 'Copiado',
-  noSePuede: 'No se ha podido copiar: selecciónalo a mano.',
-};
 
 export function IdentificadorDeError({ identificador }: { identificador: string }) {
   const { resultado, copiar } = useCopiar(identificador);
@@ -20,7 +15,7 @@ export function IdentificadorDeError({ identificador }: { identificador: string 
           <Copy aria-hidden className="size-4" />
         </Button>
       </p>
-      <output>{AVISOS[resultado]}</output>
+      <output>{AVISOS_AL_COPIAR[resultado]}</output>
     </div>
   );
 }

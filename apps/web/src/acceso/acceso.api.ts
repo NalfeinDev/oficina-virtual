@@ -1,9 +1,22 @@
+import {
+  type AbrirAlta,
+  type AltaAbierta,
+  type ElegirContrasena,
+  esquemaAltaAbierta,
+  type TerminarAlta,
+} from '@oficina/contratos/acceso/alta';
 import type { Codigo } from '@oficina/contratos/acceso/codigo';
 import {
   type Entrar,
   esquemaResultadoDeEntrar,
   type ResultadoDeEntrar,
 } from '@oficina/contratos/acceso/entrar';
+import {
+  type CodigosDeRecuperacion,
+  esquemaCodigosDeRecuperacion,
+  esquemaSecretoNuevo,
+  type SecretoNuevo,
+} from '@oficina/contratos/acceso/segundo-factor';
 
 import { enviar, pedir } from '../compartido/api/cliente';
 
@@ -13,4 +26,25 @@ export function enviarContrasena(cuerpo: Entrar): Promise<ResultadoDeEntrar> {
 
 export function enviarCodigo(cuerpo: Codigo): Promise<void> {
   return enviar('/acceso/codigo', { metodo: 'POST', cuerpo });
+}
+
+export function abrirAlta(cuerpo: AbrirAlta, signal: AbortSignal): Promise<AltaAbierta> {
+  return pedir('/acceso/alta/abrir', {
+    metodo: 'POST',
+    cuerpo,
+    signal,
+    esquema: esquemaAltaAbierta,
+  });
+}
+
+export function enviarContrasenaNueva(cuerpo: ElegirContrasena): Promise<SecretoNuevo> {
+  return pedir('/acceso/alta/contrasena', { metodo: 'POST', cuerpo, esquema: esquemaSecretoNuevo });
+}
+
+export function enviarPrimerCodigo(cuerpo: TerminarAlta): Promise<CodigosDeRecuperacion> {
+  return pedir('/acceso/alta/terminar', {
+    metodo: 'POST',
+    cuerpo,
+    esquema: esquemaCodigosDeRecuperacion,
+  });
 }
