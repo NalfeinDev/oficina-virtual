@@ -52,6 +52,7 @@ it('con la contraseña correcta pide el código, sin contar un fallo', async () 
 
   expect(respuesta.status).toBe(200);
   expect(respuesta.body).toEqual({ siguiente: 'codigo' });
+  expect(respuesta.headers['set-cookie']).toEqual([expect.stringMatching(/^__Host-paso=/)]);
   expect(leerFallos()).toEqual({ ip: 0, cuenta: 0 });
 });
 

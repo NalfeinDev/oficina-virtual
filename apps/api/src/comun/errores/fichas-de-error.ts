@@ -35,6 +35,15 @@ export const FICHAS_DE_ERROR = {
     estado: HttpStatus.UNAUTHORIZED,
     mensaje: 'El correo o la contraseña no coinciden.',
   },
+  CODIGO_NO_VALIDO: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Ese código no es correcto o ya se ha usado. Prueba con el siguiente.',
+  },
+  PASO_CADUCADO: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje:
+      'Ha pasado demasiado tiempo o ha habido muchos fallos. Escribe otra vez tu contraseña.',
+  },
   DEMASIADOS_INTENTOS: {
     estado: HttpStatus.TOO_MANY_REQUESTS,
     mensaje: 'Demasiados intentos seguidos. Espera un poco y vuelve a probar.',

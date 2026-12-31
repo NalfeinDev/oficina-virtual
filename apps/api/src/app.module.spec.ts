@@ -10,9 +10,11 @@ import {
   PETICIONES_ESTRICTAS_POR_MINUTO,
   PETICIONES_POR_MINUTO,
 } from './comun/guards/limite-de-peticiones.js';
+import { type Paso, PasoActual } from './modulos/acceso/decoradores/paso.js';
 import { crearAplicacion, ORIGEN } from '../pruebas/apoyo/crear-aplicacion.js';
 import { listarRutas } from '../pruebas/apoyo/rutas.js';
 
+const RUTAS_CON_PASO = ['POST /acceso/codigo'];
 const RUTAS_PUBLICAS = ['POST /acceso/entrar', 'GET /servicio/estado'];
 
 @Controller('puertas')
@@ -31,6 +33,13 @@ class ControladorDePuertas {
   @SerializeOptions({ schema: z.string() })
   sinUsuaria(@UsuariaActual() usuariaId: string) {
     return usuariaId;
+  }
+
+  @Publica()
+  @Get('sin-paso')
+  @SerializeOptions({ schema: z.string() })
+  sinPaso(@PasoActual() { id }: Paso) {
+    return id;
   }
 }
 
@@ -54,17 +63,25 @@ it('solo son públicas las rutas de la lista permitida', async () => {
   expect(publicas.map(({ nombre }) => nombre)).toEqual(RUTAS_PUBLICAS);
 });
 
+it('solo aceptan el paso intermedio las rutas previstas', async () => {
+  ({ aplicacion } = await crearAplicacion());
+
+  const conPaso = listarRutas(aplicacion).filter(({ exigePaso }) => exigePaso);
+
+  expect(conPaso.map(({ nombre }) => nombre)).toEqual(RUTAS_CON_PASO);
+});
+
 it('todas las demás responden 401 sin sesión', async () => {
   const api = await abrir();
   const cerradas = listarRutas(aplicacion).filter(({ esPublica }) => !esPublica);
 
   expect(cerradas.map(({ nombre }) => nombre)).toContain('GET /puertas');
-  for (const { nombre, metodo, direccion } of cerradas) {
+  for (const { nombre, metodo, direccion, exigePaso } of cerradas) {
     const { status, body } = await api[metodo](`/api${direccion}`).set('Origin', ORIGEN);
     expect({ nombre, status, codigo: body.codigo }).toEqual({
       nombre,
       status: 401,
-      codigo: 'SIN_SESION',
+      codigo: exigePaso ? 'PASO_CADUCADO' : 'SIN_SESION',
     });
   }
 });
@@ -84,11 +101,14 @@ it('si la base no responde, no se abre: falla sin contar nada', async () => {
   expect(respuesta.body.codigo).toBe('ERROR_INTERNO');
 });
 
-it('una ruta pública que pide la usuaria falla en vez de inventarla', async () => {
-  const api = await abrir();
+it.each(['sin-usuaria', 'sin-paso'])(
+  'una ruta pública que pide lo que no exige falla en vez de inventarlo: %s',
+  async (ruta) => {
+    const api = await abrir();
 
-  expect((await api.get('/api/puertas/sin-usuaria')).status).toBe(500);
-});
+    expect((await api.get(`/api/puertas/${ruta}`)).status).toBe(500);
+  },
+);
 
 it.each([
   ['el propio', ORIGEN, 204],

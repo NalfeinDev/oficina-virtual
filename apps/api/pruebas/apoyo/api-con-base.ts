@@ -48,6 +48,13 @@ export class ApiConBase {
       .send(cuerpo);
   }
 
+  leer(ruta: string, cookies: string[]): request.Test {
+    return request(this.aplicacion.getHttpServer())
+      .get(`/api${ruta}`)
+      .set('X-Forwarded-For', this.#ipDeLaPrueba())
+      .set('Cookie', cookies.join('; '));
+  }
+
   async abrir(): Promise<void> {
     const { puerto, contrasenas } = inject('baseDePruebas');
     this.base = await conectarComo('oficina_migraciones');

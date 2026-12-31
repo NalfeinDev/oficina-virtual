@@ -29,6 +29,10 @@ export class IntentosRepository {
     await transaccion.intentoDeAcceso.updateMany({ where: contador, data: recuento });
   }
 
+  async borrar({ tipo, claveHash }: Contador, transaccion: Transaccion): Promise<void> {
+    await transaccion.intentoDeAcceso.deleteMany({ where: { tipo, claveHash } });
+  }
+
   async devolver({ tipo, claveHash }: Contador): Promise<void> {
     await this.prisma.intentoDeAcceso.updateMany({
       where: { tipo, claveHash, fallos: { gt: 0 } },

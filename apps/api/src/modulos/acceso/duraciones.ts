@@ -1,0 +1,10 @@
+const MS_POR_MINUTO = 60_000;
+const MS_POR_DIA = 24 * 60 * MS_POR_MINUTO;
+
+export const MS_DEL_PASO = 5 * MS_POR_MINUTO;
+export const MS_DE_LA_SESION = 30 * MS_POR_DIA;
+export const MS_DE_LA_CONFIANZA = 30 * MS_POR_DIA;
+
+export function sumarMs(fecha: Date, ms: number): Date {
+  return new Date(fecha.getTime() + ms);
+}

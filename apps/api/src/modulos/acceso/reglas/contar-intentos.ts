@@ -1,4 +1,4 @@
-export const FALLOS_LIBRES = { cuenta: 5, ip: 20 } as const;
+export const FALLOS_LIBRES = { cuenta: 5, dispositivo: 5, ip: 20 } as const;
 
 export type TipoDeContador = keyof typeof FALLOS_LIBRES;
 

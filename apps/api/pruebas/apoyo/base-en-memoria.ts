@@ -31,6 +31,12 @@ export class TablaEnMemoria {
     return fila ? { ...fila } : null;
   }
 
+  async findUniqueOrThrow(consulta: Consulta) {
+    const fila = await this.findUnique(consulta);
+    if (!fila) throw new Error('No existe');
+    return fila;
+  }
+
   async create({ data }: { data: Fila }) {
     const fila = { id: randomUUID(), ...this.#porDefecto, ...data };
     this.filas.push(fila);
@@ -83,6 +89,9 @@ export class BaseEnMemoria {
 
 function cumple(fila: Fila, where: Condicion): boolean {
   return Object.entries(where).every(([campo, esperado]) => {
+    if (campo === 'OR' && Array.isArray(esperado)) {
+      return esperado.some((opcion) => cumple(fila, opcion));
+    }
     if (campo === 'tipo_claveHash' && esObjeto(esperado)) return cumple(fila, esperado);
     if (!esObjeto(esperado)) return Object.is(fila[campo], esperado);
     return Object.entries(esperado).every(
