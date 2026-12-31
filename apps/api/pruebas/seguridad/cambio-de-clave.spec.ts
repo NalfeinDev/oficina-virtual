@@ -39,6 +39,7 @@ const variables = (claves: string) => {
     CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
     CORREO_REMITENTE: 'oficina@ejemplo.test',
     ORIGEN_PUBLICO: 'https://oficina.test',
+    PROXIES_DE_CONFIANZA: '10.0.0.1',
   };
 };
 const cambiar = () => cambiarClave(variables(`${CLAVE_1},${CLAVE_2}`));

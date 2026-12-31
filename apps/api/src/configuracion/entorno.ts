@@ -43,6 +43,11 @@ const esquemaLlavero = z
     claves: new Map(entradas.map(({ version, clave }) => [version, createSecretKey(clave, 'hex')])),
   }));
 
+const ACLARACIONES: Record<string, string> = {
+  PROXIES_DE_CONFIANZA:
+    ': es la IP del proxy, y sin ella todas las visitas contarían como una sola',
+};
+
 const PUERTO_CON_TLS = 465;
 const PUERTO_CON_STARTTLS = 587;
 const ESTE_EQUIPO = ['localhost', '127.0.0.1'];
@@ -63,22 +68,29 @@ const esquemaServidorDeCorreo = z
   .refine(({ username, password }) => estaBienEscapado(username + password))
   .transform(describirServidorDeCorreo);
 
-const esquemaEntorno = z.object({
-  DIRECCION: z.ipv4(),
-  PUERTO: esquemaPuerto,
-  BD_PUERTO: esquemaPuerto.default(PUERTO_DE_LA_BASE_POR_DEFECTO),
-  BD_CONTRASENA_APP: z.string().min(1),
-  CLAVES_DE_CIFRADO: esquemaLlavero,
-  PIMIENTAS: esquemaLlavero,
-  CORREO_SALIENTE: esquemaServidorDeCorreo,
-  CORREO_REMITENTE: z.email(),
-  ORIGEN_PUBLICO: z.string().refine(esUnOrigenSeguro),
-  PROXIES_DE_CONFIANZA: z
-    .string()
-    .default('')
-    .transform((lista) => lista.split(SEPARADOR).filter(Boolean))
-    .pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]))),
-});
+interface Publicacion {
+  ORIGEN_PUBLICO?: string;
+  PROXIES_DE_CONFIANZA?: string[];
+}
+
+const esquemaEntorno = z
+  .object({
+    DIRECCION: z.ipv4(),
+    PUERTO: esquemaPuerto,
+    BD_PUERTO: esquemaPuerto.default(PUERTO_DE_LA_BASE_POR_DEFECTO),
+    BD_CONTRASENA_APP: z.string().min(1),
+    CLAVES_DE_CIFRADO: esquemaLlavero,
+    PIMIENTAS: esquemaLlavero,
+    CORREO_SALIENTE: esquemaServidorDeCorreo,
+    CORREO_REMITENTE: z.email(),
+    ORIGEN_PUBLICO: z.string().refine(esUnOrigenSeguro),
+    PROXIES_DE_CONFIANZA: z
+      .string()
+      .default('')
+      .transform((lista) => lista.split(SEPARADOR).filter(Boolean))
+      .pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]))),
+  })
+  .refine(diceCualEsSuProxy, { path: ['PROXIES_DE_CONFIANZA'], when: () => true });
 
 export type Entorno = z.infer<typeof esquemaEntorno>;
 
@@ -93,6 +105,11 @@ export function leerEntorno(variables: Record<string, string | undefined>): Ento
   const nombres = new Set(resultado.error.issues.map(({ path }) => String(path[0])));
   const problemas = [...nombres].map((nombre) => describirProblema(nombre, variables[nombre]));
   throw new ErrorDeEntorno(`Revisa las variables de entorno. ${problemas.join(' ')}`);
+}
+
+function diceCualEsSuProxy({ ORIGEN_PUBLICO, PROXIES_DE_CONFIANZA }: Publicacion): boolean {
+  if (!ORIGEN_PUBLICO?.startsWith('https:')) return true;
+  return Boolean(PROXIES_DE_CONFIANZA?.length);
 }
 
 function sonDistintas(valores: unknown[]): boolean {
@@ -129,5 +146,6 @@ function describirServidorDeCorreo(direccion: URL): ServidorDeCorreo {
 }
 
 function describirProblema(nombre: string, valor: string | undefined): string {
-  return valor ? `${nombre} no es válida.` : `Falta ${nombre}.`;
+  if (valor) return `${nombre} no es válida.`;
+  return `Falta ${nombre}${ACLARACIONES[nombre] ?? ''}.`;
 }

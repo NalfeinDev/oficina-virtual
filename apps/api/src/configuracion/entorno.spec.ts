@@ -11,6 +11,7 @@ const ENTORNO_VALIDO = {
   CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
   CORREO_REMITENTE: 'oficina@ejemplo.test',
   ORIGEN_PUBLICO: 'https://oficina.test',
+  PROXIES_DE_CONFIANZA: '10.0.0.1',
 };
 
 function mensajeDeError(variables: Record<string, string | undefined>): string {
@@ -40,7 +41,7 @@ describe('leerEntorno', () => {
       BD_PUERTO: 5433,
       BD_CONTRASENA_APP: 'inventada',
       ORIGEN_PUBLICO: 'https://oficina.test',
-      PROXIES_DE_CONFIANZA: [],
+      PROXIES_DE_CONFIANZA: ['10.0.0.1'],
     });
   });
 
@@ -164,6 +165,19 @@ describe('leerEntorno', () => {
     expect(mensajeDeError({ ...ENTORNO_VALIDO, CLAVES_DE_CIFRADO: claves })).toBe(
       'Revisa las variables de entorno. CLAVES_DE_CIFRADO no es válida.',
     );
+  });
+
+  it.each([undefined, ''])('publicada con https no arranca sin saber su proxy: %o', (proxies) => {
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, PROXIES_DE_CONFIANZA: proxies })).toBe(
+      'Revisa las variables de entorno. Falta PROXIES_DE_CONFIANZA: es la IP del proxy, ' +
+        'y sin ella todas las visitas contarían como una sola.',
+    );
+  });
+
+  it('en local no hace falta ningún proxy', () => {
+    const local = { ORIGEN_PUBLICO: 'http://localhost:5173', PROXIES_DE_CONFIANZA: '' };
+
+    expect(leerEntorno({ ...ENTORNO_VALIDO, ...local }).PROXIES_DE_CONFIANZA).toEqual([]);
   });
 
   it('separa por comas los servidores de confianza', () => {

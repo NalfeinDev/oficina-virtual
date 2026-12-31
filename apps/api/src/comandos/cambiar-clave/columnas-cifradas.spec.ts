@@ -17,6 +17,7 @@ const VARIABLES = {
   CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
   CORREO_REMITENTE: 'oficina@ejemplo.test',
   ORIGEN_PUBLICO: 'https://oficina.test',
+  PROXIES_DE_CONFIANZA: '10.0.0.1',
 };
 const llavero = leerEntorno(VARIABLES).CLAVES_DE_CIFRADO;
 const antiguo = leerEntorno({ ...VARIABLES, CLAVES_DE_CIFRADO: CLAVE_1 }).CLAVES_DE_CIFRADO;
