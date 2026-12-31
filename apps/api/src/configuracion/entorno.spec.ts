@@ -7,6 +7,7 @@ const ENTORNO_VALIDO = {
   PUERTO: '3000',
   BD_CONTRASENA_APP: 'inventada',
   CLAVES_DE_CIFRADO: `1:${'a'.repeat(64)}`,
+  PIMIENTAS: `1:${'b'.repeat(64)}`,
   ORIGEN_PUBLICO: 'https://oficina.test',
 };
 
@@ -24,6 +25,7 @@ describe('leerEntorno', () => {
   it('devuelve los valores ya convertidos e ignora las variables ajenas', () => {
     expect(leerEntorno({ ...ENTORNO_VALIDO, HOME: '/inventado' })).toEqual({
       CLAVES_DE_CIFRADO: { versionActual: 1, claves: expect.any(Map) },
+      PIMIENTAS: { versionActual: 1, claves: expect.any(Map) },
       DIRECCION: '127.0.0.1',
       PUERTO: 3000,
       BD_PUERTO: 5433,
@@ -33,20 +35,24 @@ describe('leerEntorno', () => {
     });
   });
 
-  it.each(['DIRECCION', 'PUERTO', 'BD_CONTRASENA_APP', 'CLAVES_DE_CIFRADO', 'ORIGEN_PUBLICO'])(
-    'dice que falta %s, tanto ausente como vacía',
-    (nombre) => {
-      const mensaje = `Revisa las variables de entorno. Falta ${nombre}.`;
+  it.each([
+    'DIRECCION',
+    'PUERTO',
+    'BD_CONTRASENA_APP',
+    'CLAVES_DE_CIFRADO',
+    'PIMIENTAS',
+    'ORIGEN_PUBLICO',
+  ])('dice que falta %s, tanto ausente como vacía', (nombre) => {
+    const mensaje = `Revisa las variables de entorno. Falta ${nombre}.`;
 
-      expect(mensajeDeError({ ...ENTORNO_VALIDO, [nombre]: undefined })).toBe(mensaje);
-      expect(mensajeDeError({ ...ENTORNO_VALIDO, [nombre]: '' })).toBe(mensaje);
-    },
-  );
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, [nombre]: undefined })).toBe(mensaje);
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, [nombre]: '' })).toBe(mensaje);
+  });
 
   it('nombra todas las que faltan a la vez', () => {
     expect(mensajeDeError({})).toBe(
       'Revisa las variables de entorno. Falta DIRECCION. Falta PUERTO. ' +
-        'Falta BD_CONTRASENA_APP. Falta CLAVES_DE_CIFRADO. Falta ORIGEN_PUBLICO.',
+        'Falta BD_CONTRASENA_APP. Falta CLAVES_DE_CIFRADO. Falta PIMIENTAS. Falta ORIGEN_PUBLICO.',
     );
   });
 

@@ -49,6 +49,7 @@ const esquemaEntorno = z.object({
   BD_PUERTO: esquemaPuerto.default(PUERTO_DE_LA_BASE_POR_DEFECTO),
   BD_CONTRASENA_APP: z.string().min(1),
   CLAVES_DE_CIFRADO: esquemaLlavero,
+  PIMIENTAS: esquemaLlavero,
   ORIGEN_PUBLICO: z.string().refine(esUnOrigenSeguro),
   PROXIES_DE_CONFIANZA: z
     .string()

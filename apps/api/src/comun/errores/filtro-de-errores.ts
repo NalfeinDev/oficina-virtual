@@ -13,15 +13,20 @@ export class FiltroDeErrores implements ExceptionFilter {
     const peticion = http.getRequest<Request>();
     const codigo = clasificarError(error);
     const { estado, mensaje } = FICHAS_DE_ERROR[codigo];
+    const detalles = error instanceof ErrorDeDominio ? error.detalles : {};
 
     if (codigo === 'ERROR_INTERNO') peticion.log.error({ err: error }, 'Error inesperado');
 
-    const respuesta = esquemaErrorDeApi.parse({
+    const cuerpo = esquemaErrorDeApi.parse({
       codigo,
       mensaje,
       peticionId: peticion.id,
-      campos: error instanceof ErrorDeDominio ? error.campos : undefined,
+      ...detalles,
     });
-    http.getResponse<Response>().status(estado).json(respuesta);
+    const respuesta = http.getResponse<Response>();
+    if (detalles.esperaEnSegundos) {
+      respuesta.setHeader('Retry-After', String(detalles.esperaEnSegundos));
+    }
+    respuesta.status(estado).json(cuerpo);
   }
 }

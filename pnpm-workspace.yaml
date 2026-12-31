@@ -9,6 +9,7 @@ minimumReleaseAgeExclude: []
 strictDepBuilds: true
 allowBuilds:
   '@prisma/engines': false
+  argon2: false
   prisma: false
   msw: false
   cpu-features: false

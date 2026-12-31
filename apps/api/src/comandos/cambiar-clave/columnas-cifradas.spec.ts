@@ -13,6 +13,7 @@ const VARIABLES = {
   PUERTO: '3000',
   BD_CONTRASENA_APP: 'inventada',
   CLAVES_DE_CIFRADO: `${CLAVE_1},2:${'b'.repeat(64)}`,
+  PIMIENTAS: CLAVE_1,
   ORIGEN_PUBLICO: 'https://oficina.test',
 };
 const llavero = leerEntorno(VARIABLES).CLAVES_DE_CIFRADO;

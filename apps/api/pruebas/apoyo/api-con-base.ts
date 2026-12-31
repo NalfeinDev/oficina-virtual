@@ -1,0 +1,95 @@
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Client } from 'pg';
+import request from 'supertest';
+import { afterAll, afterEach, beforeAll, beforeEach, inject } from 'vitest';
+
+import { conectarComo } from '../conexion.js';
+import { crearUsuaria, type UsuariaDePruebas } from '../fabricas/usuaria.js';
+import { crearAplicacion, ORIGEN } from './crear-aplicacion.js';
+
+const INICIO = new Date('2026-12-01T10:00:00Z');
+const PROXY_LOCAL = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
+
+interface Envio {
+  ip?: string;
+  cookies?: string[];
+  origen?: string;
+}
+
+export class ApiConBase {
+  aplicacion!: NestExpressApplication;
+  base!: Client;
+  lineas: Record<string, unknown>[] = [];
+  usuaria!: UsuariaDePruebas;
+  ahora = INICIO;
+  readonly #propias: string[] = [];
+  #pruebasEmpezadas = 0;
+
+  pasar(ms: number): void {
+    this.ahora = new Date(this.ahora.getTime() + ms);
+  }
+
+  async crearOtraUsuaria(): Promise<UsuariaDePruebas> {
+    const usuaria = await crearUsuaria(this.aplicacion);
+    this.#propias.push(usuaria.id);
+    return usuaria;
+  }
+
+  enviar(
+    ruta: string,
+    cuerpo: object,
+    { ip = this.#ipDeLaPrueba(), cookies = [], origen = ORIGEN }: Envio = {},
+  ): request.Test {
+    return request(this.aplicacion.getHttpServer())
+      .post(`/api${ruta}`)
+      .set('Origin', origen)
+      .set('X-Forwarded-For', ip)
+      .set('Cookie', cookies.join('; '))
+      .send(cuerpo);
+  }
+
+  async abrir(): Promise<void> {
+    const { puerto, contrasenas } = inject('baseDePruebas');
+    this.base = await conectarComo('oficina_migraciones');
+    const { aplicacion, lineas } = await crearAplicacion({
+      entorno: {
+        BD_PUERTO: puerto,
+        BD_CONTRASENA_APP: contrasenas.oficina_app,
+        PROXIES_DE_CONFIANZA: PROXY_LOCAL,
+      },
+      ahora: () => this.ahora,
+    });
+    this.aplicacion = aplicacion;
+    this.lineas = lineas;
+  }
+
+  async empezarPrueba(): Promise<void> {
+    this.ahora = INICIO;
+    this.#pruebasEmpezadas += 1;
+    this.usuaria = await this.crearOtraUsuaria();
+  }
+
+  async limpiar(): Promise<void> {
+    await this.base.query('DELETE FROM usuarias WHERE id = ANY($1)', [this.#propias]);
+    await this.base.query('DELETE FROM intentos_acceso');
+    await this.base.query('DELETE FROM auditoria');
+  }
+
+  async cerrar(): Promise<void> {
+    await this.aplicacion.close();
+    await this.base.end();
+  }
+
+  #ipDeLaPrueba(): string {
+    return `198.51.100.${this.#pruebasEmpezadas}`;
+  }
+}
+
+export function prepararApiConBase(): ApiConBase {
+  const api = new ApiConBase();
+  beforeAll(() => api.abrir());
+  beforeEach(() => api.empezarPrueba());
+  afterEach(() => api.limpiar());
+  afterAll(() => api.cerrar());
+  return api;
+}

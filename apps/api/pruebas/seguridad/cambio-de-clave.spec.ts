@@ -35,6 +35,7 @@ const variables = (claves: string) => {
     BD_PUERTO: String(puerto),
     BD_CONTRASENA_APP: contrasenas.oficina_app,
     CLAVES_DE_CIFRADO: claves,
+    PIMIENTAS: CLAVE_1,
     ORIGEN_PUBLICO: 'https://oficina.test',
   };
 };

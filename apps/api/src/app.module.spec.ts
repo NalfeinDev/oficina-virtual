@@ -6,11 +6,14 @@ import { z } from 'zod';
 
 import { Publica } from './comun/decoradores/publica.js';
 import { UsuariaActual } from './comun/decoradores/usuaria-actual.js';
-import { PETICIONES_POR_MINUTO } from './comun/guards/limite-de-peticiones.js';
+import {
+  PETICIONES_ESTRICTAS_POR_MINUTO,
+  PETICIONES_POR_MINUTO,
+} from './comun/guards/limite-de-peticiones.js';
 import { crearAplicacion, ORIGEN } from '../pruebas/apoyo/crear-aplicacion.js';
 import { listarRutas } from '../pruebas/apoyo/rutas.js';
 
-const RUTAS_PUBLICAS = ['GET /servicio/estado'];
+const RUTAS_PUBLICAS = ['POST /acceso/entrar', 'GET /servicio/estado'];
 
 @Controller('puertas')
 class ControladorDePuertas {
@@ -135,6 +138,20 @@ it('pasado el límite responde 429, y cuenta igual en todas las rutas', async ()
   expect(respuesta.status).toBe(429);
   expect(respuesta.body.codigo).toBe('DEMASIADAS_PETICIONES');
   expect(Number(respuesta.headers['retry-after'])).toBeGreaterThan(0);
+});
+
+it('entrar tiene un límite más corto, que no gastan las demás rutas', async () => {
+  const api = await abrir();
+  const entrar = () => api.post('/api/acceso/entrar').set('Origin', ORIGEN).send({});
+  for (let i = 0; i < PETICIONES_ESTRICTAS_POR_MINUTO; i += 1) {
+    await api.get('/api/servicio/estado');
+  }
+  for (let i = 0; i < PETICIONES_ESTRICTAS_POR_MINUTO; i += 1) {
+    expect((await entrar()).status).toBe(400);
+  }
+
+  expect((await entrar()).status).toBe(429);
+  expect((await api.get('/api/servicio/estado')).status).toBe(200);
 });
 
 it('quien llama no puede cambiar de IP para saltarse el límite', async () => {

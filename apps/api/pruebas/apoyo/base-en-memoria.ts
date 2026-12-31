@@ -1,0 +1,108 @@
+import { randomUUID } from 'node:crypto';
+
+type Fila = Record<string, unknown>;
+type Condicion = Record<string, unknown>;
+
+interface Consulta {
+  where: Condicion;
+}
+
+const COMPARACIONES: Record<string, (valor: number, limite: number) => boolean> = {
+  gt: (valor, limite) => valor > limite,
+  lt: (valor, limite) => valor < limite,
+  lte: (valor, limite) => valor <= limite,
+};
+
+const CAMBIOS: Record<string, (valor: number, cantidad: number) => number> = {
+  increment: (valor, cantidad) => valor + cantidad,
+  decrement: (valor, cantidad) => valor - cantidad,
+};
+
+export class TablaEnMemoria {
+  filas: Fila[] = [];
+  readonly #porDefecto: Fila;
+
+  constructor(porDefecto: Fila = {}) {
+    this.#porDefecto = porDefecto;
+  }
+
+  async findUnique({ where }: Consulta) {
+    const [fila] = this.#buscar(where);
+    return fila ? { ...fila } : null;
+  }
+
+  async create({ data }: { data: Fila }) {
+    const fila = { id: randomUUID(), ...this.#porDefecto, ...data };
+    this.filas.push(fila);
+    return { ...fila };
+  }
+
+  async updateMany({ where, data }: Consulta & { data: Fila }) {
+    const encontradas = this.#buscar(where);
+    for (const fila of encontradas) cambiar(fila, data);
+    return { count: encontradas.length };
+  }
+
+  async deleteMany({ where }: Consulta) {
+    const encontradas = this.#buscar(where);
+    this.filas = this.filas.filter((fila) => !encontradas.includes(fila));
+    return { count: encontradas.length };
+  }
+
+  async upsert({ where, create, update }: Consulta & { create: Fila; update: Fila }) {
+    const { count } = await this.updateMany({ where, data: update });
+    return count > 0 ? this.findUnique({ where }) : this.create({ data: create });
+  }
+
+  #buscar(where: Condicion): Fila[] {
+    return this.filas.filter((fila) => cumple(fila, where));
+  }
+}
+
+export class BaseEnMemoria {
+  readonly usuaria = new TablaEnMemoria({ totpUltimoIntervalo: null });
+  readonly sesion = new TablaEnMemoria();
+  readonly dispositivoConfianza = new TablaEnMemoria();
+  readonly accesoPendiente = new TablaEnMemoria({ fallos: 0 });
+  readonly intentoDeAcceso = new TablaEnMemoria({ fallos: 0, siguienteIntentoEn: null });
+  readonly auditoria = new TablaEnMemoria();
+
+  async $transaction<T>(tarea: (transaccion: BaseEnMemoria) => Promise<T>): Promise<T> {
+    const tablas = Object.values(this).filter((valor) => valor instanceof TablaEnMemoria);
+    const copias = tablas.map(({ filas }) => structuredClone(filas));
+    try {
+      return await tarea(this);
+    } catch (error) {
+      for (const [posicion, tabla] of tablas.entries()) tabla.filas = copias[posicion] ?? [];
+      throw error;
+    }
+  }
+
+  onModuleDestroy(): void {}
+}
+
+function cumple(fila: Fila, where: Condicion): boolean {
+  return Object.entries(where).every(([campo, esperado]) => {
+    if (campo === 'tipo_claveHash' && esObjeto(esperado)) return cumple(fila, esperado);
+    if (!esObjeto(esperado)) return Object.is(fila[campo], esperado);
+    return Object.entries(esperado).every(
+      ([comparacion, limite]) =>
+        fila[campo] !== null &&
+        COMPARACIONES[comparacion]?.(Number(fila[campo]), Number(limite)) === true,
+    );
+  });
+}
+
+function cambiar(fila: Fila, data: Fila): void {
+  for (const [campo, valor] of Object.entries(data)) {
+    const [orden, cantidad] = esObjeto(valor) ? (Object.entries(valor)[0] ?? []) : [];
+    const calcular = orden === undefined ? undefined : CAMBIOS[orden];
+    fila[campo] = calcular ? calcular(Number(fila[campo]), Number(cantidad)) : valor;
+  }
+}
+
+function esObjeto(valor: unknown): valor is Record<string, unknown> {
+  return (
+    typeof valor === 'object' && valor !== null && Object.getPrototypeOf(valor) === Object.prototype
+  );
+}

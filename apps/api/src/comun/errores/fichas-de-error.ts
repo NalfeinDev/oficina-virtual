@@ -31,6 +31,18 @@ export const FICHAS_DE_ERROR = {
     estado: HttpStatus.TOO_MANY_REQUESTS,
     mensaje: 'Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.',
   },
+  CREDENCIALES_NO_VALIDAS: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'El correo o la contraseña no coinciden.',
+  },
+  DEMASIADOS_INTENTOS: {
+    estado: HttpStatus.TOO_MANY_REQUESTS,
+    mensaje: 'Demasiados intentos seguidos. Espera un poco y vuelve a probar.',
+  },
+  SERVICIO_OCUPADO: {
+    estado: HttpStatus.SERVICE_UNAVAILABLE,
+    mensaje: 'Hay demasiado trabajo a la vez. Vuelve a intentarlo en un momento.',
+  },
   RUTA_NO_ENCONTRADA: {
     estado: HttpStatus.NOT_FOUND,
     mensaje: 'Esto no existe o ha cambiado de sitio.',

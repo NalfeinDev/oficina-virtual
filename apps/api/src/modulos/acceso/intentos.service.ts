@@ -1,0 +1,65 @@
+import { Inject, Injectable } from '@nestjs/common';
+
+import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
+import { Reloj } from '../../comun/fechas/reloj.js';
+import { ENTORNO } from '../../configuracion/configuracion.module.js';
+import type { Entorno } from '../../configuracion/entorno.js';
+import { firmarConPimienta } from '../../infraestructura/cifrado/firmar.js';
+import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import { type Contador, IntentosRepository } from './intentos.repository.js';
+import {
+  calcularEsperaPendiente,
+  sumarFallo,
+  type TipoDeContador,
+} from './reglas/contar-intentos.js';
+
+@Injectable()
+export class IntentosService {
+  constructor(
+    private readonly intentos: IntentosRepository,
+    private readonly prisma: PrismaService,
+    private readonly reloj: Reloj,
+    @Inject(ENTORNO) private readonly entorno: Entorno,
+  ) {}
+
+  contadoresDe(correo: string, ip: string): Contador[] {
+    return [this.#crearContador('ip', ip), this.#crearContador('cuenta', correo)];
+  }
+
+  async intentar<T>(
+    contadores: Contador[],
+    comprobar: () => Promise<T | undefined>,
+  ): Promise<T | undefined> {
+    await this.#apuntar(contadores);
+    let haFallado = false;
+    try {
+      const resultado = await comprobar();
+      haFallado = resultado === undefined;
+      return resultado;
+    } finally {
+      if (!haFallado) await this.#devolver(contadores);
+    }
+  }
+
+  async #apuntar(contadores: Contador[]): Promise<void> {
+    const ahora = this.reloj.ahora();
+    await this.prisma.$transaction(async (transaccion) => {
+      for (const contador of contadores) await this.#sumar(contador, ahora, transaccion);
+    });
+  }
+
+  async #sumar(contador: Contador, ahora: Date, transaccion: Transaccion): Promise<void> {
+    const anterior = await this.intentos.leerYBloquear(contador, ahora, transaccion);
+    const esperaEnSegundos = calcularEsperaPendiente(anterior, ahora);
+    if (esperaEnSegundos > 0) throw new ErrorDeDominio('DEMASIADOS_INTENTOS', { esperaEnSegundos });
+    await this.intentos.guardar(contador, sumarFallo(contador.tipo, anterior, ahora), transaccion);
+  }
+
+  async #devolver(contadores: Contador[]): Promise<void> {
+    for (const contador of contadores) await this.intentos.devolver(contador);
+  }
+
+  #crearContador(tipo: TipoDeContador, valor: string): Contador {
+    return { tipo, claveHash: firmarConPimienta(tipo, valor, this.entorno.PIMIENTAS) };
+  }
+}

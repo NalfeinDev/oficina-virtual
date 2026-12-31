@@ -1,8 +1,10 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 import type { Llavero } from '../../configuracion/entorno.js';
+import { buscarClave } from './buscar-clave.js';
 
 const ALGORITMO = 'aes-256-gcm';
+const NOMBRE_DE_LA_CLAVE = 'clave de cifrado';
 const BYTES_DE_LA_VERSION = 1;
 const BYTES_DEL_VECTOR = 12;
 const BYTES_DE_LA_ETIQUETA = 16;
@@ -20,7 +22,7 @@ export interface LugarDelDato {
 
 export function cifrar(texto: string, lugar: LugarDelDato, llavero: Llavero): DatoCifrado {
   const vector = randomBytes(BYTES_DEL_VECTOR);
-  const clave = buscarClave(llavero, llavero.versionActual);
+  const clave = buscarClave(llavero, llavero.versionActual, NOMBRE_DE_LA_CLAVE);
   const cifrador = createCipheriv(ALGORITMO, clave, vector, {
     authTagLength: BYTES_DE_LA_ETIQUETA,
   }).setAAD(describirLugar(lugar));
@@ -29,7 +31,7 @@ export function cifrar(texto: string, lugar: LugarDelDato, llavero: Llavero): Da
 }
 
 export function descifrar(dato: DatoCifrado, lugar: LugarDelDato, llavero: Llavero): string {
-  const clave = buscarClave(llavero, leerVersionDeLaClave(dato));
+  const clave = buscarClave(llavero, leerVersionDeLaClave(dato), NOMBRE_DE_LA_CLAVE);
   const vector = dato.subarray(BYTES_DE_LA_VERSION, INICIO_DE_LA_ETIQUETA);
   const descifrador = createDecipheriv(ALGORITMO, clave, vector, {
     authTagLength: BYTES_DE_LA_ETIQUETA,
@@ -44,12 +46,6 @@ export function descifrar(dato: DatoCifrado, lugar: LugarDelDato, llavero: Llave
 
 export function leerVersionDeLaClave(dato: DatoCifrado): number | undefined {
   return dato[0];
-}
-
-function buscarClave({ claves }: Llavero, version: number | undefined) {
-  const clave = version && claves.get(version);
-  if (!clave) throw new Error(`Falta la versión ${version} de la clave de cifrado`);
-  return clave;
 }
 
 function describirLugar({ tabla, campo, registroId, usuariaId }: LugarDelDato): Buffer {

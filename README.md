@@ -64,6 +64,12 @@ Cualquier ruta de la API exige una sesión, y las públicas se marcan una a una.
 
 La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. La pantalla para entrar todavía no existe.
 
+### Adivinar la contraseña sale caro
+
+La contraseña se guarda como un hash Argon2id de 64 MiB. Antes se mezcla con un secreto que vive fuera de la base de datos: con una copia de la base no se puede ni empezar a probar. Si se endurecen los parámetros o se cambia el secreto, cada hash se renueva solo la siguiente vez que se acierta.
+
+Los fallos se cuentan por cuenta y por IP, en la base de datos, y cada intento se apunta antes de comprobarlo: mandar cien a la vez no permite probar más. A partir del límite hay que esperar cada vez más, hasta 15 minutos, pero nunca se bloquea para siempre. Un correo que no existe responde lo mismo, cuenta igual y tarda parecido que uno real.
+
 ### Lo sensible va cifrado, y su clave se puede cambiar
 
 Los campos sensibles se cifran uno a uno con AES-256-GCM antes de llegar a la base de datos. Cada dato queda ligado a su tabla, su campo, su fila y su dueña: si alguien lo copia a otro sitio, no se descifra. Lleva además la versión de la clave, y por eso se puede cambiar sin parar la aplicación ni perder datos.
@@ -124,6 +130,8 @@ openssl rand -hex 32
 Se aplican al crear la base de datos: cambiarlas después en el `.env` no las cambia dentro.
 
 Falta también la clave con la que se cifran los datos sensibles, `CLAVES_DE_CIFRADO`. Se genera con el mismo comando y lleva delante su número de versión: `1:` y las 64 cifras. Si se pierde, lo cifrado con ella no se recupera.
+
+Y por último `PIMIENTAS`, el secreto que refuerza las contraseñas. Tiene el mismo formato y debe ser otro distinto: `1:` y 64 cifras nuevas. Si se pierde, ninguna contraseña guardada vuelve a servir.
 
 **3. Arrancar**
 

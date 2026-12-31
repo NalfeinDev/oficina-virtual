@@ -21,6 +21,7 @@ const ENTORNO_SIN_BASE: Entorno = {
   BD_PUERTO: 1,
   BD_CONTRASENA_APP: 'inventada',
   CLAVES_DE_CIFRADO: crearLlavero(1),
+  PIMIENTAS: crearLlavero(1),
   ORIGEN_PUBLICO: ORIGEN,
   PROXIES_DE_CONFIANZA: [],
 };

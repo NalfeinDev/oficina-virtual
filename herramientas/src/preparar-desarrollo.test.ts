@@ -30,6 +30,7 @@ beforeEach(() => {
     BD_PUERTO: 5440,
     BD_CONTRASENA_APP: 'inventada',
     CLAVES_DE_CIFRADO: { versionActual: 1, claves: new Map() },
+    PIMIENTAS: { versionActual: 1, claves: new Map() },
     ORIGEN_PUBLICO: 'http://localhost:5173',
     PROXIES_DE_CONFIANZA: [],
   });

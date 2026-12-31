@@ -11,6 +11,7 @@ const ENTORNO = {
   DIRECCION,
   BD_CONTRASENA_APP: 'inventada',
   CLAVES_DE_CIFRADO: `1:${'a'.repeat(64)}`,
+  PIMIENTAS: `1:${'b'.repeat(64)}`,
   ORIGEN_PUBLICO: 'http://localhost:5173',
 };
 

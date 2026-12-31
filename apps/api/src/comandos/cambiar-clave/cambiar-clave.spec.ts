@@ -19,6 +19,7 @@ it('sin base de datos lo explica y dice que se puede repetir', async () => {
     BD_PUERTO: '1',
     BD_CONTRASENA_APP: 'contrasena-inventada',
     CLAVES_DE_CIFRADO: `1:${CLAVE}`,
+    PIMIENTAS: `1:${CLAVE}`,
     ORIGEN_PUBLICO: 'https://oficina.test',
   });
 
