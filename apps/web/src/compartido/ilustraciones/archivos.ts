@@ -1,4 +1,4 @@
-const ARCHIVOS = import.meta.glob<string>('./{retratos,escenas}/*.{avif,webp}', {
+const ARCHIVOS = import.meta.glob<string>('./{retratos,escenas,entrada}/*.{avif,webp}', {
   eager: true,
   query: '?no-inline',
   import: 'default',

@@ -6,6 +6,7 @@ import { Casilla } from '../../compartido/formularios/Casilla';
 import { Button } from '../../compartido/interfaz/button';
 import { CIFRAS_GRANDES } from '../cifras-grandes';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { KiroAsomado } from './kiro/KiroAsomado';
 import type { usePasoDeEntrar } from './usePasoDeEntrar';
 import { useFormularioDelCodigo } from './useFormularioDelCodigo';
 
@@ -46,7 +47,7 @@ export function PasoDelCodigo({ volverALaContrasena, ...destinos }: PropiedadesP
 
   const medio = formulario.conRecuperacion ? DE_RECUPERACION : DEL_MOVIL;
   return (
-    <MarcoDeAcceso titulo="Confirma que eres tú" frase={medio.frase}>
+    <MarcoDeAcceso titulo="Confirma que eres tú" frase={medio.frase} asomado={<KiroAsomado />}>
       <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-2">
         <CampoConAviso aviso={error ? redactarError(error) : undefined}>
           <Campo

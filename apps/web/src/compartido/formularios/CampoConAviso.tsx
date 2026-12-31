@@ -11,7 +11,7 @@ export function CampoConAviso({ aviso, children }: PropiedadesCampoConAviso) {
   return (
     <div data-con-aviso className="group flex flex-col">
       {children}
-      <div className="min-h-aviso group-has-aria-invalid:min-h-mensaje">
+      <div className="min-h-aviso group-has-aria-invalid:min-h-mensaje justo:min-h-mensaje">
         <AvisoDelFormulario mensaje={aviso} />
       </div>
     </div>

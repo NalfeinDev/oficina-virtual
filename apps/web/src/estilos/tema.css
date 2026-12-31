@@ -3,6 +3,7 @@
 @import '@fontsource/nunito/latin-700.css';
 @import '@fontsource/nunito/latin-800.css';
 
+@custom-variant justo (@media (max-height: 50rem));
 @custom-variant bajo (@media (max-height: 30rem));
 
 @theme static {
@@ -43,6 +44,7 @@
   --spacing-alto-panel: min(260px, 40dvh);
 
   --animate-tarjeta: aparecer 200ms ease-out both;
+  --animate-respirar: respirar 4s ease-in-out infinite;
   --animate-asomarse: asomarse 360ms 100ms ease-out both;
 
   --ease-camara: linear(
@@ -83,6 +85,12 @@
   from {
     opacity: 0;
     translate: 0 1rem;
+  }
+}
+
+@keyframes respirar {
+  50% {
+    transform: scaleY(1.009);
   }
 }
 

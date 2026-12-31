@@ -1,10 +1,12 @@
 import { Eye, EyeOff } from 'lucide-react';
-import { useState } from 'react';
+import { type MouseEvent, useState } from 'react';
 
 import { Button } from '../interfaz/button';
 import { Campo, type PropiedadesCampo } from './Campo';
 
 type PropiedadesCampoContrasena = Omit<PropiedadesCampo, 'type' | 'boton'>;
+
+const conservarElFoco = (evento: MouseEvent) => evento.preventDefault();
 
 export function CampoContrasena(propiedades: PropiedadesCampoContrasena) {
   const [seVe, setSeVe] = useState(false);
@@ -23,6 +25,7 @@ export function CampoContrasena(propiedades: PropiedadesCampoContrasena) {
           size="icono"
           aria-label="Ver la contraseña"
           aria-pressed={seVe}
+          onMouseDown={conservarElFoco}
           onClick={() => setSeVe(!seVe)}
         >
           <Icono aria-hidden className="size-5" />

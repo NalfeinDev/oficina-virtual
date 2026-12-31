@@ -7,6 +7,8 @@ import { Campo } from '../../compartido/formularios/Campo';
 import { CampoContrasena } from '../../compartido/formularios/CampoContrasena';
 import { Button } from '../../compartido/interfaz/button';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { KiroAsomado } from './kiro/KiroAsomado';
+import { useFocoDentro } from './kiro/useFocoDentro';
 import type { useFormularioDeContrasena } from './useFormularioDeContrasena';
 
 const HA_CADUCADO =
@@ -18,7 +20,7 @@ interface PropiedadesPasoDeLaContrasena {
 }
 
 export function PasoDeLaContrasena({ formulario, haCaducado }: PropiedadesPasoDeLaContrasena) {
-  const { register, errors, enviar, estaEnviando, error, olvidarError } = formulario;
+  const { error, olvidarError } = formulario;
   const fallo = elegirFalloDePantalla(error);
   if (fallo) {
     return (
@@ -28,9 +30,20 @@ export function PasoDeLaContrasena({ formulario, haCaducado }: PropiedadesPasoDe
     );
   }
 
+  return <FormularioDeContrasena formulario={formulario} haCaducado={haCaducado} />;
+}
+
+function FormularioDeContrasena({ formulario, haCaducado }: PropiedadesPasoDeLaContrasena) {
+  const { register, errors, enviar, estaEnviando, error } = formulario;
+  const { tieneElFoco, vigilarElFoco } = useFocoDentro();
   const aviso = haCaducado ? HA_CADUCADO : undefined;
+
   return (
-    <MarcoDeAcceso titulo="Tu oficina te espera" frase="Entra y vemos qué hay para hoy.">
+    <MarcoDeAcceso
+      titulo="Tu oficina te espera"
+      frase="Entra y vemos qué hay para hoy."
+      asomado={<KiroAsomado debeTaparse={tieneElFoco} />}
+    >
       <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-1">
         <Campo
           etiqueta="Correo"
@@ -43,12 +56,14 @@ export function PasoDeLaContrasena({ formulario, haCaducado }: PropiedadesPasoDe
           {...register('correo')}
         />
         <CampoConAviso aviso={error ? redactarError(error) : aviso}>
-          <CampoContrasena
-            etiqueta="Contraseña"
-            autoComplete="current-password"
-            error={errors.contrasena?.message}
-            {...register('contrasena')}
-          />
+          <div {...vigilarElFoco}>
+            <CampoContrasena
+              etiqueta="Contraseña"
+              autoComplete="current-password"
+              error={errors.contrasena?.message}
+              {...register('contrasena')}
+            />
+          </div>
         </CampoConAviso>
         <Button type="submit" estaCargando={estaEnviando}>
           {estaEnviando ? 'Comprobando…' : 'Entrar'}

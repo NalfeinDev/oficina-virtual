@@ -39,6 +39,51 @@ async function llegarAlCodigo() {
   return pintado;
 }
 
+function mirarAKiro() {
+  const posturas = [...document.querySelectorAll<HTMLImageElement>('img[src*="/entrada/"]')];
+  const visibles = posturas.filter((postura) => !postura.classList.contains('opacity-0'));
+  return visibles.map(({ src }) => /kiro-\w+/.exec(src)?.[0]);
+}
+
+describe('Kiro, asomado a la tarjeta', () => {
+  it('se tapa los ojos en la contraseña, también al verla, y vuelve a mirar al salir', async () => {
+    pintarRutas('/entrar');
+    expect(mirarAKiro()).toEqual(['kiro-asomado']);
+
+    await userEvent.click(campoContrasena());
+    await waitFor(() => expect(mirarAKiro()).toEqual(['kiro-sinmirar']));
+    await userEvent.click(screen.getByRole('button', { name: 'Ver la contraseña' }));
+    expect(mirarAKiro()).toEqual(['kiro-sinmirar']);
+    expect(campoContrasena()).toHaveFocus();
+
+    await userEvent.click(campoCorreo());
+    await waitFor(() => expect(mirarAKiro()).toEqual(['kiro-asomado']));
+  });
+
+  it('en el segundo paso mira siempre', async () => {
+    await llegarAlCodigo();
+
+    expect(campoCodigo()).toHaveFocus();
+    expect(mirarAKiro()).toEqual(['kiro-asomado']);
+  });
+
+  it('tras una pantalla de error vuelve a mirar', async () => {
+    simularEnvio('/entrar', fallarCon('ERROR_INTERNO'));
+    pintarRutas('/entrar');
+    await userEvent.type(campoCorreo(), CORREO);
+    await userEvent.type(campoContrasena(), `${CONTRASENA}{Enter}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+
+    expect(mirarAKiro()).toEqual(['kiro-asomado']);
+  });
+
+  it('es un adorno: ni se lee ni recibe el foco', () => {
+    pintarRutas('/entrar');
+
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+});
+
 describe('correo y contraseña', () => {
   it('recibe diciendo que la oficina espera', () => {
     pintarRutas('/entrar');

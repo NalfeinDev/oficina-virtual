@@ -6,15 +6,16 @@ import { Tarjeta } from '../compartido/composicion/Tarjeta';
 interface PropiedadesMarcoDeAcceso {
   titulo: string;
   frase: string;
+  asomado?: ReactNode;
   children: ReactNode;
 }
 
-export function MarcoDeAcceso({ titulo, frase, children }: PropiedadesMarcoDeAcceso) {
+export function MarcoDeAcceso({ titulo, frase, asomado, children }: PropiedadesMarcoDeAcceso) {
   return (
     <SobreLaOficina>
-      <Tarjeta>
+      <Tarjeta asomado={asomado}>
         <h1 className="text-3xl font-extrabold lateral:text-titulo text-balance">{titulo}</h1>
-        <p className="mt-2 mb-7 text-tinta-suave bajo:mb-4">{frase}</p>
+        <p className="mt-2 mb-7 text-tinta-suave justo:mb-4">{frase}</p>
         <div className="flex flex-col gap-4">{children}</div>
       </Tarjeta>
     </SobreLaOficina>
