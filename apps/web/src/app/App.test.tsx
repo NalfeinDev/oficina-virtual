@@ -8,5 +8,5 @@ it('al abrir la web sin sesión, lo primero es entrar', async () => {
   simularSesion(fallarCon('SIN_SESION'));
   render(<App />);
 
-  expect(await screen.findByRole('heading', { name: 'Entrar en la oficina' })).toBeVisible();
+  expect(await screen.findByRole('button', { name: 'Entrar' })).toBeVisible();
 });

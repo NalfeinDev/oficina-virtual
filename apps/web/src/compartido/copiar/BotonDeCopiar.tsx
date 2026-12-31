@@ -18,7 +18,7 @@ export function BotonDeCopiar({ texto, etiqueta }: PropiedadesBotonDeCopiar) {
         <Copy aria-hidden className="size-4" />
         {etiqueta}
       </Button>
-      <output className="text-sm font-bold">{AVISOS_AL_COPIAR[resultado]}</output>
+      <output className="text-base font-bold">{AVISOS_AL_COPIAR[resultado]}</output>
     </div>
   );
 }

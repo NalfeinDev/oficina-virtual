@@ -1,9 +1,10 @@
 import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
 
 import { redactarError } from '../../compartido/api/contar-fallos';
-import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
 import { Campo } from '../../compartido/formularios/Campo';
+import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Button } from '../../compartido/interfaz/button';
+import { CIFRAS_GRANDES } from '../cifras-grandes';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
 import { AnadirAlMovil } from './AnadirAlMovil';
 import { NumeroDePaso } from './NumeroDePaso';
@@ -29,19 +30,20 @@ export function PasoAnadirElCodigo({
     >
       <NumeroDePaso paso={2} />
       <AnadirAlMovil secretoNuevo={secretoNuevo} />
-      <AvisoDelFormulario mensaje={errorGeneral ? redactarError(errorGeneral) : undefined} />
-      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-4">
-        <Campo
-          etiqueta="Escribe el código que te sale"
-          ayuda="Son 6 cifras y cambian cada 30 segundos."
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          className="text-xl tracking-widest"
-          error={errorDelCodigo}
-          {...campoDelCodigo}
-        />
-        <Button type="submit" disabled={estaEnviando}>
+      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-1">
+        <CampoConAviso aviso={errorGeneral ? redactarError(errorGeneral) : undefined}>
+          <Campo
+            etiqueta="Escribe el código que te sale"
+            ayuda="Son 6 cifras y cambian cada 30 segundos."
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            className={CIFRAS_GRANDES}
+            error={errorDelCodigo}
+            {...campoDelCodigo}
+          />
+        </CampoConAviso>
+        <Button type="submit" estaCargando={estaEnviando}>
           {estaEnviando ? 'Comprobando…' : 'Comprobar el código'}
         </Button>
       </form>

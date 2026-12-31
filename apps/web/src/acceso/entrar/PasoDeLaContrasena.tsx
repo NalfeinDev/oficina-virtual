@@ -1,12 +1,14 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 
 import { elegirFalloDePantalla, redactarError } from '../../compartido/api/contar-fallos';
 import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
-import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
+import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Campo } from '../../compartido/formularios/Campo';
 import { CampoContrasena } from '../../compartido/formularios/CampoContrasena';
 import { Button } from '../../compartido/interfaz/button';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { elegirSaludo } from './saludos';
 import type { useFormularioDeContrasena } from './useFormularioDeContrasena';
 
 const HA_CADUCADO =
@@ -19,27 +21,20 @@ interface PropiedadesPasoDeLaContrasena {
 
 export function PasoDeLaContrasena({ formulario, haCaducado }: PropiedadesPasoDeLaContrasena) {
   const { register, errors, enviar, estaEnviando, error, olvidarError } = formulario;
+  const [saludo] = useState(() => elegirSaludo(Math.random()));
   const fallo = elegirFalloDePantalla(error);
   if (fallo) {
     return (
       <PaginaDeError {...fallo} alPulsar={olvidarError}>
-        {fallo.fallo === 'demasiadosIntentos' && (
-          <div className="px-5 pb-3">
-            <HeOlvidadoLaContrasena />
-          </div>
-        )}
+        {fallo.fallo === 'demasiadosIntentos' && <HeOlvidadoLaContrasena />}
       </PaginaDeError>
     );
   }
 
   const aviso = haCaducado ? HA_CADUCADO : undefined;
   return (
-    <MarcoDeAcceso
-      titulo="Entrar en la oficina"
-      frase="¡Hola! Dime quién eres y te abro la puerta."
-    >
-      <AvisoDelFormulario mensaje={error ? redactarError(error) : aviso} />
-      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-4">
+    <MarcoDeAcceso {...saludo}>
+      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-1">
         <Campo
           etiqueta="Correo"
           type="email"
@@ -50,13 +45,15 @@ export function PasoDeLaContrasena({ formulario, haCaducado }: PropiedadesPasoDe
           error={errors.correo?.message}
           {...register('correo')}
         />
-        <CampoContrasena
-          etiqueta="Contraseña"
-          autoComplete="current-password"
-          error={errors.contrasena?.message}
-          {...register('contrasena')}
-        />
-        <Button type="submit" disabled={estaEnviando}>
+        <CampoConAviso aviso={error ? redactarError(error) : aviso}>
+          <CampoContrasena
+            etiqueta="Contraseña"
+            autoComplete="current-password"
+            error={errors.contrasena?.message}
+            {...register('contrasena')}
+          />
+        </CampoConAviso>
+        <Button type="submit" estaCargando={estaEnviando}>
           {estaEnviando ? 'Comprobando…' : 'Entrar'}
         </Button>
       </form>
@@ -69,7 +66,7 @@ function HeOlvidadoLaContrasena() {
   return (
     <Link
       to="/contrasena-olvidada"
-      className="flex min-h-toque items-center justify-center rounded-control text-sm font-bold underline outline-tinta focus-visible:outline-3"
+      className="flex min-h-toque items-center self-center rounded-base text-base font-bold text-principal underline decoration-2 underline-offset-4 outline-principal hover:text-principal-pulsado focus-visible:outline-3"
     >
       He olvidado la contraseña
     </Link>

@@ -46,7 +46,7 @@ export function OficinaEn3D({
           tabIndex={0}
           aria-label="Cámara de la oficina"
           aria-describedby={ID_DE_LA_AYUDA}
-          className="relative h-full outline-none after:pointer-events-none after:absolute after:inset-1 after:rounded-superficie after:outline-tinta focus-visible:after:outline-3"
+          className="relative h-full outline-none after:pointer-events-none after:absolute after:inset-1 after:rounded-base after:outline-tinta focus-visible:after:outline-3"
         >
           <Canvas
             orthographic

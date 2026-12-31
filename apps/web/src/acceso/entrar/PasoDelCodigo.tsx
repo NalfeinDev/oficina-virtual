@@ -1,9 +1,10 @@
 import { elegirFalloDePantalla, redactarError } from '../../compartido/api/contar-fallos';
 import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
-import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
+import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Campo } from '../../compartido/formularios/Campo';
 import { Casilla } from '../../compartido/formularios/Casilla';
 import { Button } from '../../compartido/interfaz/button';
+import { CIFRAS_GRANDES } from '../cifras-grandes';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
 import type { usePasoDeEntrar } from './usePasoDeEntrar';
 import { useFormularioDelCodigo } from './useFormularioDelCodigo';
@@ -13,7 +14,11 @@ const DEL_MOVIL = {
   etiqueta: 'Código de 6 cifras',
   ayuda: 'Está en tu aplicación de códigos y cambia cada 30 segundos.',
   cambiar: 'No tengo el móvil',
-  campo: { inputMode: 'numeric', autoComplete: 'one-time-code' },
+  campo: {
+    inputMode: 'numeric',
+    autoComplete: 'one-time-code',
+    className: CIFRAS_GRANDES,
+  },
 } as const;
 
 const DE_RECUPERACION = {
@@ -21,7 +26,11 @@ const DE_RECUPERACION = {
   etiqueta: 'Código de recuperación',
   ayuda: 'Uno de los diez que guardaste al empezar. Cada uno vale una sola vez.',
   cambiar: 'Usar el código del móvil',
-  campo: { inputMode: 'text', autoComplete: 'off' },
+  campo: {
+    inputMode: 'text',
+    autoComplete: 'off',
+    className: 'min-h-18 text-2xl font-bold tracking-wider',
+  },
 } as const;
 
 type PropiedadesPasoDelCodigo = Pick<
@@ -38,26 +47,26 @@ export function PasoDelCodigo({ volverALaContrasena, ...destinos }: PropiedadesP
   const medio = formulario.conRecuperacion ? DE_RECUPERACION : DEL_MOVIL;
   return (
     <MarcoDeAcceso titulo="Confirma que eres tú" frase={medio.frase}>
-      <AvisoDelFormulario mensaje={error ? redactarError(error) : undefined} />
-      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-4">
-        <Campo
-          etiqueta={medio.etiqueta}
-          ayuda={medio.ayuda}
-          type="text"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          className="text-xl tracking-widest"
-          error={errors.codigo?.message}
-          {...medio.campo}
-          {...register('codigo')}
-        />
+      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-2">
+        <CampoConAviso aviso={error ? redactarError(error) : undefined}>
+          <Campo
+            etiqueta={medio.etiqueta}
+            ayuda={medio.ayuda}
+            type="text"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            error={errors.codigo?.message}
+            {...medio.campo}
+            {...register('codigo')}
+          />
+        </CampoConAviso>
         <Casilla etiqueta="Confiar en este dispositivo durante 30 días" {...register('confiar')} />
-        <Button type="submit" disabled={estaEnviando}>
+        <Button type="submit" estaCargando={estaEnviando}>
           {estaEnviando ? 'Comprobando…' : 'Entrar'}
         </Button>
       </form>
-      <div className="flex flex-wrap justify-between gap-x-2">
+      <div className="-mx-5 flex flex-wrap justify-between">
         <Button variant="suave" onClick={formulario.cambiarDeMedio}>
           {medio.cambiar}
         </Button>

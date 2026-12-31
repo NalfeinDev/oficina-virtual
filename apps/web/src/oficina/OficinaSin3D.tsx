@@ -22,12 +22,12 @@ export function OficinaSin3D({
     <div
       className={cn(
         'h-full',
-        estaLaListaAbierta && 'lateral:pl-72',
+        estaLaListaAbierta && 'lateral:pl-76',
         hayPanel && 'max-lateral:pb-alto-panel lateral:pr-ancho-panel',
       )}
     >
       <div className="grid h-full place-items-center-safe overflow-y-auto px-margen pt-20 pb-margen">
-        <div className="rounded-superficie bg-superficie shadow-superficie">
+        <div className="rounded-base bg-superficie shadow-superficie">
           <PantallaDeError fallo={fallo} alPulsar={alReintentar} />
         </div>
       </div>

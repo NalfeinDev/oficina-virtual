@@ -29,8 +29,8 @@ export function AnadirAlMovil({ secretoNuevo }: { secretoNuevo: SecretoNuevo }) 
   const textos = TEXTOS[dispositivo];
 
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-sm leading-5">{textos.explicacion}</p>
+    <div className="flex flex-col gap-5">
+      <p className="text-base leading-6">{textos.explicacion}</p>
       {'boton' in textos ? (
         <Button
           nativeButton={false}
@@ -43,11 +43,11 @@ export function AnadirAlMovil({ secretoNuevo }: { secretoNuevo: SecretoNuevo }) 
       ) : (
         <CodigoQr direccion={direccion} />
       )}
-      <div className="text-sm">
+      <div className="text-base">
         <p id="clave-para-copiar">O copia esta clave y pégala en tu aplicación:</p>
         <code
           aria-labelledby="clave-para-copiar"
-          className="block py-1 text-base break-words select-all"
+          className="block py-1 text-lg break-words select-all"
         >
           {separarEnGrupos(secreto)}
         </code>

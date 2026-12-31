@@ -40,6 +40,20 @@ describe.each(DEPARTAMENTOS)('color de %s', (id) => {
   });
 });
 
+it.each([
+  ['tinta', 'campo'],
+  ['tinta', 'campo-encima'],
+  ['principal', 'campo'],
+  ['superficie', 'principal'],
+  ['principal', 'superficie'],
+  ['principal', 'principal-suave'],
+  ['tinta-suave', 'apagado'],
+])('el texto de color %s se lee sobre %s', (texto, fondo) => {
+  expect(medirContraste(leerCanales(texto), leerCanales(fondo))).toBeGreaterThan(
+    CONTRASTE_PARA_TEXTO,
+  );
+});
+
 it.each(['superficie', 'fondo'])('el texto secundario se lee sobre %s', (fondo) => {
   expect(medirContraste(leerCanales('tinta-suave'), leerCanales(fondo))).toBeGreaterThan(
     CONTRASTE_PARA_TEXTO,

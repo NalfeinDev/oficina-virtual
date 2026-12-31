@@ -30,7 +30,7 @@ export function Rotulos({ contenedor, elegido }: PropiedadesRotulos) {
 
 function RotuloDeDepartamento({ avatar, nombre }: LugarConRotulo) {
   return (
-    <div className="rounded-control bg-superficie/90 px-2 py-0.5 shadow-superficie group-data-elegido:bg-tinta group-data-elegido:text-superficie">
+    <div className="rounded-base bg-superficie/90 px-2 py-0.5 shadow-superficie group-data-elegido:bg-tinta group-data-elegido:text-superficie">
       <p className="text-sm leading-5 font-bold">{avatar}</p>
       <p className="text-xs leading-4 group-data-[formato=corto]:hidden">{nombre}</p>
     </div>

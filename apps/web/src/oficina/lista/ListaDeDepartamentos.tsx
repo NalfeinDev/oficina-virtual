@@ -22,7 +22,7 @@ export function ListaDeDepartamentos({
   return (
     <nav
       aria-label="Departamentos"
-      className="absolute top-margen left-margen z-10 max-h-[calc(100dvh-6rem)] w-68 overflow-y-auto rounded-superficie bg-superficie p-2 text-tinta shadow-superficie"
+      className="absolute top-margen left-margen z-10 max-h-[calc(100dvh-6rem)] w-72 overflow-y-auto rounded-base bg-superficie p-2 text-tinta shadow-superficie"
     >
       <Button
         variant="suave"
@@ -54,13 +54,13 @@ function ElementoDeLaLista({ id }: { id: (typeof DEPARTAMENTOS)[number] }) {
     <li>
       <NavLink
         to={`/${id}`}
-        className="group flex min-h-toque items-center gap-3 rounded-control px-3 text-sm outline-tinta hover:bg-fondo focus-visible:outline-3 focus-visible:-outline-offset-3 aria-[current=page]:bg-fondo aria-[current=page]:font-bold"
+        className="group flex min-h-toque items-center gap-2.5 rounded-base px-2 text-base outline-principal hover:bg-campo focus-visible:outline-3 focus-visible:-outline-offset-3 aria-[current=page]:bg-principal-suave"
       >
         <IconoDeDepartamento departamento={id} />
         {FICHAS_DE_DEPARTAMENTOS[id].nombre}
         <Check
           aria-hidden
-          className="ml-auto hidden size-4 shrink-0 group-aria-[current=page]:block"
+          className="ml-auto hidden size-5 shrink-0 group-aria-[current=page]:block"
         />
       </NavLink>
     </li>

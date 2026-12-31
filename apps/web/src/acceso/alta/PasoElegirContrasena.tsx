@@ -1,8 +1,8 @@
 import type { AltaAbierta } from '@oficina/contratos/acceso/alta';
 
 import { redactarError } from '../../compartido/api/contar-fallos';
-import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
 import { Campo } from '../../compartido/formularios/Campo';
+import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { CampoContrasena } from '../../compartido/formularios/CampoContrasena';
 import { Button } from '../../compartido/interfaz/button';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
@@ -27,8 +27,7 @@ export function PasoElegirContrasena({ cuenta, formulario }: PropiedadesPasoEleg
       frase={`¡Qué alegría verte${cuenta ? `, ${cuenta.nombre}` : ''}! Preparamos tu llave en tres pasos.`}
     >
       <NumeroDePaso paso={1} />
-      <AvisoDelFormulario mensaje={errorGeneral ? redactarError(errorGeneral) : aviso} />
-      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-4">
+      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-1">
         {cuenta && (
           <Campo
             etiqueta="Tu correo"
@@ -38,14 +37,16 @@ export function PasoElegirContrasena({ cuenta, formulario }: PropiedadesPasoEleg
             value={cuenta.correo}
           />
         )}
-        <CampoContrasena
-          etiqueta="Contraseña nueva"
-          ayuda="Al menos 15 caracteres. Vale una frase que recuerdes, o la que te proponga tu móvil. Guárdala cuando te lo ofrezca."
-          autoComplete="new-password"
-          error={errorDeLaContrasena}
-          {...register('contrasena')}
-        />
-        <Button type="submit" disabled={estaEnviando}>
+        <CampoConAviso aviso={errorGeneral ? redactarError(errorGeneral) : aviso}>
+          <CampoContrasena
+            etiqueta="Contraseña nueva"
+            ayuda="Al menos 15 caracteres. Vale una frase que recuerdes, o la que te proponga tu móvil. Guárdala cuando te lo ofrezca."
+            autoComplete="new-password"
+            error={errorDeLaContrasena}
+            {...register('contrasena')}
+          />
+        </CampoConAviso>
+        <Button type="submit" estaCargando={estaEnviando}>
           {estaEnviando ? 'Guardando…' : 'Seguir'}
         </Button>
       </form>

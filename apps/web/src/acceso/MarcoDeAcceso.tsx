@@ -1,10 +1,6 @@
-import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 import type { ReactNode } from 'react';
 
-import { AgenteDibujado } from '../compartido/agentes/AgenteDibujado';
-import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
-
-const AGENTE_DE_LA_ENTRADA: Departamento = 'coordinacion';
+import { SobreLaOficina } from '../compartido/composicion/SobreLaOficina';
 
 interface PropiedadesMarcoDeAcceso {
   titulo: string;
@@ -14,25 +10,10 @@ interface PropiedadesMarcoDeAcceso {
 
 export function MarcoDeAcceso({ titulo, frase, children }: PropiedadesMarcoDeAcceso) {
   return (
-    <main className="flex min-h-dvh flex-col items-center bg-fondo px-margen py-6 text-tinta sm:justify-center">
-      <div className="w-full max-w-md">
-        <div className="flex items-end gap-3 px-5 bajo:hidden">
-          <svg aria-hidden viewBox="28 6 76 104" className="h-28 shrink-0">
-            <AgenteDibujado agente={AGENTE_DE_LA_ENTRADA} expresion="mediaSonrisa" />
-          </svg>
-          <p className="pb-5 leading-6">
-            «{frase}»
-            <span className="block text-sm text-tinta-suave">
-              {FICHAS_DE_DEPARTAMENTOS[AGENTE_DE_LA_ENTRADA].avatar}
-            </span>
-          </p>
-        </div>
-        <div className="-mx-1.5 h-3 rounded-full bg-mueble-madera bajo:hidden" />
-        <div className="mx-1.5 flex flex-col gap-5 rounded-b-superficie bg-superficie p-5 shadow-superficie sm:p-7 bajo:rounded-t-superficie">
-          <h1 className="text-2xl leading-8 font-bold">{titulo}</h1>
-          {children}
-        </div>
-      </div>
-    </main>
+    <SobreLaOficina>
+      <h1 className="text-titulo font-extrabold text-balance">{titulo}</h1>
+      <p className="mt-2 mb-7 text-tinta-suave bajo:mb-4">{frase}</p>
+      <div className="flex flex-col gap-4">{children}</div>
+    </SobreLaOficina>
   );
 }

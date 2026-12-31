@@ -22,19 +22,19 @@ export function PasoGuardarLosCodigos({ codigos, alAcabar }: PropiedadesPasoGuar
       frase="¡Tu llave funciona! Lo último: unas copias, por si un día pierdes el móvil."
     >
       <NumeroDePaso paso={3} />
-      <p className="text-sm leading-5">
+      <p className="text-base leading-6">
         Con uno de estos códigos podrás entrar sin el móvil. Cada uno vale una sola vez, y
         <strong> no se vuelven a enseñar</strong>. Guárdalos fuera del móvil: en papel o en tu
         ordenador.
       </p>
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-4 gap-y-1.5 rounded-control bg-fondo p-4 font-mono text-sm">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-6 gap-y-2 py-2 font-mono text-base">
         {codigos.map((codigo) => (
           <li key={codigo} className="select-all">
             {codigo}
           </li>
         ))}
       </ul>
-      <div className="flex flex-wrap gap-x-2">
+      <div className="-mx-5 flex flex-wrap justify-between">
         <BotonDeCopiar texto={codigos.join('\n')} etiqueta="Copiar los códigos" />
         <Button variant="suave" onClick={descargar}>
           <Download aria-hidden className="size-4" />

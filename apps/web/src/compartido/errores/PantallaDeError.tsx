@@ -1,5 +1,4 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
-import type { Ref } from 'react';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../departamentos/departamentos';
 import { Button } from '../interfaz/button';
@@ -14,7 +13,6 @@ interface PropiedadesPantallaDeError {
   agente?: Departamento;
   identificador?: string | undefined;
   esperaEnSegundos?: number | undefined;
-  tituloDeLaPagina?: Ref<HTMLHeadingElement>;
 }
 
 export function PantallaDeError({
@@ -23,30 +21,30 @@ export function PantallaDeError({
   agente = FALLOS[fallo].agente,
   identificador,
   esperaEnSegundos = 0,
-  tituloDeLaPagina,
 }: PropiedadesPantallaDeError) {
   const { expresion, dibujo, frase, explicacion, boton } = FALLOS[fallo];
-  const Titulo = tituloDeLaPagina ? 'h1' : 'h2';
 
   return (
     <div
-      role={tituloDeLaPagina ? undefined : 'alert'}
-      className="mx-auto flex max-w-sm flex-col items-center gap-4 p-5 text-center text-tinta"
+      role="alert"
+      className="mx-auto flex max-w-sm flex-col items-center gap-5 p-6 text-center text-tinta"
     >
-      <IlustracionDeError agente={agente} expresion={expresion} dibujo={dibujo} />
-      <div>
-        <p className="text-lg leading-7">«{frase}»</p>
-        <p className="text-sm text-tinta-suave">{FICHAS_DE_DEPARTAMENTOS[agente].avatar}</p>
+      <div className="w-48 max-w-full shrink-0">
+        <IlustracionDeError agente={agente} expresion={expresion} dibujo={dibujo} />
       </div>
-      <Titulo ref={tituloDeLaPagina} tabIndex={-1} className="text-sm leading-5 outline-none">
-        {explicacion}
-      </Titulo>
-      {esperaEnSegundos > 0 ? (
-        <BotonConEspera texto={boton} esperaEnSegundos={esperaEnSegundos} alPulsar={alPulsar} />
-      ) : (
-        <Button onClick={alPulsar}>{boton}</Button>
-      )}
-      {identificador && <IdentificadorDeError identificador={identificador} />}
+      <div>
+        <p className="text-xl leading-7 font-extrabold text-balance">«{frase}»</p>
+        <p className="mt-1 text-base text-tinta-suave">{FICHAS_DE_DEPARTAMENTOS[agente].avatar}</p>
+      </div>
+      <h2 className="text-base leading-6">{explicacion}</h2>
+      <div className="flex w-full flex-col gap-3">
+        {esperaEnSegundos > 0 ? (
+          <BotonConEspera texto={boton} esperaEnSegundos={esperaEnSegundos} alPulsar={alPulsar} />
+        ) : (
+          <Button onClick={alPulsar}>{boton}</Button>
+        )}
+        {identificador && <IdentificadorDeError identificador={identificador} />}
+      </div>
     </div>
   );
 }

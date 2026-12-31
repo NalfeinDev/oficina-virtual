@@ -13,13 +13,13 @@ export function Casilla({ etiqueta, error, ...propiedades }: PropiedadesCasilla)
 
   return (
     <div>
-      <label htmlFor={id} className="flex min-h-toque cursor-pointer items-center gap-3">
+      <label htmlFor={id} className="flex min-h-toque cursor-pointer items-center gap-3 text-base">
         <input
           id={id}
           type="checkbox"
           aria-invalid={error !== undefined}
           aria-describedby={error && idError}
-          className="size-5 shrink-0 accent-tinta outline-tinta focus-visible:outline-3 focus-visible:outline-offset-2"
+          className="size-6 shrink-0 accent-principal outline-principal focus-visible:outline-3 focus-visible:outline-offset-2"
           {...propiedades}
         />
         {etiqueta}

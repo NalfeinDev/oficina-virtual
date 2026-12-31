@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router';
 
 import { describirFallo } from '../../compartido/api/contar-fallos';
 import { tieneCodigo } from '../../compartido/api/error-de-api';
+import { Esperando } from '../../compartido/composicion/Esperando';
 import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
 import { PasosDelAlta } from './PasosDelAlta';
 import { useEnlaceDeAlta } from './useEnlaceDeAlta';
@@ -13,11 +14,7 @@ export function PaginaAlta() {
     useEnlaceDeAlta();
 
   if (estaAbriendo) {
-    return (
-      <output className="grid min-h-dvh place-items-center bg-fondo p-margen text-tinta">
-        Preparando tu sitio…
-      </output>
-    );
+    return <Esperando>Preparando tu sitio…</Esperando>;
   }
   if (tieneCodigo(error, 'ENLACE_NO_VALIDO')) {
     return <PaginaDeError fallo="enlaceQueNoVale" alPulsar={irAEntrar} />;

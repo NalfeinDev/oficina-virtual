@@ -25,7 +25,7 @@ it.each([
   simularSesion(fallarCon('SIN_SESION'));
   const { enrutador } = pintarRutas(direccion);
 
-  expect(await screen.findByRole('heading', { name: 'Entrar en la oficina' })).toBeVisible();
+  expect(await screen.findByRole('button', { name: 'Entrar' })).toBeVisible();
   expect(enrutador.state.location).toMatchObject({ pathname: '/entrar', search: busqueda });
   expect(cargarLaOficina).not.toHaveBeenCalled();
 });

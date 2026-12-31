@@ -22,7 +22,7 @@ prueba('sin sesión solo se descarga la pantalla de entrar', async ({ page }) =>
   page.on('request', (peticion) => descargas.push(peticion.url()));
   await page.goto('/gastos');
 
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Entrar en la oficina');
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
   await expect(page).toHaveURL('/entrar?volver=%2Fgastos');
   await expect(page).toHaveTitle(NOMBRE_APLICACION);
   await expect(botonEntrar(page)).toBeInViewport();

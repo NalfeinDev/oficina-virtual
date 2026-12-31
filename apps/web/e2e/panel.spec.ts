@@ -86,8 +86,10 @@ prueba('la letra sale de la propia web', async ({ page }) => {
   await expect(buscarPanel(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
-  expect(await page.evaluate(() => document.fonts.check('700 16px Nunito'))).toBe(true);
-  expect(new Set(letras).size).toBe(2);
+  for (const peso of [400, 700, 800]) {
+    expect(await page.evaluate((p) => document.fonts.check(`${p} 16px Nunito`), peso)).toBe(true);
+  }
+  expect(new Set(letras).size).toBe(3);
   expect(ajenas.filter((url) => !url.startsWith('data:') && !url.includes('/entrar'))).toEqual([]);
 });
 

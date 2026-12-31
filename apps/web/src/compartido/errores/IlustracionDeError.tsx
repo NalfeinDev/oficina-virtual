@@ -15,7 +15,7 @@ export function IlustracionDeError({ agente, expresion, dibujo }: PropiedadesIlu
   const Objeto = DIBUJOS[dibujo];
 
   return (
-    <svg aria-hidden viewBox="0 0 200 120" className="h-auto w-48 max-w-full shrink-0">
+    <svg aria-hidden viewBox="0 0 200 120" className="h-auto w-full">
       <ellipse cx="100" cy="110" rx="96" ry="10" className="fill-fondo" />
       <AgenteDibujado agente={agente} expresion={expresion} />
       <Objeto />

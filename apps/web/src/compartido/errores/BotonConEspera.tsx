@@ -19,7 +19,7 @@ export function BotonConEspera({ texto, esperaEnSegundos, alPulsar }: Propiedade
           Faltan {redactarEspera(restantes)}
         </p>
       )}
-      <output className="text-sm empty:hidden">{!hayQueEsperar && 'Ya puedes seguir.'}</output>
+      <output className="font-bold empty:hidden">{!hayQueEsperar && 'Ya puedes seguir.'}</output>
       <Button disabled={hayQueEsperar} onClick={alPulsar}>
         {texto}
       </Button>

@@ -23,8 +23,8 @@ export function GaleriaDeErrores() {
       <h1 className="mb-4 text-2xl font-bold">Pantallas de error</h1>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
         {NOMBRES.map((nombre) => (
-          <li key={nombre} className="rounded-superficie bg-superficie shadow-superficie">
-            <Link to={`/errores/${nombre}`} className="block p-3 text-sm font-bold underline">
+          <li key={nombre} className="rounded-base bg-superficie shadow-superficie">
+            <Link to={`/errores/${nombre}`} className="block p-3 text-base font-bold underline">
               {nombre}
             </Link>
             <PantallaDeError alPulsar={noHacerNada} {...inventarDetalles(nombre)} />
@@ -34,10 +34,7 @@ export function GaleriaDeErrores() {
       <h2 className="mt-8 mb-4 text-xl font-bold">Agentes</h2>
       <ul className="flex flex-wrap gap-4">
         {DEPARTAMENTOS.map((id) => (
-          <li
-            key={id}
-            className="rounded-superficie bg-superficie p-3 text-center shadow-superficie"
-          >
+          <li key={id} className="rounded-base bg-superficie p-3 text-center shadow-superficie">
             <svg aria-hidden viewBox="10 0 104 112" className="h-36">
               <AgenteDibujado agente={id} expresion="mediaSonrisa" />
             </svg>

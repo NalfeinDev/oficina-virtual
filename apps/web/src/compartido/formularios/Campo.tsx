@@ -23,12 +23,12 @@ export function Campo({
   const idError = `${id}-error`;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="font-bold">
+    <div className="flex flex-col">
+      <label htmlFor={id} className="mb-2 text-base font-bold">
         {etiqueta}
       </label>
       {ayuda && (
-        <p id={idAyuda} className="text-sm leading-5 text-tinta-suave">
+        <p id={idAyuda} className="-mt-1 mb-3 text-base leading-6 text-tinta-suave">
           {ayuda}
         </p>
       )}
@@ -38,13 +38,13 @@ export function Campo({
           aria-invalid={error !== undefined}
           aria-describedby={cn(ayuda && idAyuda, error && idError) || undefined}
           className={cn(
-            'min-h-toque w-full rounded-control border border-tinta-suave bg-superficie px-3 text-base outline-tinta focus-visible:outline-3 aria-invalid:border-2 aria-invalid:border-tinta',
-            boton && 'pr-12',
+            'min-h-control w-full scroll-mb-40 rounded-base border border-transparent bg-campo px-4 text-lg outline-principal transition-colors hover:bg-campo-encima focus-visible:border-principal focus-visible:outline-3 aria-invalid:border-tinta aria-invalid:inset-ring aria-invalid:inset-ring-tinta motion-reduce:transition-none',
+            boton && 'pr-14',
             className,
           )}
           {...propiedades}
         />
-        {boton && <div className="absolute inset-y-0 right-0 flex items-center">{boton}</div>}
+        {boton && <div className="absolute inset-y-0 right-1 flex items-center">{boton}</div>}
       </div>
       <MensajeDelCampo id={idError} mensaje={error} />
     </div>
