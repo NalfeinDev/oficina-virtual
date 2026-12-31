@@ -125,6 +125,7 @@ it.each([
   ['de 14 caracteres', 'a'.repeat(14)],
   ['de 129 caracteres', 'a'.repeat(129)],
   ['vacía', ''],
+  ['con su nombre', 'vera y sus barcos'],
 ])('una contraseña %s se rechaza', async (_caso, contrasena) => {
   const navegador = api.navegador();
   await navegador.enviar('/alta/abrir', { secreto: await pedirEnlace() });
@@ -133,6 +134,39 @@ it.each([
 
   expect(status).toBe(400);
   expect(Object.keys(body.campos)).toEqual(['contrasena']);
+});
+
+it.each([15, 128])('una contraseña de %i caracteres vale, y se entra con ella', async (largo) => {
+  const contrasena = 'ñ'.repeat(largo);
+  const navegador = api.navegador();
+  await navegador.enviar('/alta/abrir', { secreto: await pedirEnlace() });
+  const { body } = await navegador.enviar('/alta/contrasena', { contrasena });
+  const codigo = crearTotp(body.secreto).generate({ timestamp: api.ahora.getTime() });
+  expect((await navegador.enviar('/alta/terminar', { codigo })).status).toBe(200);
+
+  const datos = { correo: api.usuaria.correo, contrasena };
+  expect((await api.navegador().enviar('/entrar', datos)).body).toEqual({ siguiente: 'codigo' });
+});
+
+it('sin el servicio de contraseñas filtradas decide la lista propia, y el alta sigue', async () => {
+  vi.restoreAllMocks();
+  vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('sin red'));
+  const navegador = api.navegador();
+  await navegador.enviar('/alta/abrir', { secreto: await pedirEnlace() });
+  const elegir = (contrasena: string) => navegador.enviar('/alta/contrasena', { contrasena });
+
+  expect(Object.keys((await elegir('passwordpassword')).body.campos)).toEqual(['contrasena']);
+  expect((await elegir(NUEVA)).status).toBe(200);
+});
+
+it('el enlace y el código vacíos responden 400 y señalan el campo', async () => {
+  const { navegador } = await prepararFinal(await pedirEnlace());
+
+  const sinCodigo = await navegador.enviar('/alta/terminar', { codigo: '' });
+  const sinSecreto = await navegador.enviar('/alta/abrir', { secreto: '' });
+
+  expect([sinCodigo.status, Object.keys(sinCodigo.body.campos)]).toEqual([400, ['codigo']]);
+  expect([sinSecreto.status, Object.keys(sinSecreto.body.campos)]).toEqual([400, ['secreto']]);
 });
 
 it('a los 5 códigos malos hay que volver a abrir el enlace, que sigue valiendo', async () => {

@@ -25,6 +25,9 @@ afterEach(() => vi.restoreAllMocks());
 const pedir = (correo = api.usuaria.correo, ip?: string) =>
   api.navegador(ip).enviar('/contrasena/olvidada', { correo });
 
+const pedirDesde = async (ip: string, quien: string) =>
+  (await pedir(`${quien}@ejemplo.test`, ip)).status;
+
 async function recibirSecreto(): Promise<string> {
   expect((await pedir()).status).toBe(204);
   const carta = (await api.leerCartas()).findLast(({ texto }) => ENLACE.test(texto));
@@ -100,12 +103,53 @@ it('tres por hora y cuenta, se escriba como se escriba el correo', async () => {
   expect((await pedir()).status).toBe(204);
 });
 
+it('si el correo de la cuenta real tarda, la respuesta no espera', async () => {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const enviar = vi.spyOn(api.buzon, 'enviar').mockReturnValue(promise);
+
+  expect((await pedir()).status).toBe(204);
+
+  await vi.waitFor(() => expect(enviar).toHaveBeenCalledOnce());
+  resolve();
+});
+
+it.each([
+  ['correo', '/contrasena/olvidada', { correo: '' }],
+  ['secreto', '/contrasena/restablecer', { secreto: '', codigo: '123456', contrasena: NUEVA }],
+  ['codigo', '/contrasena/restablecer', { secreto: 'algo', codigo: '', contrasena: NUEVA }],
+  ['contrasena', '/contrasena/restablecer', { secreto: 'algo', codigo: '123456', contrasena: '' }],
+])('sin %s responde 400 y señala el campo', async (campo, ruta, datos) => {
+  const { status, body } = await api.navegador().enviar(ruta, datos);
+
+  expect({ status, campos: Object.keys(body.campos) }).toEqual({ status: 400, campos: [campo] });
+});
+
+it('no admite una contraseña filtrada, y el enlace sigue valiendo', async () => {
+  const secreto = await recibirSecreto();
+  vi.spyOn(
+    api.aplicacion.get(ContrasenasFiltradasService, { strict: false }),
+    'estaFiltrada',
+  ).mockResolvedValueOnce(true);
+
+  expect(Object.keys((await restablecer(secreto)).body.campos)).toEqual(['contrasena']);
+  expect((await restablecer(secreto)).status).toBe(204);
+});
+
 it('diez por hora e IP, aunque cada vez sea otro correo', async () => {
   for (let i = 0; i < 10; i += 1) {
     expect((await pedir(`nadie${i}@ejemplo.test`)).status).toBe(204);
   }
 
   expect((await pedir('nadie10@ejemplo.test')).status).toBe(429);
+});
+
+it('en IPv6 cuenta el bloque /64, y no más', async () => {
+  for (let i = 0; i < 10; i += 1) {
+    expect(await pedirDesde(`2001:db8:0:1:${i + 1}::1`, `nadie${i}`)).toBe(204);
+  }
+
+  expect(await pedirDesde('2001:db8:0:1:ffff::1', 'nadie10')).toBe(429);
+  expect(await pedirDesde('2001:db8:0:2::1', 'nadie10')).toBe(204);
 });
 
 it('pedir otro anula el anterior, y usado no vale', async () => {

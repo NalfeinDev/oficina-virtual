@@ -175,6 +175,21 @@ it('al volver a entrar cambia el identificador y la sesión anterior se cierra',
   });
 });
 
+it('con la cookie de una sesión caducada se puede entrar, y el identificador cambia', async () => {
+  const primera = await escribirCodigo(codigoActual(), await pedirPaso());
+  const caducada = `__Host-sesion=${leerCookiesNuevas(primera)['__Host-sesion']}`;
+  api.pasar(8 * 24 * 60 * MINUTO);
+  expect((await api.leer('/acceso/sesion', [caducada])).status).toBe(401);
+
+  const paso = await pedirPaso(undefined, [caducada]);
+  const segunda = await escribirCodigo(codigoActual(), paso, caducada);
+
+  const nueva = `__Host-sesion=${leerCookiesNuevas(segunda)['__Host-sesion']}`;
+  expect(nueva).not.toBe(caducada);
+  expect((await api.leer('/acceso/sesion', [nueva])).status).toBe(200);
+  expect(await contarSesiones()).toBe(1);
+});
+
 it('si falla la auditoría no se abre la sesión ni se gasta el código', async () => {
   const paso = await pedirPaso();
   await api.base.query('REVOKE INSERT ON auditoria FROM oficina_app');

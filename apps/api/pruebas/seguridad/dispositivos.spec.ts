@@ -1,13 +1,20 @@
-import { expect, it } from 'vitest';
+import { setTimeout as esperar } from 'node:timers/promises';
 
+import { afterEach, expect, it, vi } from 'vitest';
+
+import { ContrasenasService } from '../../src/modulos/acceso/contrasenas.service.js';
+import { SesionesService } from '../../src/modulos/acceso/sesiones.service.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import { leerCookiesNuevas } from '../apoyo/cookies.js';
 import { codigoDe, CONTRASENA, type UsuariaDePruebas } from '../fabricas/usuaria.js';
 
 const DIA = 24 * 60 * 60_000;
 const MALA = 'cinco patos en bicicleta';
+const MS_PARA_COLARSE = 1000;
 
 const api = prepararApiConBase();
+
+afterEach(() => vi.restoreAllMocks());
 
 const entrar = (cookies: string[], contrasena = CONTRASENA, usuaria = api.usuaria) =>
   api.enviar('/acceso/entrar', { correo: usuaria.correo, contrasena }, { cookies });
@@ -98,13 +105,38 @@ it('entrar desde un dispositivo de confianza no borra los fallos de la cuenta', 
   expect(rows).toEqual([{ fallos: 3 }]);
 });
 
-it('un dispositivo olvidado mientras entra no deja una confianza viva', async () => {
-  const dispositivo = await confiar();
+it('si se olvida justo antes de abrir la sesión, espera su turno y no vuelve a valer', async () => {
+  const ella = await api.entrarDelTodo({ confiar: true });
+  const dispositivo = `__Host-dispositivo=${ella.cookies['__Host-dispositivo']}`;
+  const [{ id }] = (await ella.leer('/dispositivos')).body.elementos;
+  const sesiones = api.aplicacion.get(SesionesService, { strict: false });
+  const abrir = sesiones.abrir.bind(sesiones);
+  let olvidando: ReturnType<typeof ella.borrar> | undefined;
+  vi.spyOn(sesiones, 'abrir').mockImplementationOnce(async (...argumentos) => {
+    olvidando = ella.borrar(`/dispositivos/${id}`);
+    await Promise.race([olvidando, esperar(MS_PARA_COLARSE)]);
+    return abrir(...argumentos);
+  });
 
-  const entrando = entrar([dispositivo]).then((respuesta) => respuesta);
-  await api.base.query('DELETE FROM dispositivos_confianza');
-  await entrando;
+  expect((await entrar([dispositivo])).body).toEqual({ siguiente: 'oficina' });
 
-  expect((await api.base.query('SELECT 1 FROM dispositivos_confianza')).rowCount).toBe(0);
+  expect((await olvidando)?.status).toBe(204);
+  expect(await api.contar('dispositivos_confianza')).toBe(0);
   expect((await entrar([dispositivo])).body).toEqual({ siguiente: 'codigo' });
+});
+
+it('si se olvida mientras se comprueba la contraseña, ya pide el código', async () => {
+  const ella = await api.entrarDelTodo({ confiar: true });
+  const [{ id }] = (await ella.leer('/dispositivos')).body.elementos;
+  const contrasenas = api.aplicacion.get(ContrasenasService, { strict: false });
+  const comprobar = contrasenas.comprobar.bind(contrasenas);
+  vi.spyOn(contrasenas, 'comprobar').mockImplementationOnce(async (...argumentos) => {
+    expect((await ella.borrar(`/dispositivos/${id}`)).status).toBe(204);
+    return comprobar(...argumentos);
+  });
+
+  const respuesta = await entrar([`__Host-dispositivo=${ella.cookies['__Host-dispositivo']}`]);
+
+  expect(respuesta.body).toEqual({ siguiente: 'codigo' });
+  expect(await api.contar('sesiones')).toBe(1);
 });

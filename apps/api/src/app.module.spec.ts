@@ -32,6 +32,19 @@ const RUTAS_PUBLICAS = [
   'POST /acceso/contrasena/restablecer',
   'GET /servicio/estado',
 ];
+const RUTAS_CON_LIMITE_ESTRICTO = [
+  'POST /acceso/entrar',
+  'POST /acceso/alta/abrir',
+  'POST /acceso/alta/contrasena',
+  'POST /acceso/contrasena/olvidada',
+  'POST /acceso/contrasena/restablecer',
+];
+const LIMITES_POR_HORA = {
+  'PUT /acceso/contrasena': 10,
+  'POST /acceso/segundo-factor': 10,
+  'POST /acceso/segundo-factor/confirmar': 10,
+  'POST /acceso/codigos-recuperacion': 5,
+};
 const RUTAS_QUE_EXIGEN_IDENTIFICARSE = [
   'PUT /acceso/contrasena',
   'POST /acceso/segundo-factor',
@@ -106,6 +119,19 @@ it('los cambios sensibles exigen identificarse de nuevo', async () => {
   const sensibles = listarRutas(aplicacion).filter(({ exigeIdentificarse }) => exigeIdentificarse);
 
   expect(sensibles.map(({ nombre }) => nombre)).toEqual(RUTAS_QUE_EXIGEN_IDENTIFICARSE);
+});
+
+it('cada ruta tiene el límite de peticiones previsto', async () => {
+  ({ aplicacion } = await crearAplicacion());
+  const rutas = listarRutas(aplicacion);
+
+  const estrictas = rutas.filter(({ tieneLimiteEstricto }) => tieneLimiteEstricto);
+  const porHora = rutas.flatMap(({ nombre, limitePorHora }) =>
+    limitePorHora ? [[nombre, limitePorHora]] : [],
+  );
+
+  expect(estrictas.map(({ nombre }) => nombre)).toEqual(RUTAS_CON_LIMITE_ESTRICTO);
+  expect(Object.fromEntries(porHora)).toEqual(LIMITES_POR_HORA);
 });
 
 it('todas las demás responden 401 sin sesión', async () => {

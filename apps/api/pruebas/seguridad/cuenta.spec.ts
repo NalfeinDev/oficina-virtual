@@ -77,11 +77,22 @@ it.each([
   ['una con su nombre', 'vera y sus barcos'],
   ['una de 14 caracteres', 'a'.repeat(14)],
   ['una de 129 caracteres', 'a'.repeat(129)],
+  ['una vacía', ''],
 ])('no admite %s', async (_caso, contrasena) => {
   const { status, body } = await cambiar(await api.entrarDelTodo(), contrasena);
 
   expect(status).toBe(400);
   expect(Object.keys(body.campos)).toEqual(['contrasena']);
+});
+
+it('no admite una filtrada', async () => {
+  const este = await api.entrarDelTodo();
+  vi.spyOn(
+    api.aplicacion.get(ContrasenasFiltradasService, { strict: false }),
+    'estaFiltrada',
+  ).mockResolvedValueOnce(true);
+
+  expect(Object.keys((await cambiar(este)).body.campos)).toEqual(['contrasena']);
 });
 
 it('doble clic: un solo cambio y un solo correo', async () => {
@@ -98,10 +109,13 @@ it('desde dos sesiones a la vez gana una, y la otra queda cerrada', async () => 
   const una = await api.entrarDelTodo();
   const otra = await api.entrarOtraVez();
 
-  await Promise.all([cambiar(una), cambiar(otra, 'nueve nubes de algodon')]);
+  const cambios = await Promise.all([cambiar(una), cambiar(otra, 'nueve nubes de algodon')]);
 
   const estados = [(await una.leer('/sesion')).status, (await otra.leer('/sesion')).status];
   expect(estados.toSorted((a, b) => a - b)).toEqual([200, 401]);
+  expect(cambios.map(({ status }) => status === 204)).toEqual(
+    estados.map((estado) => estado === 200),
+  );
 });
 
 it('si falla la auditoría no cambia nada, ni se cierran sesiones, ni se avisa', async () => {
@@ -219,6 +233,32 @@ it('el cambio de móvil caduca a los 10 minutos y a los 5 fallos', async () => {
   expect((await confirmar(este, generar(otro))).body.codigo).toBe('CAMBIO_CADUCADO');
 });
 
+it('sin código, o con letras, no confirma y no cuenta como fallo', async () => {
+  const este = await api.entrarDelTodo();
+  const secreto = await empezarCambioDeMovil(este);
+  for (const codigo of ['', '12345', 'abcdef', '', '12345']) {
+    const { status, body } = await confirmar(este, codigo);
+    expect([status, Object.keys(body.campos)]).toEqual([400, ['codigo']]);
+  }
+
+  expect((await confirmar(este, generar(secreto))).status).toBe(200);
+});
+
+it('si la sesión se cierra a mitad del cambio, al volver se empieza con otro secreto', async () => {
+  const este = await api.entrarDelTodo();
+  const primero = await empezarCambioDeMovil(este);
+  await este.enviar('/salir');
+  api.pasar(MEDIO_MINUTO);
+  await este.enviar('/entrar', { correo: api.usuaria.correo, contrasena: CONTRASENA });
+  const codigo = codigoDe(api.usuaria, api.ahora);
+  expect((await este.enviar('/codigo', { codigo, confiar: false })).status).toBe(204);
+
+  expect((await confirmar(este, generar(primero))).body.codigo).toBe('CAMBIO_CADUCADO');
+  const segundo = await empezarCambioDeMovil(este);
+  expect(segundo).not.toBe(primero);
+  expect((await confirmar(este, generar(segundo))).status).toBe(200);
+});
+
 it('dos confirmaciones a la vez, un solo cambio', async () => {
   const este = await api.entrarDelTodo();
   const codigo = generar(await empezarCambioDeMovil(este));
@@ -293,6 +333,7 @@ it('los códigos de otra usuaria no valen', async () => {
   api.usuaria = propia;
 
   expect((await entrarSinMovil(ajeno)).status).toBe(401);
+  expect((await entrarSinMovil('0123-4567-89AB')).status).toBe(401);
 });
 
 it('al cambiar de móvil los códigos de antes dejan de valer y se dan diez nuevos', async () => {

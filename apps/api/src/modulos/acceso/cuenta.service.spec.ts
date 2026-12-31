@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -17,6 +18,8 @@ import { EnviosService } from '../../infraestructura/correo-saliente/envios.serv
 import { crearTotp } from './reglas/totp.js';
 import { SesionesRepository } from './sesiones.repository.js';
 
+vi.mock('node:timers/promises', () => ({ setTimeout: () => Promise.resolve() }));
+
 const NUEVA = 'siete barcos de papel';
 const MINUTO = 60_000;
 const ENLACE = /restablecer#([\w-]{43})/;
@@ -29,6 +32,7 @@ let vera: UsuariaDePruebas;
 let navegador: Navegador;
 
 beforeEach(async () => {
+  Logger.overrideLogger(false);
   ahora = new Date('2026-12-01T10:00:00Z');
   base = new BaseEnMemoria();
   buzon = new BuzonDePruebas();
@@ -115,17 +119,33 @@ it('la cuarta petición en una hora espera a que se cumpla', async () => {
   expect(body.esperaEnSegundos).toBe(3600);
 });
 
-it('si el correo no sale, la respuesta no cambia y queda en la auditoría', async () => {
-  vi.spyOn(aplicacion.get(EnviosService, { strict: false }), 'encargar').mockImplementation(
-    (_preparar, alFallar) => void alFallar?.(),
-  );
+it('si el correo no sale ni al repetirlo, la respuesta no cambia y queda en la auditoría', async () => {
+  const enviar = vi.spyOn(buzon, 'enviar').mockRejectedValue(new Error('sin conexión'));
 
   const { status } = await navegador.enviar('/contrasena/olvidada', { correo: vera.correo });
 
   expect(status).toBe(204);
-  await vi.waitFor(() =>
-    expect(base.auditoria.filas.map(({ resultado }) => resultado)).toEqual(['correcto', 'fallido']),
-  );
+  await leerAsuntos();
+  expect(enviar).toHaveBeenCalledTimes(2);
+  expect(base.auditoria.filas.map(({ resultado }) => resultado)).toEqual(['correcto', 'fallido']);
+});
+
+it('si sale a la segunda, llega y no se apunta ningún fallo', async () => {
+  vi.spyOn(buzon, 'enviar').mockRejectedValueOnce(new Error('sin conexión'));
+
+  expect((await restablecer(await recibirSecreto())).status).toBe(204);
+  expect(base.auditoria.filas.map(({ resultado }) => resultado)).toEqual(['correcto', 'correcto']);
+});
+
+it('si no sale el aviso de contraseña cambiada, el cambio se mantiene', async () => {
+  await entrar();
+  vi.spyOn(buzon, 'enviar').mockRejectedValue(new Error('sin conexión'));
+
+  expect((await cambiarContrasena()).status).toBe(204);
+
+  await leerAsuntos();
+  const datos = { correo: vera.correo, contrasena: NUEVA };
+  expect((await navegador.enviar('/entrar', datos)).status).toBe(200);
 });
 
 it('restablecer se rechaza con un enlace inventado o un código malo, y al quinto se avisa', async () => {
