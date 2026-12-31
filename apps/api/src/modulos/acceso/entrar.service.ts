@@ -53,11 +53,9 @@ export class EntrarService {
     );
     if (!reconocida) return this.#rechazar(cuenta?.usuariaId, origen);
 
-    await this.#renovarSiEstaAnticuada(reconocida, contrasena);
-    const { usuariaId } = reconocida;
-    const sesion = await this.#abrirSiHayConfianza(usuariaId, origen, anteriores, contadores);
-    if (sesion) return { siguiente: 'oficina', sesion };
-    return { siguiente: 'codigo', paso: await this.pasos.empezarConCodigo(usuariaId) };
+    const alDia = await this.#ponerAlDia(reconocida, contrasena);
+    const entrada = alDia && (await this.#abrir(alDia, origen, anteriores, contadores));
+    return entrada ?? this.#rechazar(reconocida.usuariaId, origen);
   }
 
   async #rechazar(
@@ -68,26 +66,34 @@ export class EntrarService {
     throw new ErrorDeDominio('CREDENCIALES_NO_VALIDAS');
   }
 
-  async #renovarSiEstaAnticuada(cuenta: CuentaActiva, contrasena: string): Promise<void> {
-    if (!this.contrasenas.estaAnticuada(cuenta)) return;
+  async #ponerAlDia(cuenta: CuentaActiva, contrasena: string): Promise<CuentaActiva | undefined> {
+    if (!this.contrasenas.estaAnticuada(cuenta)) return cuenta;
+    const { usuariaId, contrasenaHash } = cuenta;
     const nueva = await this.contrasenas.crear(contrasena);
-    await this.usuarias.cambiarContrasena(cuenta.usuariaId, cuenta.contrasenaHash, nueva);
+    if (await this.usuarias.cambiarContrasena(usuariaId, contrasenaHash, nueva)) {
+      return { usuariaId, ...nueva };
+    }
+    const actual = await this.usuarias.leerCuenta(usuariaId);
+    return (await this.contrasenas.comprobar(contrasena, actual)) ? actual : undefined;
   }
 
-  #abrirSiHayConfianza(
-    usuariaId: string,
-    { navegador, peticionId }: OrigenDeLaPeticion,
-    { sesion: anterior, dispositivo }: Anteriores,
+  #abrir(
+    { usuariaId, contrasenaHash }: CuentaActiva,
+    origen: OrigenDeLaPeticion,
+    anteriores: Anteriores,
     contadores: Contador[],
-  ): Promise<string | undefined> {
+  ): Promise<Entrada | undefined> {
     return this.prisma.$transaction(async (transaccion) => {
-      const sigueSiendoDeConfianza = await this.dispositivos.reconocer(
-        usuariaId,
-        dispositivo,
-        transaccion,
-      );
-      if (!sigueSiendoDeConfianza) return undefined;
-
+      await this.usuarias.bloquear(usuariaId, transaccion);
+      if (!(await this.usuarias.sigueTeniendo(usuariaId, contrasenaHash, transaccion))) {
+        return undefined;
+      }
+      const { dispositivo, sesion: anterior } = anteriores;
+      if (!(await this.dispositivos.reconocer(usuariaId, dispositivo, transaccion))) {
+        const paso = await this.pasos.empezarConCodigo(usuariaId, transaccion);
+        return { siguiente: 'codigo', paso };
+      }
+      const { navegador, peticionId } = origen;
       const sesion = await this.sesiones.abrir(
         usuariaId,
         { navegador, haPasadoElCodigo: false, anterior },
@@ -99,7 +105,7 @@ export class EntrarService {
         { accion: 'entrar', resultado: 'correcto', peticionId },
         transaccion,
       );
-      return sesion;
+      return { siguiente: 'oficina', sesion };
     });
   }
 }

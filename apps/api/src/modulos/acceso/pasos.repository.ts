@@ -39,8 +39,12 @@ export class PasosRepository {
     });
   }
 
-  async crear(usuariaId: string, paso: PasoNuevo): Promise<string> {
-    const { id } = await this.prisma.accesoPendiente.create({
+  async crear(
+    usuariaId: string,
+    paso: PasoNuevo,
+    transaccion: Transaccion = this.prisma,
+  ): Promise<string> {
+    const { id } = await transaccion.accesoPendiente.create({
       data: { usuariaId, ...paso },
       select: { id: true },
     });
@@ -84,8 +88,12 @@ export class PasosRepository {
     await this.prisma.accesoPendiente.deleteMany({ where: { usuariaId, tipo } });
   }
 
-  async borrarCaducados(usuariaId: string, ahora: Date): Promise<void> {
-    await this.prisma.accesoPendiente.deleteMany({
+  async borrarCaducados(
+    usuariaId: string,
+    ahora: Date,
+    transaccion: Transaccion = this.prisma,
+  ): Promise<void> {
+    await transaccion.accesoPendiente.deleteMany({
       where: { usuariaId, caducaEn: { lte: ahora } },
     });
   }

@@ -15,6 +15,7 @@ import {
 import { ContrasenasFiltradasService } from '../../infraestructura/contrasenas-filtradas/contrasenas-filtradas.service.js';
 import { EnviosService } from '../../infraestructura/correo-saliente/envios.service.js';
 import { crearTotp } from './reglas/totp.js';
+import { SesionesRepository } from './sesiones.repository.js';
 
 const NUEVA = 'siete barcos de papel';
 const MINUTO = 60_000;
@@ -273,4 +274,16 @@ it('crear códigos tiene un límite de cinco por hora', async () => {
     'DEMASIADAS_PETICIONES',
   );
   expect((await navegador.enviar('/segundo-factor')).status).toBe(200);
+});
+
+it('si la sesión se cierra mientras pide códigos nuevos, los de antes no cambian', async () => {
+  await entrar();
+  await pedirCodigos();
+  const antes = structuredClone(base.codigoRecuperacion.filas);
+  vi.spyOn(aplicacion.get(SesionesRepository, { strict: false }), 'sigueAbierta').mockResolvedValue(
+    false,
+  );
+
+  expect((await pedirCodigos()).body.codigo).toBe('SIN_SESION');
+  expect(base.codigoRecuperacion.filas).toEqual(antes);
 });

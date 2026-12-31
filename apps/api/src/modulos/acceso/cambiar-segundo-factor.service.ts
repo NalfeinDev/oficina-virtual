@@ -65,6 +65,7 @@ export class CambiarSegundoFactorService {
     if (intervalo === undefined) return this.#rechazar(paso, peticionId);
 
     const identificador = await this.prisma.$transaction(async (transaccion) => {
+      await this.usuarias.bloquear(usuariaId, transaccion);
       if (!(await this.contenidoDelPaso.gastar(paso, transaccion))) {
         throw new ErrorDeDominio('CAMBIO_CADUCADO');
       }

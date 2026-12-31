@@ -124,3 +124,43 @@ it('al cambiar la pimienta se sigue entrando, y el hash pasa a la nueva', async 
   expect(base.usuaria.filas[0]).toMatchObject({ pimientaVersion: 2 });
   expect((await entrar(CONTRASENA)).status).toBe(200);
 });
+
+async function alRenovarElHash(mientras: () => Promise<unknown>): Promise<void> {
+  await aplicacion.close();
+  await abrir(anadirClave(pimientas, 2));
+  const contrasenas = aplicacion.get(ContrasenasService, { strict: false });
+  const crear = contrasenas.crear.bind(contrasenas);
+  vi.spyOn(contrasenas, 'crear').mockImplementationOnce(async (contrasena) => {
+    await mientras();
+    return crear(contrasena);
+  });
+}
+
+it('si dos entradas renuevan el hash a la vez, entran las dos', async () => {
+  await alRenovarElHash(async () => expect((await entrar(CONTRASENA)).status).toBe(200));
+
+  expect((await entrar(CONTRASENA)).status).toBe(200);
+});
+
+it('si la contraseña cambia mientras se renueva el hash, la antigua ya no entra', async () => {
+  await alRenovarElHash(async () => {
+    const otra = await hash(firmarConPimienta('contrasena', MALA, pimientas));
+    Object.assign(base.usuaria.filas[0] ?? {}, { contrasenaHash: otra });
+  });
+
+  expect((await entrar(CONTRASENA)).status).toBe(401);
+  expect(base.accesoPendiente.filas).toEqual([]);
+});
+
+it('si la contraseña cambia después de comprobarla, tampoco', async () => {
+  vi.spyOn(
+    aplicacion.get(ContrasenasService, { strict: false }),
+    'comprobar',
+  ).mockImplementationOnce(async () => {
+    Object.assign(base.usuaria.filas[0] ?? {}, { contrasenaHash: 'otra' });
+    return true;
+  });
+
+  expect((await entrar(CONTRASENA)).status).toBe(401);
+  expect(base.accesoPendiente.filas).toEqual([]);
+});

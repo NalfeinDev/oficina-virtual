@@ -1,17 +1,21 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CODIGOS_DE_RECUPERACION } from '@oficina/contratos/acceso/segundo-factor';
 
+import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { Reloj } from '../../comun/fechas/reloj.js';
 import { ENTORNO } from '../../configuracion/configuracion.module.js';
 import type { Entorno } from '../../configuracion/entorno.js';
 import { firmarConPimienta } from '../../infraestructura/cifrado/firmar.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
+import type { SesionReconocida } from './decoradores/sesion.js';
 import { RecuperacionRepository } from './recuperacion.repository.js';
 import {
   crearCodigoDeRecuperacion,
   presentarCodigoDeRecuperacion,
 } from './reglas/codigo-de-recuperacion.js';
+import { SesionesRepository } from './sesiones.repository.js';
+import { UsuariasRepository } from './usuarias.repository.js';
 
 const PROPOSITO = 'codigo_recuperacion';
 
@@ -19,6 +23,8 @@ const PROPOSITO = 'codigo_recuperacion';
 export class RecuperacionService {
   constructor(
     private readonly recuperacion: RecuperacionRepository,
+    private readonly usuarias: UsuariasRepository,
+    private readonly sesiones: SesionesRepository,
     private readonly auditoria: AuditoriaRepository,
     private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
@@ -37,8 +43,12 @@ export class RecuperacionService {
     return this.recuperacion.gastar(usuariaId, posiblesHash, this.reloj.ahora(), transaccion);
   }
 
-  crearNuevos(usuariaId: string, peticionId: string): Promise<string[]> {
+  crearNuevos({ id, usuariaId }: SesionReconocida, peticionId: string): Promise<string[]> {
     return this.prisma.$transaction(async (transaccion) => {
+      await this.usuarias.bloquear(usuariaId, transaccion);
+      if (!(await this.sesiones.sigueAbierta(usuariaId, id, transaccion))) {
+        throw new ErrorDeDominio('SIN_SESION');
+      }
       const codigos = await this.renovar(usuariaId, transaccion);
       await this.auditoria.anotar(
         usuariaId,

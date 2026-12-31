@@ -20,6 +20,7 @@ import {
 } from './reglas/caducidad-de-la-sesion.js';
 import { describirDispositivo } from './reglas/describir-dispositivo.js';
 import { SesionesRepository } from './sesiones.repository.js';
+import { UsuariasRepository } from './usuarias.repository.js';
 
 interface Entrada {
   navegador: string;
@@ -31,6 +32,7 @@ interface Entrada {
 export class SesionesService {
   constructor(
     private readonly sesiones: SesionesRepository,
+    private readonly usuarias: UsuariasRepository,
     private readonly auditoria: AuditoriaRepository,
     private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
@@ -76,6 +78,7 @@ export class SesionesService {
 
   cerrarLasDemas({ id, usuariaId }: SesionReconocida, peticionId: string): Promise<void> {
     return this.prisma.$transaction(async (transaccion) => {
+      await this.usuarias.bloquear(usuariaId, transaccion);
       await this.sesiones.borrarLasDemas(usuariaId, id, transaccion);
       await this.#anotar(usuariaId, 'cerrar_sesion', peticionId, transaccion);
     });

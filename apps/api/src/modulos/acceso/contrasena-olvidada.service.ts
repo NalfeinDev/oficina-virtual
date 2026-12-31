@@ -106,6 +106,7 @@ export class ContrasenaOlvidadaService {
   #guardar(datos: Restablecimiento): Promise<MedioDelSegundoFactor | undefined> {
     const { enlace, codigo, peticionId } = datos;
     return this.prisma.$transaction(async (transaccion) => {
+      await this.usuarias.bloquear(enlace.usuariaId, transaccion);
       const medio = await this.segundoFactor.gastar(
         enlace.usuariaId,
         codigo,

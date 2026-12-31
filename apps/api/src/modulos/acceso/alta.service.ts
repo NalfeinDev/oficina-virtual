@@ -132,6 +132,7 @@ export class AltaService {
     { paso: { usuariaId }, alta, secreto, intervalo, origen }: FinalDelAlta,
     transaccion: Transaccion,
   ): Promise<AltaTerminada> {
+    await this.usuarias.bloquear(usuariaId, transaccion);
     if (!(await this.enlaces.gastar(usuariaId, alta.enlaceId, transaccion))) {
       throw new ErrorDeDominio('ENLACE_NO_VALIDO');
     }

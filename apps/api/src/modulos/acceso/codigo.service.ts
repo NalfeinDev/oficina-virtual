@@ -92,6 +92,7 @@ export class CodigoService {
     const { navegador, peticionId } = origen;
 
     return this.prisma.$transaction(async (transaccion) => {
+      await this.usuarias.bloquear(usuariaId, transaccion);
       const medio = await this.segundoFactor.gastar(usuariaId, codigo, peticionId, transaccion);
       if (!medio) return undefined;
       if (!(await this.pasos.gastar(paso, transaccion))) {

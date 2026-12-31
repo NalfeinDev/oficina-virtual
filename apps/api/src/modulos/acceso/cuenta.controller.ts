@@ -101,9 +101,9 @@ export class CuentaController {
   @HttpCode(HttpStatus.OK)
   @SerializeOptions({ schema: esquemaCodigosDeRecuperacion })
   async crearCodigos(
-    @UsuariaActual() usuariaId: string,
+    @SesionAbierta() sesion: SesionReconocida,
     @Origen() { peticionId }: OrigenDeLaPeticion,
   ): Promise<CodigosDeRecuperacion> {
-    return { codigos: await this.recuperacion.crearNuevos(usuariaId, peticionId) };
+    return { codigos: await this.recuperacion.crearNuevos(sesion, peticionId) };
   }
 }

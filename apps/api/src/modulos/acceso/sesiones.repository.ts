@@ -33,6 +33,14 @@ export class SesionesRepository {
     await this.prisma.sesion.updateMany({ where: { id, usuariaId }, data: { ultimoUsoEn } });
   }
 
+  async sigueAbierta(usuariaId: string, id: string, transaccion: Transaccion): Promise<boolean> {
+    const fila = await transaccion.sesion.findUnique({
+      where: { id, usuariaId },
+      select: { id: true },
+    });
+    return fila !== null;
+  }
+
   listarVigentes(usuariaId: string, { ahora, usadasDesde, tramo }: Seleccion) {
     const where = { usuariaId, caducaEn: { gt: ahora }, ultimoUsoEn: { gt: usadasDesde } };
     return Promise.all([

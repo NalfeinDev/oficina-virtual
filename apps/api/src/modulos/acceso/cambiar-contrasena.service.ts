@@ -34,6 +34,7 @@ export class CambiarContrasenaService {
 
     const nueva = await this.contrasenas.crear(contrasena);
     const identificador = await this.prisma.$transaction(async (transaccion) => {
+      await this.usuarias.bloquear(usuariaId, transaccion);
       const haCambiado = await this.usuarias.cambiarContrasena(
         usuariaId,
         cuenta.contrasenaHash,

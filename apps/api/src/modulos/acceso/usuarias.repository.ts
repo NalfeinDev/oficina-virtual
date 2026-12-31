@@ -34,6 +34,23 @@ export class UsuariasRepository {
     return leerCuentaActiva(fila);
   }
 
+  async bloquear(usuariaId: string, transaccion: Transaccion): Promise<void> {
+    await transaccion.$queryRaw`
+      SELECT id FROM usuarias WHERE id = ${usuariaId}::uuid FOR NO KEY UPDATE`;
+  }
+
+  async sigueTeniendo(
+    usuariaId: string,
+    contrasenaHash: string,
+    transaccion: Transaccion,
+  ): Promise<boolean> {
+    const fila = await transaccion.usuaria.findUnique({
+      where: { id: usuariaId, contrasenaHash },
+      select: { id: true },
+    });
+    return fila !== null;
+  }
+
   leerPresentacion(usuariaId: string) {
     return this.prisma.usuaria.findUniqueOrThrow({
       where: { id: usuariaId },

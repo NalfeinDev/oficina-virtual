@@ -5,6 +5,7 @@ import {
   crearIdentificador,
   resumirIdentificador,
 } from '../../infraestructura/cifrado/identificador.js';
+import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import type { Paso, TipoDePaso } from './decoradores/paso.js';
 import { MS_DEL_CAMBIO_DE_SEGUNDO_FACTOR, MS_DEL_PASO, sumarMs } from './duraciones.js';
 import type { EnlaceVivo } from './enlaces.service.js';
@@ -23,13 +24,13 @@ export class PasosService {
     private readonly reloj: Reloj,
   ) {}
 
-  async empezarConCodigo(usuariaId: string): Promise<string> {
+  async empezarConCodigo(usuariaId: string, transaccion: Transaccion): Promise<string> {
     const caducaEn = sumarMs(this.reloj.ahora(), MS_DEL_PASO);
-    const { identificador } = await this.#empezar(usuariaId, {
-      tipo: 'codigo',
-      enlaceId: null,
-      caducaEn,
-    });
+    const { identificador } = await this.#empezar(
+      usuariaId,
+      { tipo: 'codigo', enlaceId: null, caducaEn },
+      transaccion,
+    );
     return identificador;
   }
 
@@ -53,15 +54,16 @@ export class PasosService {
   async #empezar(
     usuariaId: string,
     paso: { tipo: TipoDePaso; enlaceId: string | null; caducaEn: Date },
+    transaccion?: Transaccion,
   ): Promise<PasoEmpezado> {
     const identificador = crearIdentificador();
     const creadoEn = this.reloj.ahora();
-    await this.pasos.borrarCaducados(usuariaId, creadoEn);
-    const id = await this.pasos.crear(usuariaId, {
-      ...paso,
-      creadoEn,
-      identificadorHash: resumirIdentificador(identificador),
-    });
+    await this.pasos.borrarCaducados(usuariaId, creadoEn, transaccion);
+    const id = await this.pasos.crear(
+      usuariaId,
+      { ...paso, creadoEn, identificadorHash: resumirIdentificador(identificador) },
+      transaccion,
+    );
     return { identificador, paso: { id, usuariaId } };
   }
 }
