@@ -1,3 +1,6 @@
+import { cn } from 'cn';
+
+import { VELO } from './cristal';
 import movilAvif from './fondo/oficina-movil.avif';
 import movilWebp from './fondo/oficina-movil.webp';
 import ordenadorAvif from './fondo/oficina-ordenador.avif';
@@ -20,7 +23,7 @@ export function FondoDeLaOficina() {
           className="size-full scale-115 object-cover blur-sm dark:brightness-140"
         />
       </picture>
-      <div className="velo absolute inset-0" />
+      <div className={cn('absolute inset-0', VELO)} />
     </div>
   );
 }

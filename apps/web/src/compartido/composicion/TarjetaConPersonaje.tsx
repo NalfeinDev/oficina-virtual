@@ -1,16 +1,20 @@
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
+import { CRISTAL } from './cristal';
+
 interface PropiedadesTarjetaConPersonaje {
   personaje: ReactNode;
   children: ReactNode;
   className: string;
+  esDeCristal?: boolean;
 }
 
 export function TarjetaConPersonaje({
   personaje,
   children,
   className,
+  esDeCristal = false,
 }: PropiedadesTarjetaConPersonaje) {
   return (
     <div
@@ -21,7 +25,10 @@ export function TarjetaConPersonaje({
     >
       <div
         data-tarjeta
-        className="cristal col-start-1 row-span-2 row-start-2 animate-tarjeta rounded-cristal shadow-superficie motion-reduce:animate-none"
+        className={cn(
+          'col-start-1 row-span-2 row-start-2 animate-tarjeta rounded-cristal shadow-superficie motion-reduce:animate-none',
+          esDeCristal ? CRISTAL : 'bg-superficie',
+        )}
       />
       <div className="relative col-start-1 row-span-2 row-start-1 animate-asomarse motion-reduce:animate-none">
         {personaje}

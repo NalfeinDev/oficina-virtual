@@ -9,6 +9,7 @@ export function PaginaDeError(detalles: DetallesDelError) {
   return (
     <SobreLaOficina>
       <TarjetaConPersonaje
+        esDeCristal
         personaje={<Escena nombre={FALLOS[detalles.fallo].escena} />}
         className="h-dvh p-margen lateral:py-10 bajo:py-margen"
       >
