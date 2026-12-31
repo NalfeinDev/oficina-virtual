@@ -1,12 +1,16 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import { CONTRASENA } from '../fabricas/usuaria.js';
 
 const MALA = 'cinco patos en bicicleta';
-const DIA = 24 * 60 * 60_000;
+const SEGUNDO = 1000;
+const MINUTO = 60_000;
+const DIA = 24 * 60 * MINUTO;
 
 const api = prepararApiConBase();
+
+afterEach(() => vi.restoreAllMocks());
 
 const entrar = (contrasena: string, correo = api.usuaria.correo, ip?: string) =>
   api.enviar('/acceso/entrar', { correo, contrasena }, ip ? { ip } : {});
@@ -23,6 +27,10 @@ async function leerFallos(tipo: string): Promise<number[]> {
     [tipo],
   );
   return rows.map(({ fallos }) => fallos);
+}
+
+function empezarOtroMinutoDePeticiones(): void {
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + MINUTO);
 }
 
 const contarSesiones = async () => (await api.base.query('SELECT 1 FROM sesiones')).rowCount;
@@ -161,15 +169,16 @@ it('de 20 intentos a la vez contra una cuenta solo se comprueban 5', async () =>
   expect(await leerFallos('cuenta')).toEqual([5]);
 });
 
-it('la IP espera aunque se cambie de cuenta, y en IPv6 cuenta el bloque /64', async () => {
+it('la IP espera aunque se cambie de cuenta, y en IPv6 cuenta el bloque /64 y no más', async () => {
   for (let i = 0; i < 20; i += 1) {
-    await entrar(MALA, `nadie${i}@ejemplo.test`, `2001:db8:0:1::${i + 1}`);
+    await entrar(MALA, `nadie${i}@ejemplo.test`, `2001:db8:0:1:${i + 1}::1`);
   }
-  await api.base.query('DELETE FROM intentos_acceso WHERE tipo = $1', ['cuenta']);
-  const { rows } = await api.base.query('SELECT siguiente_intento_en FROM intentos_acceso');
 
-  expect(await leerFallos('ip')).toEqual([20]);
-  expect(rows).toEqual([{ siguiente_intento_en: new Date(api.ahora.getTime() + 30_000) }]);
+  empezarOtroMinutoDePeticiones();
+  api.pasar(SEGUNDO);
+  const vecina = await entrar(CONTRASENA, undefined, '2001:db8:0:1:ffff::1');
+  expect(vecina.body).toMatchObject({ codigo: 'DEMASIADOS_INTENTOS', esperaEnSegundos: 29 });
+  expect((await entrar(CONTRASENA, undefined, '2001:db8:0:2::1')).status).toBe(200);
 });
 
 it('en la base y en los registros no queda el correo, la IP ni la contraseña', async () => {
