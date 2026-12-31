@@ -43,7 +43,7 @@ const AVISOS = {
   segundo_factor_cambiado: {
     asunto: 'El segundo factor de tu oficina ha cambiado',
     quePasa:
-      'Los códigos para entrar salen ahora de otra aplicación o de otro móvil, y los de antes ya no valen. Se ha cerrado la sesión en los demás dispositivos. Si has sido tú, ya está todo hecho.',
+      'Los códigos para entrar salen ahora de otra aplicación o de otro móvil, y los de antes ya no valen. También tienes diez códigos de recuperación nuevos: guárdalos y tira los viejos. Se ha cerrado la sesión en los demás dispositivos. Si has sido tú, ya está todo hecho.',
     siNoHaSidoElla:
       'Avisa cuanto antes a la persona que cuida de tu oficina: puede cerrarla y preparártela otra vez.',
   },

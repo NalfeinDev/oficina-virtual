@@ -13,6 +13,7 @@ import type { Paso } from './decoradores/paso.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
 import { PasosRepository } from './pasos.repository.js';
 import { PasosService } from './pasos.service.js';
+import { RecuperacionService } from './recuperacion.service.js';
 import {
   guardarSecretoTotp,
   leerSecretoTotp,
@@ -22,12 +23,18 @@ import {
 import { buscarIntervalo, crearSecretoTotp, presentarSecretoTotp } from './reglas/totp.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
+interface SegundoFactorCambiado {
+  identificador: string;
+  codigos: string[];
+}
+
 @Injectable()
 export class CambiarSegundoFactorService {
   constructor(
     private readonly pasos: PasosService,
     private readonly contenidoDelPaso: PasosRepository,
     private readonly usuarias: UsuariasRepository,
+    private readonly recuperacion: RecuperacionService,
     private readonly cierre: CierreService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
@@ -55,7 +62,7 @@ export class CambiarSegundoFactorService {
     identificadorDelPaso: string | undefined,
     codigo: string,
     peticionId: string,
-  ): Promise<string> {
+  ): Promise<SegundoFactorCambiado> {
     const { usuariaId } = sesion;
     const { paso, secreto } = await this.#leerCambio(usuariaId, identificadorDelPaso);
     const intervalo = buscarIntervalo(
@@ -64,7 +71,7 @@ export class CambiarSegundoFactorService {
     );
     if (intervalo === undefined) return this.#rechazar(paso, peticionId);
 
-    const identificador = await this.prisma.$transaction(async (transaccion) => {
+    const cambiado = await this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
       if (!(await this.contenidoDelPaso.gastar(paso, transaccion))) {
         throw new ErrorDeDominio('CAMBIO_CADUCADO');
@@ -87,10 +94,11 @@ export class CambiarSegundoFactorService {
         { accion: 'cambiar_segundo_factor', resultado: 'correcto', peticionId },
         transaccion,
       );
-      return this.cierre.cerrarLoDemas(sesion, transaccion);
+      const codigos = await this.recuperacion.renovar(usuariaId, transaccion);
+      return { codigos, identificador: await this.cierre.cerrarLoDemas(sesion, transaccion) };
     });
     this.avisos.avisar(usuariaId, 'segundo_factor_cambiado');
-    return identificador;
+    return cambiado;
   }
 
   async #leerCambio(

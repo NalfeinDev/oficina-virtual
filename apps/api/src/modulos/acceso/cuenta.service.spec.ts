@@ -208,7 +208,9 @@ it('el móvil nuevo sustituye al anterior al confirmar su primer código', async
 
   const malo = await navegador.enviar('/segundo-factor/confirmar', { codigo: otroCodigo(codigo) });
   expect(malo.body.codigo).toBe('CODIGO_NO_VALIDO');
-  expect((await navegador.enviar('/segundo-factor/confirmar', { codigo })).status).toBe(204);
+  const bueno = await navegador.enviar('/segundo-factor/confirmar', { codigo });
+  expect(bueno.status).toBe(200);
+  expect(bueno.body.codigos).toHaveLength(10);
 
   expect(await leerAsuntos()).toContain('El segundo factor de tu oficina ha cambiado');
   pasar(MINUTO);

@@ -80,19 +80,26 @@ export class CuentaController {
   @ConIdentificacionReciente()
   @LimitePorHora(CAMBIOS_POR_HORA)
   @Post('segundo-factor/confirmar')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
+  @SerializeOptions({ schema: esquemaCodigosDeRecuperacion })
   async confirmarSegundoFactor(
     @SesionAbierta() sesion: SesionReconocida,
     @Cookie('paso') paso: string | undefined,
     @Body({ schema: esquemaConfirmarSegundoFactor }) { codigo }: ConfirmarSegundoFactor,
     @Origen() { peticionId }: OrigenDeLaPeticion,
     @Res({ passthrough: true }) respuesta: Response,
-  ): Promise<void> {
-    const identificador = await this.segundoFactor.confirmar(sesion, paso, codigo, peticionId);
+  ): Promise<CodigosDeRecuperacion> {
+    const { identificador, codigos } = await this.segundoFactor.confirmar(
+      sesion,
+      paso,
+      codigo,
+      peticionId,
+    );
     ponerCookie(respuesta, 'sesion', identificador);
     quitarCookie(respuesta, 'paso');
     quitarCookie(respuesta, 'dispositivo');
     quitarCookie(respuesta, 'conocido');
+    return { codigos };
   }
 
   @ConIdentificacionReciente()

@@ -167,7 +167,7 @@ it('el móvil nuevo vale, el viejo no, y los demás dispositivos caen', async ()
   const este = await api.entrarOtraVez();
   const secreto = await empezarCambioDeMovil(este);
 
-  expect((await confirmar(este, generar(secreto))).status).toBe(204);
+  expect((await confirmar(este, generar(secreto))).status).toBe(200);
 
   expect((await este.leer('/sesion')).status).toBe(200);
   expect((await otro.leer('/sesion')).status).toBe(401);
@@ -204,7 +204,7 @@ it('empezar otra vez anula el secreto anterior', async () => {
   este.cookies['__Host-paso'] = pasoAnterior;
   expect((await confirmar(este, generar(primero))).body.codigo).toBe('CAMBIO_CADUCADO');
   este.cookies['__Host-paso'] = pasoNuevo;
-  expect((await confirmar(este, generar(segundo))).status).toBe(204);
+  expect((await confirmar(este, generar(segundo))).status).toBe(200);
 });
 
 it('el cambio de móvil caduca a los 10 minutos y a los 5 fallos', async () => {
@@ -225,7 +225,8 @@ it('dos confirmaciones a la vez, un solo cambio', async () => {
 
   const respuestas = await Promise.all([confirmar(este, codigo), confirmar(este, codigo)]);
 
-  expect(respuestas.filter(({ status }) => status === 204)).toHaveLength(1);
+  expect(respuestas.filter(({ status }) => status === 200)).toHaveLength(1);
+  expect(await api.contar('codigos_recuperacion')).toBe(10);
 });
 
 it('el cambio de otra usuaria no se puede confirmar', async () => {
@@ -292,6 +293,40 @@ it('los códigos de otra usuaria no valen', async () => {
   api.usuaria = propia;
 
   expect((await entrarSinMovil(ajeno)).status).toBe(401);
+});
+
+it('al cambiar de móvil los códigos de antes dejan de valer y se dan diez nuevos', async () => {
+  const este = await api.entrarDelTodo();
+  const [antiguo = ''] = await crearCodigos(este);
+  const secreto = await empezarCambioDeMovil(este);
+  expect((await confirmar(este, otroCodigo(generar(secreto)))).status).toBe(401);
+  expect((await entrarSinMovil(antiguo)).status).toBe(204);
+  const [, otroAntiguo = ''] = await crearCodigos(este);
+
+  const { codigos } = (await confirmar(este, generar(secreto))).body;
+
+  expect(codigos).toHaveLength(10);
+  expect((await entrarSinMovil(otroAntiguo)).status).toBe(401);
+  expect((await entrarSinMovil(codigos[0])).status).toBe(204);
+  const cartas = JSON.stringify(await api.leerCartas());
+  for (const codigo of codigos) expect(cartas).not.toContain(codigo);
+});
+
+it('si falla el cambio de móvil, siguen valiendo el viejo y sus códigos', async () => {
+  const este = await api.entrarDelTodo();
+  const [codigo = ''] = await crearCodigos(este);
+  const secreto = await empezarCambioDeMovil(este);
+  await api.leerCartas();
+  api.buzon.cartas.length = 0;
+  const auditoria = api.aplicacion.get(AuditoriaRepository, { strict: false });
+  vi.spyOn(auditoria, 'anotar').mockRejectedValueOnce(new Error('sin auditoría'));
+
+  expect((await confirmar(este, generar(secreto))).status).toBe(500);
+
+  expect(await leerAsuntos()).toEqual([]);
+  expect((await este.leer('/sesion')).status).toBe(200);
+  expect((await entrarSinMovil(codigo)).status).toBe(204);
+  await expect(api.entrarOtraVez()).resolves.toBeDefined();
 });
 
 it('si falla al crear códigos, los anteriores siguen valiendo', async () => {
