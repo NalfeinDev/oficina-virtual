@@ -3,7 +3,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 
 import { ENTORNO } from '../../configuracion/configuracion.module.js';
 import type { Entorno } from '../../configuracion/entorno.js';
-import { PrismaClient } from '../../generado/prisma/client.js';
+import { type Prisma, PrismaClient } from '../../generado/prisma/client.js';
 
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
@@ -23,3 +23,5 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     return this.$disconnect();
   }
 }
+
+export type Transaccion = Prisma.TransactionClient;

@@ -1,0 +1,77 @@
+import { Injectable } from '@nestjs/common';
+
+import type { Tramo } from '../../comun/paginacion/paginar.js';
+import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+
+interface DispositivoNuevo {
+  identificadorHash: string;
+  nombre: string;
+  creadoEn: Date;
+  caducaEn: Date;
+}
+
+@Injectable()
+export class DispositivosRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  buscarVigente(
+    usuariaId: string,
+    identificadorHash: string,
+    ahora: Date,
+    transaccion: Transaccion = this.prisma,
+  ) {
+    return transaccion.dispositivoConfianza.findUnique({
+      where: { usuariaId, identificadorHash, caducaEn: { gt: ahora } },
+      select: { id: true },
+    });
+  }
+
+  listarVigentes(usuariaId: string, ahora: Date, tramo: Tramo) {
+    const where = { usuariaId, caducaEn: { gt: ahora } };
+    return Promise.all([
+      this.prisma.dispositivoConfianza.findMany({
+        where,
+        select: { id: true, nombre: true, creadoEn: true, caducaEn: true },
+        orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
+        ...tramo,
+      }),
+      this.prisma.dispositivoConfianza.count({ where }),
+    ]);
+  }
+
+  async borrar(usuariaId: string, id: string, transaccion: Transaccion): Promise<boolean> {
+    const { count } = await transaccion.dispositivoConfianza.deleteMany({
+      where: { id, usuariaId },
+    });
+    return count === 1;
+  }
+
+  async crear(
+    usuariaId: string,
+    dispositivo: DispositivoNuevo,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.dispositivoConfianza.create({
+      data: { usuariaId, ...dispositivo },
+      select: { id: true },
+    });
+  }
+
+  async borrarPorHash(
+    usuariaId: string,
+    identificadorHash: string,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.dispositivoConfianza.deleteMany({ where: { usuariaId, identificadorHash } });
+  }
+
+  async borrarTodos(usuariaId: string, transaccion: Transaccion): Promise<void> {
+    await transaccion.dispositivoConfianza.deleteMany({ where: { usuariaId } });
+  }
+
+  async borrarCaducados(usuariaId: string, ahora: Date, transaccion: Transaccion): Promise<void> {
+    await transaccion.dispositivoConfianza.deleteMany({
+      where: { usuariaId, caducaEn: { lte: ahora } },
+    });
+  }
+}

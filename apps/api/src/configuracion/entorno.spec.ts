@@ -7,7 +7,11 @@ const ENTORNO_VALIDO = {
   PUERTO: '3000',
   BD_CONTRASENA_APP: 'inventada',
   CLAVES_DE_CIFRADO: `1:${'a'.repeat(64)}`,
+  PIMIENTAS: `1:${'b'.repeat(64)}`,
+  CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
+  CORREO_REMITENTE: 'oficina@ejemplo.test',
   ORIGEN_PUBLICO: 'https://oficina.test',
+  PROXIES_DE_CONFIANZA: '10.0.0.1',
 };
 
 function mensajeDeError(variables: Record<string, string | undefined>): string {
@@ -24,29 +28,44 @@ describe('leerEntorno', () => {
   it('devuelve los valores ya convertidos e ignora las variables ajenas', () => {
     expect(leerEntorno({ ...ENTORNO_VALIDO, HOME: '/inventado' })).toEqual({
       CLAVES_DE_CIFRADO: { versionActual: 1, claves: expect.any(Map) },
+      PIMIENTAS: { versionActual: 1, claves: expect.any(Map) },
+      CORREO_SALIENTE: {
+        servidor: '127.0.0.1',
+        puerto: 1025,
+        conTls: false,
+        exigirStartTls: false,
+      },
+      CORREO_REMITENTE: 'oficina@ejemplo.test',
       DIRECCION: '127.0.0.1',
       PUERTO: 3000,
       BD_PUERTO: 5433,
       BD_CONTRASENA_APP: 'inventada',
       ORIGEN_PUBLICO: 'https://oficina.test',
-      PROXIES_DE_CONFIANZA: [],
+      PROXIES_DE_CONFIANZA: ['10.0.0.1'],
     });
   });
 
-  it.each(['DIRECCION', 'PUERTO', 'BD_CONTRASENA_APP', 'CLAVES_DE_CIFRADO', 'ORIGEN_PUBLICO'])(
-    'dice que falta %s, tanto ausente como vacía',
-    (nombre) => {
-      const mensaje = `Revisa las variables de entorno. Falta ${nombre}.`;
+  it.each([
+    'DIRECCION',
+    'PUERTO',
+    'BD_CONTRASENA_APP',
+    'CLAVES_DE_CIFRADO',
+    'PIMIENTAS',
+    'CORREO_SALIENTE',
+    'CORREO_REMITENTE',
+    'ORIGEN_PUBLICO',
+  ])('dice que falta %s, tanto ausente como vacía', (nombre) => {
+    const mensaje = `Revisa las variables de entorno. Falta ${nombre}.`;
 
-      expect(mensajeDeError({ ...ENTORNO_VALIDO, [nombre]: undefined })).toBe(mensaje);
-      expect(mensajeDeError({ ...ENTORNO_VALIDO, [nombre]: '' })).toBe(mensaje);
-    },
-  );
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, [nombre]: undefined })).toBe(mensaje);
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, [nombre]: '' })).toBe(mensaje);
+  });
 
   it('nombra todas las que faltan a la vez', () => {
     expect(mensajeDeError({})).toBe(
       'Revisa las variables de entorno. Falta DIRECCION. Falta PUERTO. ' +
-        'Falta BD_CONTRASENA_APP. Falta CLAVES_DE_CIFRADO. Falta ORIGEN_PUBLICO.',
+        'Falta BD_CONTRASENA_APP. Falta CLAVES_DE_CIFRADO. Falta PIMIENTAS. ' +
+        'Falta CORREO_SALIENTE. Falta CORREO_REMITENTE. Falta ORIGEN_PUBLICO.',
     );
   });
 
@@ -86,6 +105,40 @@ describe('leerEntorno', () => {
     );
   });
 
+  it.each([
+    [
+      'smtps://vera%40ejemplo.test:a%3Ab@correo.test',
+      {
+        servidor: 'correo.test',
+        puerto: 465,
+        conTls: true,
+        exigirStartTls: false,
+        credenciales: { user: 'vera@ejemplo.test', pass: 'a:b' },
+      },
+    ],
+    [
+      'smtp://correo.test',
+      { servidor: 'correo.test', puerto: 587, conTls: false, exigirStartTls: true },
+    ],
+  ])('fuera de este equipo, el correo sale siempre cifrado: %s', (direccion, servidor) => {
+    expect(leerEntorno({ ...ENTORNO_VALIDO, CORREO_SALIENTE: direccion }).CORREO_SALIENTE).toEqual(
+      servidor,
+    );
+  });
+
+  it.each([
+    'https://correo.test',
+    'correo.test:25',
+    'smtps://correo.test/ruta',
+    'smtps://correo.test?tls=no',
+    'smtps://solo-usuario@correo.test',
+    'smtps://vera:%E0%A4@correo.test',
+  ])('rechaza el servidor de correo "%s" sin mostrarlo', (direccion) => {
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, CORREO_SALIENTE: direccion })).toBe(
+      'Revisa las variables de entorno. CORREO_SALIENTE no es válida.',
+    );
+  });
+
   it('la clave actual es la de versión más alta, en cualquier orden', () => {
     const claves = `9:${'9'.repeat(64)},10:${'a'.repeat(64)},2:${'2'.repeat(64)}`;
 
@@ -112,6 +165,19 @@ describe('leerEntorno', () => {
     expect(mensajeDeError({ ...ENTORNO_VALIDO, CLAVES_DE_CIFRADO: claves })).toBe(
       'Revisa las variables de entorno. CLAVES_DE_CIFRADO no es válida.',
     );
+  });
+
+  it.each([undefined, ''])('publicada con https no arranca sin saber su proxy: %o', (proxies) => {
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, PROXIES_DE_CONFIANZA: proxies })).toBe(
+      'Revisa las variables de entorno. Falta PROXIES_DE_CONFIANZA: es la IP del proxy, ' +
+        'y sin ella todas las visitas contarían como una sola.',
+    );
+  });
+
+  it('en local no hace falta ningún proxy', () => {
+    const local = { ORIGEN_PUBLICO: 'http://localhost:5173', PROXIES_DE_CONFIANZA: '' };
+
+    expect(leerEntorno({ ...ENTORNO_VALIDO, ...local }).PROXIES_DE_CONFIANZA).toEqual([]);
   });
 
   it('separa por comas los servidores de confianza', () => {

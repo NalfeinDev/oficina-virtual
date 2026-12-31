@@ -25,7 +25,7 @@ class ControladorQuien {
 
 let aplicacion: NestExpressApplication;
 let ahora: Date;
-let fila: { id: string; usuariaId: string; ultimoUsoEn: Date; caducaEn: Date };
+let fila: { id: string; usuariaId: string; ultimoUsoEn: Date; caducaEn: Date; verificadaEn: null };
 
 const tablaDeSesiones = {
   findUnique: async ({ where }: { where: { identificadorHash: string } }) =>
@@ -44,6 +44,7 @@ beforeEach(async () => {
     usuariaId: 'vera',
     ultimoUsoEn: ENTRADA,
     caducaEn: new Date('2026-12-31T10:00:00Z'),
+    verificadaEn: null,
   };
   ({ aplicacion } = await crearAplicacion({
     controladores: [ControladorQuien],

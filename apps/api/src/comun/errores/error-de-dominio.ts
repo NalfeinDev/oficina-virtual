@@ -1,13 +1,15 @@
-import type { CamposConError, CodigoDeError } from '@oficina/contratos/comun/error-de-api';
+import type { CodigoDeError, RespuestaDeError } from '@oficina/contratos/comun/error-de-api';
+
+type Detalles = Pick<RespuestaDeError, 'campos' | 'esperaEnSegundos'>;
 
 export class ErrorDeDominio extends Error {
   override readonly name = 'ErrorDeDominio';
   readonly codigo: CodigoDeError;
-  readonly campos: CamposConError | undefined;
+  readonly detalles: Detalles;
 
-  constructor(codigo: CodigoDeError, campos?: CamposConError) {
+  constructor(codigo: CodigoDeError, detalles: Detalles = {}) {
     super(codigo);
     this.codigo = codigo;
-    this.campos = campos;
+    this.detalles = detalles;
   }
 }

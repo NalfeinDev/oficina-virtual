@@ -3,6 +3,7 @@ import { rm } from 'node:fs/promises';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { levantarBase } from './base-de-datos.ts';
+import { levantarBuzon } from './buzon.ts';
 import { ejecutar } from './ejecutar.ts';
 import { prepararDesarrollo } from './preparar-desarrollo.ts';
 import { aplicarMigraciones, generarCliente } from './prisma/migraciones.ts';
@@ -11,6 +12,7 @@ import { comprobarPuertoLibre, leerEntornoLocal } from './requisitos.ts';
 
 vi.mock(import('node:fs/promises'));
 vi.mock(import('./base-de-datos.ts'));
+vi.mock(import('./buzon.ts'));
 vi.mock(import('./docker.ts'));
 vi.mock(import('./prisma/migraciones.ts'));
 vi.mock(import('./requisitos.ts'));
@@ -30,6 +32,14 @@ beforeEach(() => {
     BD_PUERTO: 5440,
     BD_CONTRASENA_APP: 'inventada',
     CLAVES_DE_CIFRADO: { versionActual: 1, claves: new Map() },
+    PIMIENTAS: { versionActual: 1, claves: new Map() },
+    CORREO_SALIENTE: {
+      servidor: '127.0.0.1',
+      puerto: 1025,
+      conTls: false,
+      exigirStartTls: false,
+    },
+    CORREO_REMITENTE: 'oficina@ejemplo.test',
     ORIGEN_PUBLICO: 'http://localhost:5173',
     PROXIES_DE_CONFIANZA: [],
   });
@@ -49,7 +59,9 @@ it('levanta la base, aplica las migraciones, genera el cliente, compila los cont
     '@oficina/contratos',
     '@oficina/api',
   ]);
+  expect(levantarBuzon).toHaveBeenCalledOnce();
   expect(textos.at(-1)).toContain('http://localhost:5173');
+  expect(textos.at(-1)).toContain('http://localhost:8025');
 });
 
 it('solo borra lo compilado para desarrollar', async () => {

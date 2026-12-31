@@ -62,7 +62,31 @@ Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. 
 
 Cualquier ruta de la API exige una sesión, y las públicas se marcan una a una. Una prueba las recorre todas y falla si aparece una pública que no esté en la lista. Lo que modifica datos comprueba además que la petición salga de la propia web, y hay un límite de peticiones por IP.
 
-La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. La pantalla para entrar todavía no existe.
+La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. La pantalla para entrar todavía no existe; la API ya funciona.
+
+La contraseña sola no abre nada: da un paso intermedio de 5 minutos que solo sirve para escribir el código de 6 cifras de una aplicación de autenticación. Cada código vale una vez, también si llegan dos peticiones iguales a la vez, porque gastarlo y abrir la sesión van en la misma transacción. Se puede confiar en un dispositivo durante 30 días para no escribir el código, pero nunca para saltarse la contraseña.
+
+### No hay registro: la cuenta se crea desde el servidor
+
+`pnpm usuaria:alta` pregunta el correo y el nombre y enseña un enlace que vale 30 minutos. Se enseña una vez, en una pantalla aparte que desaparece, y en la base solo queda su hash. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
+
+### Recuperar la cuenta no rebaja la seguridad
+
+Si olvida la contraseña, recibe un enlace que vale 15 minutos y un solo uso, pero no basta: hace falta también el código del móvil o uno de los diez códigos de recuperación. Tener acceso a su correo no permite entrar. Pedirlo responde lo mismo y tiene el mismo límite tanto si la cuenta existe como si no.
+
+Al cambiar la contraseña o el móvil se cierran las demás sesiones y se olvidan los dispositivos de confianza, en la misma transacción que el cambio. Con un móvil nuevo cambian también los códigos de recuperación: los de antes dejan de valer y se dan otros diez. Para lo delicado hay que haberse identificado en los últimos 5 minutos, con contraseña y código, y una prueba comprueba qué rutas lo exigen.
+
+### Adivinar la contraseña sale caro
+
+La contraseña se guarda como un hash Argon2id de 64 MiB. Antes se mezcla con un secreto que vive fuera de la base de datos: con una copia de la base no se puede ni empezar a probar. Si se endurecen los parámetros o se cambia el secreto, cada hash se renueva solo la siguiente vez que se acierta.
+
+Los fallos se cuentan por cuenta y por IP, en la base de datos, y cada intento se apunta antes de comprobarlo: mandar cien a la vez no permite probar más. A partir del límite hay que esperar cada vez más, hasta 15 minutos, pero nunca se bloquea para siempre. Un correo que no existe responde lo mismo, cuenta igual y tarda parecido que uno real.
+
+### Los avisos dicen lo justo
+
+Cuando entra un dispositivo nuevo, se agotan los intentos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. Si alguien acierta la contraseña y falla el código, el aviso es otro y sale antes: hay que cambiarla ya. Un navegador que ya ha entrado se reconoce con una cookie que solo sirve para no repetir el aviso; no da ningún permiso. No lleva enlaces, contraseñas ni códigos: así, uno que los pida es falso. Van en texto plano y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
+
+En desarrollo no sale nada: los recoge [Mailpit](https://mailpit.axllent.org).
 
 ### Lo sensible va cifrado, y su clave se puede cambiar
 
@@ -80,7 +104,7 @@ La web y la API no pueden importarse entre sí, un módulo de la API solo puede 
 
 Hay dos usuarios de PostgreSQL: uno para las migraciones, que crea las tablas, y otro para la aplicación, que no puede crear, cambiar ni borrar ninguna. No recibe permisos por defecto: cada migración le da los justos para cada tabla, y una prueba falla si tiene alguno de más. El superusuario se queda sin contraseña al inicializar, de modo que no puede entrar por la red. Está en [`01-usuarios.sql`](docker/postgres/01-usuarios.sql).
 
-El registro de auditoría va más allá: la aplicación añade filas y las lee, pero no puede cambiarlas, borrarlas ni elegir su fecha. Lo que pasa de 90 días lo borra una función de la base de datos que no admite parámetros y solo hace eso.
+El registro de auditoría va más allá: la aplicación añade filas y las lee, pero no puede cambiarlas, borrarlas ni elegir su fecha. Lo que pasa de 90 días lo borra cada día una función de la base de datos que no admite parámetros y solo hace eso.
 
 ### Pruebas contra piezas reales
 
@@ -125,6 +149,10 @@ Se aplican al crear la base de datos: cambiarlas después en el `.env` no las ca
 
 Falta también la clave con la que se cifran los datos sensibles, `CLAVES_DE_CIFRADO`. Se genera con el mismo comando y lleva delante su número de versión: `1:` y las 64 cifras. Si se pierde, lo cifrado con ella no se recupera.
 
+Y por último `PIMIENTAS`, el secreto que refuerza las contraseñas. Tiene el mismo formato y debe ser otro distinto: `1:` y 64 cifras nuevas. Si se pierde, ninguna contraseña guardada vuelve a servir.
+
+`CORREO_SALIENTE` y `CORREO_REMITENTE` ya sirven para desarrollar. Fuera de este equipo, el servidor se escribe como `smtps://usuario:contraseña@servidor:465`; con `smtp://` se exige STARTTLS.
+
 **3. Arrancar**
 
 ```sh
@@ -133,7 +161,7 @@ pnpm dev
 
 Levanta la base de datos, aplica las migraciones pendientes y arranca la API y la web, con recarga al guardar. Abre <http://localhost:5173> para ver la oficina. En <http://localhost:5173/estado>, si la API responde, pone «Todo funciona.».
 
-`Ctrl+C` para la API y la web. La base de datos sigue en marcha; se para con `docker compose stop`.
+`Ctrl+C` para la API y la web. Los correos se leen en <http://localhost:8025>. La base de datos y Mailpit siguen en marcha; se paran con `docker compose stop`.
 
 ## Comandos
 
@@ -143,6 +171,7 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm medir` | Compila la web y la abre con un medidor de fps. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
 | `pnpm bd:migrar` | Aplica las migraciones pendientes. `pnpm dev` ya lo hace |
 | `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
+| `pnpm usuaria:alta` | Crea la cuenta, o la rehace, y enseña el enlace para terminar el alta |
 | `pnpm clave:cambiar` | Cifra de nuevo los datos sensibles con la clave más reciente |
 | `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
 | `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |

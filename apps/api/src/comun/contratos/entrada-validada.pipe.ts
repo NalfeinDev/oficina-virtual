@@ -8,7 +8,7 @@ export class EntradaValidadaPipe extends StandardSchemaValidationPipe {
   constructor() {
     super({
       exceptionFactory: (problemas) =>
-        new ErrorDeDominio('DATOS_NO_VALIDOS', agruparPorCampo(problemas)),
+        new ErrorDeDominio('DATOS_NO_VALIDOS', { campos: agruparPorCampo(problemas) }),
     });
   }
 

@@ -11,6 +11,9 @@ const ENTORNO = {
   DIRECCION,
   BD_CONTRASENA_APP: 'inventada',
   CLAVES_DE_CIFRADO: `1:${'a'.repeat(64)}`,
+  PIMIENTAS: `1:${'b'.repeat(64)}`,
+  CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
+  CORREO_REMITENTE: 'oficina@ejemplo.test',
   ORIGEN_PUBLICO: 'http://localhost:5173',
 };
 

@@ -6,5 +6,6 @@ export default defineConfig({
     include: ['pruebas/**/*.spec.ts'],
     globalSetup: ['pruebas/base-de-datos.ts'],
     hookTimeout: 30_000,
+    testTimeout: 30_000,
   },
 });

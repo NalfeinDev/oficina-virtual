@@ -6,11 +6,51 @@ import { z } from 'zod';
 
 import { Publica } from './comun/decoradores/publica.js';
 import { UsuariaActual } from './comun/decoradores/usuaria-actual.js';
-import { PETICIONES_POR_MINUTO } from './comun/guards/limite-de-peticiones.js';
+import {
+  PETICIONES_ESTRICTAS_POR_MINUTO,
+  PETICIONES_POR_MINUTO,
+} from './comun/guards/limite-de-peticiones.js';
+import { type Paso, PasoActual } from './modulos/acceso/decoradores/paso.js';
+import { SesionAbierta, type SesionReconocida } from './modulos/acceso/decoradores/sesion.js';
 import { crearAplicacion, ORIGEN } from '../pruebas/apoyo/crear-aplicacion.js';
 import { listarRutas } from '../pruebas/apoyo/rutas.js';
 
-const RUTAS_PUBLICAS = ['GET /servicio/estado'];
+const CODIGO_SIN_PERMISO = {
+  ninguno: 'SIN_SESION',
+  codigo: 'PASO_CADUCADO',
+  alta: 'ALTA_CADUCADA',
+};
+const RUTAS_CON_PASO = [
+  'POST /acceso/codigo',
+  'POST /acceso/alta/contrasena',
+  'POST /acceso/alta/terminar',
+];
+const RUTAS_PUBLICAS = [
+  'POST /acceso/entrar',
+  'POST /acceso/alta/abrir',
+  'POST /acceso/contrasena/olvidada',
+  'POST /acceso/contrasena/restablecer',
+  'GET /servicio/estado',
+];
+const RUTAS_CON_LIMITE_ESTRICTO = [
+  'POST /acceso/entrar',
+  'POST /acceso/alta/abrir',
+  'POST /acceso/alta/contrasena',
+  'POST /acceso/contrasena/olvidada',
+  'POST /acceso/contrasena/restablecer',
+];
+const LIMITES_POR_HORA = {
+  'PUT /acceso/contrasena': 10,
+  'POST /acceso/segundo-factor': 10,
+  'POST /acceso/segundo-factor/confirmar': 10,
+  'POST /acceso/codigos-recuperacion': 5,
+};
+const RUTAS_QUE_EXIGEN_IDENTIFICARSE = [
+  'PUT /acceso/contrasena',
+  'POST /acceso/segundo-factor',
+  'POST /acceso/segundo-factor/confirmar',
+  'POST /acceso/codigos-recuperacion',
+];
 
 @Controller('puertas')
 class ControladorDePuertas {
@@ -28,6 +68,20 @@ class ControladorDePuertas {
   @SerializeOptions({ schema: z.string() })
   sinUsuaria(@UsuariaActual() usuariaId: string) {
     return usuariaId;
+  }
+
+  @Publica()
+  @Get('sin-sesion')
+  @SerializeOptions({ schema: z.string() })
+  sinSesion(@SesionAbierta() { id }: SesionReconocida) {
+    return id;
+  }
+
+  @Publica()
+  @Get('sin-paso')
+  @SerializeOptions({ schema: z.string() })
+  sinPaso(@PasoActual() { id }: Paso) {
+    return id;
   }
 }
 
@@ -51,17 +105,46 @@ it('solo son públicas las rutas de la lista permitida', async () => {
   expect(publicas.map(({ nombre }) => nombre)).toEqual(RUTAS_PUBLICAS);
 });
 
+it('solo aceptan el paso intermedio las rutas previstas', async () => {
+  ({ aplicacion } = await crearAplicacion());
+
+  const conPaso = listarRutas(aplicacion).filter(({ paso }) => paso);
+
+  expect(conPaso.map(({ nombre }) => nombre)).toEqual(RUTAS_CON_PASO);
+});
+
+it('los cambios sensibles exigen identificarse de nuevo', async () => {
+  ({ aplicacion } = await crearAplicacion());
+
+  const sensibles = listarRutas(aplicacion).filter(({ exigeIdentificarse }) => exigeIdentificarse);
+
+  expect(sensibles.map(({ nombre }) => nombre)).toEqual(RUTAS_QUE_EXIGEN_IDENTIFICARSE);
+});
+
+it('cada ruta tiene el límite de peticiones previsto', async () => {
+  ({ aplicacion } = await crearAplicacion());
+  const rutas = listarRutas(aplicacion);
+
+  const estrictas = rutas.filter(({ tieneLimiteEstricto }) => tieneLimiteEstricto);
+  const porHora = rutas.flatMap(({ nombre, limitePorHora }) =>
+    limitePorHora ? [[nombre, limitePorHora]] : [],
+  );
+
+  expect(estrictas.map(({ nombre }) => nombre)).toEqual(RUTAS_CON_LIMITE_ESTRICTO);
+  expect(Object.fromEntries(porHora)).toEqual(LIMITES_POR_HORA);
+});
+
 it('todas las demás responden 401 sin sesión', async () => {
   const api = await abrir();
   const cerradas = listarRutas(aplicacion).filter(({ esPublica }) => !esPublica);
 
   expect(cerradas.map(({ nombre }) => nombre)).toContain('GET /puertas');
-  for (const { nombre, metodo, direccion } of cerradas) {
+  for (const { nombre, metodo, direccion, paso } of cerradas) {
     const { status, body } = await api[metodo](`/api${direccion}`).set('Origin', ORIGEN);
     expect({ nombre, status, codigo: body.codigo }).toEqual({
       nombre,
       status: 401,
-      codigo: 'SIN_SESION',
+      codigo: CODIGO_SIN_PERMISO[paso ?? 'ninguno'],
     });
   }
 });
@@ -81,11 +164,14 @@ it('si la base no responde, no se abre: falla sin contar nada', async () => {
   expect(respuesta.body.codigo).toBe('ERROR_INTERNO');
 });
 
-it('una ruta pública que pide la usuaria falla en vez de inventarla', async () => {
-  const api = await abrir();
+it.each(['sin-usuaria', 'sin-sesion', 'sin-paso'])(
+  'una ruta pública que pide lo que no exige falla en vez de inventarlo: %s',
+  async (ruta) => {
+    const api = await abrir();
 
-  expect((await api.get('/api/puertas/sin-usuaria')).status).toBe(500);
-});
+    expect((await api.get(`/api/puertas/${ruta}`)).status).toBe(500);
+  },
+);
 
 it.each([
   ['el propio', ORIGEN, 204],
@@ -135,6 +221,30 @@ it('pasado el límite responde 429, y cuenta igual en todas las rutas', async ()
   expect(respuesta.status).toBe(429);
   expect(respuesta.body.codigo).toBe('DEMASIADAS_PETICIONES');
   expect(Number(respuesta.headers['retry-after'])).toBeGreaterThan(0);
+});
+
+it('entrar tiene un límite más corto, que no gastan las demás rutas', async () => {
+  const api = await abrir();
+  const entrar = () => api.post('/api/acceso/entrar').set('Origin', ORIGEN).send({});
+  for (let i = 0; i < PETICIONES_ESTRICTAS_POR_MINUTO; i += 1) {
+    await api.get('/api/servicio/estado');
+  }
+  for (let i = 0; i < PETICIONES_ESTRICTAS_POR_MINUTO; i += 1) {
+    expect((await entrar()).status).toBe(400);
+  }
+
+  expect((await entrar()).status).toBe(429);
+  expect((await api.get('/api/servicio/estado')).status).toBe(200);
+});
+
+it('las peticiones de otra web se rechazan sin gastar ningún límite', async () => {
+  const api = await abrir();
+  for (let i = 0; i < PETICIONES_POR_MINUTO; i += 1) {
+    const ajena = api.post('/api/acceso/entrar').set('Origin', 'https://malo.test');
+    expect((await ajena.send({})).status).toBe(403);
+  }
+
+  expect((await api.post('/api/acceso/entrar').set('Origin', ORIGEN).send({})).status).toBe(400);
 });
 
 it('quien llama no puede cambiar de IP para saltarse el límite', async () => {

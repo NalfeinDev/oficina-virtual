@@ -29,7 +29,54 @@ export const FICHAS_DE_ERROR = {
   },
   DEMASIADAS_PETICIONES: {
     estado: HttpStatus.TOO_MANY_REQUESTS,
-    mensaje: 'Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.',
+    mensaje: 'Demasiadas peticiones seguidas. Espera un poco y vuelve a intentarlo.',
+  },
+  CREDENCIALES_NO_VALIDAS: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'El correo o la contraseña no coinciden.',
+  },
+  CODIGO_NO_VALIDO: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Ese código no es correcto o ya se ha usado. Prueba con el siguiente.',
+  },
+  PASO_CADUCADO: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje:
+      'Ha pasado demasiado tiempo o ha habido muchos fallos. Escribe otra vez tu contraseña.',
+  },
+  ENLACE_NO_VALIDO: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Este enlace ya se ha usado o ha caducado. Pide otro y seguimos.',
+  },
+  ALTA_CADUCADA: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Se ha acabado el tiempo para terminar. Pide otro enlace a quien te dio este.',
+  },
+  HAY_QUE_IDENTIFICARSE: {
+    estado: HttpStatus.FORBIDDEN,
+    mensaje: 'Antes de este cambio, confirma que eres tú con tu contraseña y un código.',
+  },
+  IDENTIFICACION_NO_VALIDA: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje:
+      'La contraseña o el código no coinciden. Si acabas de usar ese código, espera al siguiente.',
+  },
+  CAMBIO_CADUCADO: {
+    estado: HttpStatus.CONFLICT,
+    mensaje:
+      'Se ha acabado el tiempo para este cambio. Empieza otra vez: lo de antes sigue valiendo.',
+  },
+  NO_ENCONTRADO: {
+    estado: HttpStatus.NOT_FOUND,
+    mensaje: 'Esto ya no está. Puede que se haya cerrado desde otro sitio.',
+  },
+  DEMASIADOS_INTENTOS: {
+    estado: HttpStatus.TOO_MANY_REQUESTS,
+    mensaje: 'Demasiados intentos seguidos. Espera un poco y vuelve a probar.',
+  },
+  SERVICIO_OCUPADO: {
+    estado: HttpStatus.SERVICE_UNAVAILABLE,
+    mensaje: 'Hay demasiado trabajo a la vez. Vuelve a intentarlo en un momento.',
   },
   RUTA_NO_ENCONTRADA: {
     estado: HttpStatus.NOT_FOUND,

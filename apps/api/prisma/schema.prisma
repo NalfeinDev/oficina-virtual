@@ -24,6 +24,7 @@ model Usuaria {
 
   sesiones            Sesion[]
   dispositivos        DispositivoConfianza[]
+  conocidos           DispositivoConocido[]
   codigosRecuperacion CodigoRecuperacion[]
   enlaces             EnlaceUnUso[]
   accesosPendientes   AccesoPendiente[]
@@ -62,6 +63,20 @@ model DispositivoConfianza {
   @@index([usuariaId])
   @@index([caducaEn])
   @@map("dispositivos_confianza")
+}
+
+model DispositivoConocido {
+  id                String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  usuariaId         String   @map("usuaria_id") @db.Uuid
+  identificadorHash String   @unique @map("identificador_hash")
+  caducaEn          DateTime @map("caduca_en") @db.Timestamptz(6)
+  creadoEn          DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
+
+  usuaria Usuaria @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+
+  @@index([usuariaId])
+  @@index([caducaEn])
+  @@map("dispositivos_conocidos")
 }
 
 model CodigoRecuperacion {
@@ -136,6 +151,9 @@ enum TipoDeIntento {
   dispositivo
   recuperacion_cuenta
   recuperacion_ip
+  codigo_fallido
+  identificacion
+  restablecer
 
   @@map("tipo_intento")
 }
@@ -145,7 +163,7 @@ model IntentoDeAcceso {
   claveHash          String        @map("clave_hash")
   fallos             Int           @default(0)
   siguienteIntentoEn DateTime?     @map("siguiente_intento_en") @db.Timestamptz(6)
-  actualizadoEn      DateTime      @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+  actualizadoEn      DateTime      @default(now()) @map("actualizado_en") @db.Timestamptz(6)
 
   @@id([tipo, claveHash])
   @@index([actualizadoEn])
@@ -182,7 +200,7 @@ model Auditoria {
   accion     AccionAuditada
   resultado  ResultadoAuditado
   peticionId String?           @map("peticion_id") @db.Uuid
-  creadoEn   DateTime          @default(now()) @map("creado_en") @db.Timestamptz(6)
+  creadoEn   DateTime          @default(dbgenerated("clock_timestamp()")) @map("creado_en") @db.Timestamptz(6)
 
   usuaria Usuaria? @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
 

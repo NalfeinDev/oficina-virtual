@@ -9,6 +9,9 @@ import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum.js';
 import { ModulesContainer, Reflector } from '@nestjs/core';
 import { z } from 'zod';
 
+import { ConPaso, type PasoSinSesion } from '../../src/modulos/acceso/decoradores/paso.js';
+import { ConIdentificacionReciente } from '../../src/modulos/acceso/decoradores/sesion.js';
+import { LimiteEstricto, LimitePorHora } from '../../src/comun/guards/limite-de-peticiones.js';
 import { Publica } from '../../src/comun/decoradores/publica.js';
 
 const OPCIONES_DE_SALIDA = 'class_serializer:options';
@@ -29,6 +32,10 @@ export interface Ruta {
   metodo: MetodoHttp;
   direccion: string;
   esPublica: boolean;
+  paso: PasoSinSesion | undefined;
+  exigeIdentificarse: boolean;
+  tieneLimiteEstricto: boolean;
+  limitePorHora: number | undefined;
   controlador: object;
   manejador: object;
   entradas: unknown[];
@@ -68,6 +75,10 @@ function listarLasDeUnControlador(controlador: object): Ruta[] {
       metodo: metodoHttp,
       direccion,
       esPublica: reflector.getAllAndOverride(Publica, destinos) ?? false,
+      paso: reflector.getAllAndOverride<PasoSinSesion | undefined>(ConPaso, destinos),
+      exigeIdentificarse: reflector.getAllAndOverride(ConIdentificacionReciente, destinos) ?? false,
+      tieneLimiteEstricto: reflector.getAllAndOverride(LimiteEstricto, destinos) ?? false,
+      limitePorHora: reflector.getAllAndOverride<number | undefined>(LimitePorHora, destinos),
       controlador,
       manejador,
       entradas: Object.entries(argumentos)
