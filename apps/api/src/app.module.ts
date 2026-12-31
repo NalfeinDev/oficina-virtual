@@ -30,8 +30,8 @@ import { ServicioModule } from './modulos/servicio/servicio.module.js';
     ServicioModule,
   ],
   providers: [
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: OrigenGuard },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: SesionGuard },
     { provide: APP_PIPE, useClass: EntradaValidadaPipe },
     { provide: APP_INTERCEPTOR, useClass: SalidaValidadaInterceptor },

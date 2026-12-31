@@ -211,6 +211,16 @@ it('entrar tiene un límite más corto, que no gastan las demás rutas', async (
   expect((await api.get('/api/servicio/estado')).status).toBe(200);
 });
 
+it('las peticiones de otra web se rechazan sin gastar ningún límite', async () => {
+  const api = await abrir();
+  for (let i = 0; i < PETICIONES_POR_MINUTO; i += 1) {
+    const ajena = api.post('/api/acceso/entrar').set('Origin', 'https://malo.test');
+    expect((await ajena.send({})).status).toBe(403);
+  }
+
+  expect((await api.post('/api/acceso/entrar').set('Origin', ORIGEN).send({})).status).toBe(400);
+});
+
 it('quien llama no puede cambiar de IP para saltarse el límite', async () => {
   const api = await abrir();
   await gastarElLimite(api, '203.0.113.1');

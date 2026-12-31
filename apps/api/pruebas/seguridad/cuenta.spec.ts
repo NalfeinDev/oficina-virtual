@@ -329,6 +329,17 @@ it('si falla el cambio de móvil, siguen valiendo el viejo y sus códigos', asyn
   await expect(api.entrarOtraVez()).resolves.toBeDefined();
 });
 
+it('las peticiones de otra web no gastan los límites por hora', async () => {
+  const sesion = await api.entrarDelTodo();
+  for (let i = 0; i < 5; i += 1) {
+    const origen = 'https://malo.test';
+    const ajena = await api.enviar('/acceso/codigos-recuperacion', {}, { origen });
+    expect(ajena.status).toBe(403);
+  }
+
+  await expect(crearCodigos(sesion)).resolves.toHaveLength(10);
+});
+
 it('si falla al crear códigos, los anteriores siguen valiendo', async () => {
   const sesion = await api.entrarDelTodo();
   const [codigo = ''] = await crearCodigos(sesion);
