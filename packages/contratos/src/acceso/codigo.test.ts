@@ -21,3 +21,23 @@ it('hay que decir si se confía en el dispositivo, y nada más', () => {
     esquemaCodigo.safeParse({ codigo: '123456', confiar: true, usuariaId: 'otra' }).success,
   ).toBe(false);
 });
+
+it.each(['ABCD-1234-WXYZ', ' abcd 1234 wxyz ', 'abcd1234wxyz'])(
+  'un código de recuperación vale escrito así: "%s"',
+  (codigo) => {
+    expect(esquemaCodigo.parse({ codigo, confiar: false }).codigo).toBe('ABCD1234WXYZ');
+  },
+);
+
+it('las letras que no existen en los códigos se leen como el número al que se parecen', () => {
+  expect(esquemaCodigo.parse({ codigo: 'OiLo-AAAA-BBBB', confiar: false }).codigo).toBe(
+    '0110AAAABBBB',
+  );
+});
+
+it.each(['ABCD-1234-WXY', 'ABCD-1234-WXYZ-0', 'ABCD-1234-WXYU', '1'.repeat(41)])(
+  'rechaza el código de recuperación "%s"',
+  (codigo) => {
+    expect(esquemaCodigo.safeParse({ codigo, confiar: false }).success).toBe(false);
+  },
+);

@@ -13,8 +13,8 @@ export class EnviosService implements OnModuleDestroy {
 
   constructor(private readonly correo: CorreoSaliente) {}
 
-  encargar(prepararCarta: () => Promise<Carta>): void {
-    const envio = this.#enviar(prepararCarta).finally(() => this.#enMarcha.delete(envio));
+  encargar(prepararCarta: () => Promise<Carta>, alFallar?: () => Promise<void>): void {
+    const envio = this.#enviar(prepararCarta, alFallar).finally(() => this.#enMarcha.delete(envio));
     this.#enMarcha.add(envio);
   }
 
@@ -26,7 +26,10 @@ export class EnviosService implements OnModuleDestroy {
     return this.esperarATodos();
   }
 
-  async #enviar(prepararCarta: () => Promise<Carta>): Promise<void> {
+  async #enviar(
+    prepararCarta: () => Promise<Carta>,
+    alFallar?: () => Promise<void>,
+  ): Promise<void> {
     try {
       const carta = await prepararCarta();
       await this.correo.enviar(carta).catch(async (error: unknown) => {
@@ -36,6 +39,9 @@ export class EnviosService implements OnModuleDestroy {
       });
     } catch (error) {
       this.#registro.error({ err: error }, 'Un correo no ha salido');
+      await alFallar?.().catch((otro: unknown) => {
+        this.#registro.error({ err: otro }, 'No se ha podido anotar que un correo no ha salido');
+      });
     }
   }
 }

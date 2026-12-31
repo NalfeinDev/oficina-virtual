@@ -42,6 +42,14 @@ export class TablaEnMemoria {
     return fila;
   }
 
+  async findMany({ where, skip, take }: Consulta & { skip: number; take: number }) {
+    return this.#buscar(where).slice(skip, skip + take);
+  }
+
+  async count({ where }: Consulta) {
+    return this.#buscar(where).length;
+  }
+
   async create({ data }: { data: Fila }) {
     const fila = { id: randomUUID(), ...this.#porDefecto, ...data };
     this.filas.push(fila);
@@ -123,6 +131,8 @@ function cumple(fila: Fila, where: Condicion): boolean {
     }
     if (campo === 'tipo_claveHash' && esObjeto(esperado)) return cumple(fila, esperado);
     if (!esObjeto(esperado)) return Object.is(fila[campo], esperado);
+    if (Array.isArray(esperado['in'])) return esperado['in'].includes(fila[campo]);
+    if ('not' in esperado) return !Object.is(fila[campo], esperado['not']);
     return Object.entries(esperado).every(
       ([comparacion, limite]) =>
         fila[campo] !== null &&

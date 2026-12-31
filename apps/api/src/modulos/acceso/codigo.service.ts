@@ -1,11 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { Codigo } from '@oficina/contratos/acceso/codigo';
 
 import type { OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-peticion.js';
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
-import { Reloj } from '../../comun/fechas/reloj.js';
-import { ENTORNO } from '../../configuracion/configuracion.module.js';
-import type { Entorno } from '../../configuracion/entorno.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
@@ -14,8 +11,8 @@ import { DispositivosService } from './dispositivos.service.js';
 import type { Contador } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
 import { PasosRepository } from './pasos.repository.js';
-import { buscarIntervalo } from './reglas/totp.js';
-import { leerSecretoTotp, lugarEnLaCuenta } from './reglas/secreto-totp.js';
+import type { TipoDeAviso } from './reglas/carta-de-aviso.js';
+import { type MedioDelSegundoFactor, SegundoFactorService } from './segundo-factor.service.js';
 import { SesionesService } from './sesiones.service.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
@@ -27,11 +24,17 @@ export interface Anteriores {
 interface AccesoAbierto {
   sesion: string;
   dispositivo: string | undefined;
+  medio: MedioDelSegundoFactor;
 }
+
+const AVISOS_AL_ENTRAR = {
+  movil: 'dispositivo_nuevo',
+  recuperacion: 'codigo_de_recuperacion_usado',
+} as const satisfies Record<MedioDelSegundoFactor, TipoDeAviso>;
 
 interface EntradaConCodigo {
   paso: Paso;
-  intervalo: bigint;
+  codigo: string;
   confiar: boolean;
   origen: OrigenDeLaPeticion;
   anteriores: Anteriores;
@@ -42,6 +45,7 @@ interface EntradaConCodigo {
 export class CodigoService {
   constructor(
     private readonly usuarias: UsuariasRepository,
+    private readonly segundoFactor: SegundoFactorService,
     private readonly pasos: PasosRepository,
     private readonly sesiones: SesionesService,
     private readonly dispositivos: DispositivosService,
@@ -49,8 +53,6 @@ export class CodigoService {
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
-    private readonly reloj: Reloj,
-    @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
   async comprobar(
@@ -60,29 +62,16 @@ export class CodigoService {
     anteriores: Anteriores,
   ): Promise<AccesoAbierto> {
     const { usuariaId } = paso;
-    const { correo, totpCifrado, totpUltimoIntervalo } =
-      await this.usuarias.leerSegundoFactor(usuariaId);
+    const { correo } = await this.usuarias.leerPresentacion(usuariaId);
     const contadores = this.intentos.contadoresDe(correo, origen.ip);
 
     const acceso = await this.intentos.intentar(
       contadores,
-      async () => {
-        const secreto = leerSecretoTotp(
-          lugarEnLaCuenta(usuariaId),
-          totpCifrado,
-          this.entorno.CLAVES_DE_CIFRADO,
-        );
-        const intervalo = buscarIntervalo(
-          { codigo, secreto, ultimoIntervalo: totpUltimoIntervalo },
-          this.reloj.ahora(),
-        );
-        if (intervalo === undefined) return undefined;
-        return this.#abrir({ paso, intervalo, confiar, origen, anteriores, contadores });
-      },
+      () => this.#abrir({ paso, codigo, confiar, origen, anteriores, contadores }),
       () => this.avisos.avisar(usuariaId, 'varios_fallos'),
     );
     if (acceso) {
-      this.avisos.avisar(usuariaId, 'dispositivo_nuevo', origen.navegador);
+      this.avisos.avisar(usuariaId, AVISOS_AL_ENTRAR[acceso.medio], origen.navegador);
       return acceso;
     }
 
@@ -93,14 +82,13 @@ export class CodigoService {
   }
 
   #abrir(entrada: EntradaConCodigo): Promise<AccesoAbierto | undefined> {
-    const { paso, intervalo, origen, anteriores, contadores } = entrada;
+    const { paso, codigo, origen, anteriores, contadores } = entrada;
     const { usuariaId } = paso;
     const { navegador, peticionId } = origen;
 
     return this.prisma.$transaction(async (transaccion) => {
-      if (!(await this.usuarias.gastarIntervalo(usuariaId, intervalo, transaccion))) {
-        return undefined;
-      }
+      const medio = await this.segundoFactor.gastar(usuariaId, codigo, peticionId, transaccion);
+      if (!medio) return undefined;
       if (!(await this.pasos.gastar(paso, transaccion))) {
         throw new ErrorDeDominio('PASO_CADUCADO');
       }
@@ -116,7 +104,7 @@ export class CodigoService {
         { accion: 'entrar', resultado: 'correcto', peticionId },
         transaccion,
       );
-      return { sesion, dispositivo };
+      return { sesion, dispositivo, medio };
     });
   }
 

@@ -67,12 +67,25 @@ interface Detalles {
   navegador?: string | undefined;
 }
 
+export function escribirCartaDeRecuperar(enlace: string, cuando: Date): Omit<Carta, 'para'> {
+  const parrafos = [
+    'Hola:',
+    'Alguien ha pedido cambiar la contraseña de tu oficina porque no la recuerda. Si has sido tú, abre este enlace y elige una nueva:',
+    enlace,
+    'Vale 15 minutos y una sola vez. Ten el móvil cerca, porque también te pedirá el código. Si no lo tienes, sirve uno de tus códigos de recuperación.',
+    escribirCuando(cuando),
+    '¿No has sido tú? No tienes que hacer nada: tu contraseña sigue siendo la misma y, sin tu código, este enlace no sirve. No se lo pases a nadie.',
+    FIRMA,
+  ];
+  return { asunto: 'Elige una contraseña nueva para tu oficina', texto: parrafos.join('\n\n') };
+}
+
 export function escribirAviso(
   tipo: TipoDeAviso,
   { cuando, navegador }: Detalles,
 ): Omit<Carta, 'para'> {
   const { asunto, quePasa, siNoHaSidoElla } = AVISOS[tipo];
-  const datos = [`Cuándo: ${FECHA_Y_HORA.format(cuando)} (hora de Madrid)`];
+  const datos = [escribirCuando(cuando)];
   if (navegador !== undefined) datos.push(`Desde: ${describirDispositivo(navegador)}`);
   const parrafos = [
     'Hola:',
@@ -82,4 +95,8 @@ export function escribirAviso(
     FIRMA,
   ];
   return { asunto, texto: parrafos.join('\n\n') };
+}
+
+function escribirCuando(cuando: Date): string {
+  return `Cuándo: ${FECHA_Y_HORA.format(cuando)} (hora de Madrid)`;
 }

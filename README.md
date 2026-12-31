@@ -70,6 +70,12 @@ La contraseña sola no abre nada: da un paso intermedio de 5 minutos que solo si
 
 `pnpm usuaria:alta` pregunta el correo y el nombre y enseña un enlace que vale 30 minutos. Se enseña una vez, en una pantalla aparte que desaparece, y en la base solo queda su hash. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
 
+### Recuperar la cuenta no rebaja la seguridad
+
+Si olvida la contraseña, recibe un enlace que vale 15 minutos y un solo uso, pero no basta: hace falta también el código del móvil o uno de los diez códigos de recuperación. Tener acceso a su correo no permite entrar. Pedirlo responde lo mismo y tiene el mismo límite tanto si la cuenta existe como si no.
+
+Al cambiar la contraseña o el móvil se cierran las demás sesiones y se olvidan los dispositivos de confianza, en la misma transacción que el cambio. Para lo delicado hay que haberse identificado en los últimos 5 minutos, con contraseña y código, y una prueba comprueba qué rutas lo exigen.
+
 ### Adivinar la contraseña sale caro
 
 La contraseña se guarda como un hash Argon2id de 64 MiB. Antes se mezcla con un secreto que vive fuera de la base de datos: con una copia de la base no se puede ni empezar a probar. Si se endurecen los parámetros o se cambia el secreto, cada hash se renueva solo la siguiente vez que se acierta.

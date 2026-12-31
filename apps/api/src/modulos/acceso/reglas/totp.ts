@@ -1,3 +1,4 @@
+import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
 import { Secret, TOTP } from 'otpauth';
 
 const INTERVALOS_DE_DESFASE = 1;
@@ -31,6 +32,15 @@ export function buscarIntervalo(
 
 export function crearSecretoTotp(): string {
   return new Secret({ size: BYTES_DEL_SECRETO }).base32;
+}
+
+export function presentarSecretoTotp(
+  secreto: string,
+  correo: string,
+  origenPublico: string,
+): SecretoNuevo {
+  const issuer = new URL(origenPublico).hostname;
+  return { secreto, direccion: crearTotp(secreto, { issuer, label: correo }).toString() };
 }
 
 export function crearTotp(secreto: string, destino: DestinoDelSecreto = {}): TOTP {

@@ -1,11 +1,15 @@
 import { Injectable } from '@nestjs/common';
+import type { DispositivosDeConfianza } from '@oficina/contratos/acceso/accesos-abiertos';
 
+import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { Reloj } from '../../comun/fechas/reloj.js';
+import { armarPagina, calcularTramo } from '../../comun/paginacion/paginar.js';
 import {
   crearIdentificador,
   resumirIdentificador,
 } from '../../infraestructura/cifrado/identificador.js';
-import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import { AuditoriaRepository } from './auditoria.repository.js';
 import { DispositivosRepository } from './dispositivos.repository.js';
 import { MS_DE_LA_CONFIANZA, sumarMs } from './duraciones.js';
 import { describirDispositivo } from './reglas/describir-dispositivo.js';
@@ -14,6 +18,8 @@ import { describirDispositivo } from './reglas/describir-dispositivo.js';
 export class DispositivosService {
   constructor(
     private readonly dispositivos: DispositivosRepository,
+    private readonly auditoria: AuditoriaRepository,
+    private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
   ) {}
 
@@ -30,6 +36,33 @@ export class DispositivosService {
       transaccion,
     );
     return dispositivo?.id;
+  }
+
+  async listar(usuariaId: string, pagina: number): Promise<DispositivosDeConfianza> {
+    const [dispositivos, total] = await this.dispositivos.listarVigentes(
+      usuariaId,
+      this.reloj.ahora(),
+      calcularTramo(pagina),
+    );
+    const elementos = dispositivos.map(({ id, nombre, creadoEn, caducaEn }) => ({
+      id,
+      nombre,
+      creadoEn: creadoEn.toISOString(),
+      caducaEn: caducaEn.toISOString(),
+    }));
+    return armarPagina(pagina, elementos, total);
+  }
+
+  olvidar(usuariaId: string, id: string, peticionId: string): Promise<void> {
+    return this.prisma.$transaction(async (transaccion) => {
+      const estaba = await this.dispositivos.borrar(usuariaId, id, transaccion);
+      if (!estaba) throw new ErrorDeDominio('NO_ENCONTRADO');
+      await this.auditoria.anotar(
+        usuariaId,
+        { accion: 'olvidar_dispositivo', resultado: 'correcto', peticionId },
+        transaccion,
+      );
+    });
   }
 
   async confiar(

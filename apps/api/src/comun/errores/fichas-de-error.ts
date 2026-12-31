@@ -29,7 +29,7 @@ export const FICHAS_DE_ERROR = {
   },
   DEMASIADAS_PETICIONES: {
     estado: HttpStatus.TOO_MANY_REQUESTS,
-    mensaje: 'Demasiadas peticiones seguidas. Espera un minuto y vuelve a intentarlo.',
+    mensaje: 'Demasiadas peticiones seguidas. Espera un poco y vuelve a intentarlo.',
   },
   CREDENCIALES_NO_VALIDAS: {
     estado: HttpStatus.UNAUTHORIZED,
@@ -51,6 +51,24 @@ export const FICHAS_DE_ERROR = {
   ALTA_CADUCADA: {
     estado: HttpStatus.UNAUTHORIZED,
     mensaje: 'Se ha acabado el tiempo para terminar. Pide otro enlace a quien te dio este.',
+  },
+  HAY_QUE_IDENTIFICARSE: {
+    estado: HttpStatus.FORBIDDEN,
+    mensaje: 'Antes de este cambio, confirma que eres tú con tu contraseña y un código.',
+  },
+  IDENTIFICACION_NO_VALIDA: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje:
+      'La contraseña o el código no coinciden. Si acabas de usar ese código, espera al siguiente.',
+  },
+  CAMBIO_CADUCADO: {
+    estado: HttpStatus.CONFLICT,
+    mensaje:
+      'Se ha acabado el tiempo para este cambio. Empieza otra vez: lo de antes sigue valiendo.',
+  },
+  NO_ENCONTRADO: {
+    estado: HttpStatus.NOT_FOUND,
+    mensaje: 'Esto ya no está. Puede que se haya cerrado desde otro sitio.',
   },
   DEMASIADOS_INTENTOS: {
     estado: HttpStatus.TOO_MANY_REQUESTS,

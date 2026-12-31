@@ -12,6 +12,7 @@ import { BuzonDePruebas } from './buzon-de-pruebas.js';
 import { Navegador } from './navegador.js';
 
 const INICIO = new Date('2026-12-01T10:00:00Z');
+const MS_DE_UN_CODIGO = 30_000;
 const PROXY_LOCAL = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
 
 interface Envio {
@@ -64,13 +65,25 @@ export class ApiConBase {
     return new Navegador(this.aplicacion, ip);
   }
 
-  async entrarDelTodo({ confiar = false } = {}): Promise<Navegador> {
+  async entrarDelTodo({ confiar = false, contrasena = CONTRASENA } = {}): Promise<Navegador> {
     const navegador = this.navegador();
-    await navegador.enviar('/entrar', { correo: this.usuaria.correo, contrasena: CONTRASENA });
+    await navegador.enviar('/entrar', { correo: this.usuaria.correo, contrasena });
     const codigo = codigoDe(this.usuaria, this.ahora);
     const { ok, status } = await navegador.enviar('/codigo', { codigo, confiar });
     if (!ok) throw new Error(`No ha entrado: ${status}`);
     return navegador;
+  }
+
+  async entrarOtraVez(datos: { contrasena?: string; confiar?: boolean } = {}): Promise<Navegador> {
+    this.pasar(MS_DE_UN_CODIGO);
+    return this.entrarDelTodo(datos);
+  }
+
+  async contar(tabla: string): Promise<number> {
+    const { rowCount } = await this.base.query(`SELECT 1 FROM ${tabla} WHERE usuaria_id = $1`, [
+      this.usuaria.id,
+    ]);
+    return rowCount ?? 0;
   }
 
   async abrir(): Promise<void> {

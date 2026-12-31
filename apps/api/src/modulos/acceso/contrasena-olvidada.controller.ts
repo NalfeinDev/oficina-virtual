@@ -1,0 +1,44 @@
+import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import {
+  type ContrasenaOlvidada,
+  esquemaContrasenaOlvidada,
+  esquemaRestablecer,
+  type Restablecer,
+} from '@oficina/contratos/acceso/cuenta';
+import type { Response } from 'express';
+
+import { Origen, type OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-peticion.js';
+import { Publica } from '../../comun/decoradores/publica.js';
+import { LimiteEstricto } from '../../comun/guards/limite-de-peticiones.js';
+import { ContrasenaOlvidadaService } from './contrasena-olvidada.service.js';
+import { quitarCookie } from './cookies.js';
+
+@Controller('acceso/contrasena')
+export class ContrasenaOlvidadaController {
+  constructor(private readonly olvidada: ContrasenaOlvidadaService) {}
+
+  @Publica()
+  @LimiteEstricto()
+  @Post('olvidada')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  pedirEnlace(
+    @Body({ schema: esquemaContrasenaOlvidada }) { correo }: ContrasenaOlvidada,
+    @Origen() origen: OrigenDeLaPeticion,
+  ): Promise<void> {
+    return this.olvidada.pedirEnlace(correo, origen);
+  }
+
+  @Publica()
+  @LimiteEstricto()
+  @Post('restablecer')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async restablecer(
+    @Body({ schema: esquemaRestablecer }) datos: Restablecer,
+    @Origen() origen: OrigenDeLaPeticion,
+    @Res({ passthrough: true }) respuesta: Response,
+  ): Promise<void> {
+    await this.olvidada.restablecer(datos, origen);
+    quitarCookie(respuesta, 'sesion');
+    quitarCookie(respuesta, 'dispositivo');
+  }
+}

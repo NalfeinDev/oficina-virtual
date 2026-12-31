@@ -5,7 +5,8 @@ import { Publica } from '../../../comun/decoradores/publica.js';
 import type { PeticionConSesion } from '../../../comun/decoradores/usuaria-actual.js';
 import { ErrorDeDominio } from '../../../comun/errores/error-de-dominio.js';
 import { COOKIES } from '../cookies.js';
-import { ConPaso, type PeticionConPaso, type TipoDePaso } from '../decoradores/paso.js';
+import { ConPaso, type PeticionConPaso, type PasoSinSesion } from '../decoradores/paso.js';
+import { ConIdentificacionReciente } from '../decoradores/sesion.js';
 import { PasosService } from '../pasos.service.js';
 import { leerCookie } from '../reglas/leer-cookie.js';
 import { SesionesService } from '../sesiones.service.js';
@@ -30,21 +31,25 @@ export class SesionGuard implements CanActivate {
     const peticion = contexto.switchToHttp().getRequest<PeticionConSesion & PeticionConPaso>();
     const tipoDePaso = this.reflector.get(ConPaso, contexto.getHandler());
     if (tipoDePaso) await this.#exigirPaso(peticion, tipoDePaso);
-    else await this.#exigirSesion(peticion);
+    else await this.#exigirSesion(peticion, contexto);
     return true;
   }
 
-  async #exigirPaso(peticion: PeticionConPaso, tipo: TipoDePaso): Promise<void> {
+  async #exigirPaso(peticion: PeticionConPaso, tipo: PasoSinSesion): Promise<void> {
     const identificador = leerCookie(peticion.headers.cookie, COOKIES.paso.nombre);
     const paso = identificador && (await this.pasos.reconocer(identificador, tipo));
     if (!paso) throw new ErrorDeDominio(ERRORES_DEL_PASO[tipo]);
     peticion.paso = paso;
   }
 
-  async #exigirSesion(peticion: PeticionConSesion): Promise<void> {
+  async #exigirSesion(peticion: PeticionConSesion, contexto: ExecutionContext): Promise<void> {
     const identificador = leerCookie(peticion.headers.cookie, COOKIES.sesion.nombre);
     const sesion = identificador && (await this.sesiones.reconocer(identificador));
     if (!sesion) throw new ErrorDeDominio('SIN_SESION');
-    peticion.sesion = sesion;
+    const exigeIdentificarse = this.reflector.get(ConIdentificacionReciente, contexto.getHandler());
+    if (exigeIdentificarse && !sesion.estaIdentificada) {
+      throw new ErrorDeDominio('HAY_QUE_IDENTIFICARSE');
+    }
+    peticion.sesion = { id: sesion.id, usuariaId: sesion.usuariaId };
   }
 }

@@ -6,10 +6,15 @@ import {
   resumirIdentificador,
 } from '../../infraestructura/cifrado/identificador.js';
 import type { Paso, TipoDePaso } from './decoradores/paso.js';
-import { MS_DEL_PASO, sumarMs } from './duraciones.js';
+import { MS_DEL_CAMBIO_DE_SEGUNDO_FACTOR, MS_DEL_PASO, sumarMs } from './duraciones.js';
 import type { EnlaceVivo } from './enlaces.service.js';
 import { PasosRepository } from './pasos.repository.js';
 import { sigueAbierto } from './reglas/paso-abierto.js';
+
+interface PasoEmpezado {
+  identificador: string;
+  paso: Paso;
+}
 
 @Injectable()
 export class PasosService {
@@ -18,13 +23,25 @@ export class PasosService {
     private readonly reloj: Reloj,
   ) {}
 
-  empezarConCodigo(usuariaId: string): Promise<string> {
+  async empezarConCodigo(usuariaId: string): Promise<string> {
     const caducaEn = sumarMs(this.reloj.ahora(), MS_DEL_PASO);
-    return this.#empezar(usuariaId, { tipo: 'codigo', enlaceId: null, caducaEn });
+    const { identificador } = await this.#empezar(usuariaId, {
+      tipo: 'codigo',
+      enlaceId: null,
+      caducaEn,
+    });
+    return identificador;
   }
 
-  empezarAlta({ id: enlaceId, usuariaId, caducaEn }: EnlaceVivo): Promise<string> {
-    return this.#empezar(usuariaId, { tipo: 'alta', enlaceId, caducaEn });
+  async empezarAlta({ id: enlaceId, usuariaId, caducaEn }: EnlaceVivo): Promise<string> {
+    const { identificador } = await this.#empezar(usuariaId, { tipo: 'alta', enlaceId, caducaEn });
+    return identificador;
+  }
+
+  async empezarCambioDeSegundoFactor(usuariaId: string): Promise<PasoEmpezado> {
+    await this.pasos.borrarDeTipo(usuariaId, 'cambio_totp');
+    const caducaEn = sumarMs(this.reloj.ahora(), MS_DEL_CAMBIO_DE_SEGUNDO_FACTOR);
+    return this.#empezar(usuariaId, { tipo: 'cambio_totp', enlaceId: null, caducaEn });
   }
 
   async reconocer(identificador: string, tipo: TipoDePaso): Promise<Paso | undefined> {
@@ -36,15 +53,15 @@ export class PasosService {
   async #empezar(
     usuariaId: string,
     paso: { tipo: TipoDePaso; enlaceId: string | null; caducaEn: Date },
-  ): Promise<string> {
+  ): Promise<PasoEmpezado> {
     const identificador = crearIdentificador();
     const creadoEn = this.reloj.ahora();
     await this.pasos.borrarCaducados(usuariaId, creadoEn);
-    await this.pasos.crear(usuariaId, {
+    const id = await this.pasos.crear(usuariaId, {
       ...paso,
       creadoEn,
       identificadorHash: resumirIdentificador(identificador),
     });
-    return identificador;
+    return { identificador, paso: { id, usuariaId } };
   }
 }

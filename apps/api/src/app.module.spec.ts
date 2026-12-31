@@ -11,6 +11,7 @@ import {
   PETICIONES_POR_MINUTO,
 } from './comun/guards/limite-de-peticiones.js';
 import { type Paso, PasoActual } from './modulos/acceso/decoradores/paso.js';
+import { SesionAbierta, type SesionReconocida } from './modulos/acceso/decoradores/sesion.js';
 import { crearAplicacion, ORIGEN } from '../pruebas/apoyo/crear-aplicacion.js';
 import { listarRutas } from '../pruebas/apoyo/rutas.js';
 
@@ -24,7 +25,19 @@ const RUTAS_CON_PASO = [
   'POST /acceso/alta/contrasena',
   'POST /acceso/alta/terminar',
 ];
-const RUTAS_PUBLICAS = ['POST /acceso/entrar', 'POST /acceso/alta/abrir', 'GET /servicio/estado'];
+const RUTAS_PUBLICAS = [
+  'POST /acceso/entrar',
+  'POST /acceso/alta/abrir',
+  'POST /acceso/contrasena/olvidada',
+  'POST /acceso/contrasena/restablecer',
+  'GET /servicio/estado',
+];
+const RUTAS_QUE_EXIGEN_IDENTIFICARSE = [
+  'PUT /acceso/contrasena',
+  'POST /acceso/segundo-factor',
+  'POST /acceso/segundo-factor/confirmar',
+  'POST /acceso/codigos-recuperacion',
+];
 
 @Controller('puertas')
 class ControladorDePuertas {
@@ -42,6 +55,13 @@ class ControladorDePuertas {
   @SerializeOptions({ schema: z.string() })
   sinUsuaria(@UsuariaActual() usuariaId: string) {
     return usuariaId;
+  }
+
+  @Publica()
+  @Get('sin-sesion')
+  @SerializeOptions({ schema: z.string() })
+  sinSesion(@SesionAbierta() { id }: SesionReconocida) {
+    return id;
   }
 
   @Publica()
@@ -80,6 +100,14 @@ it('solo aceptan el paso intermedio las rutas previstas', async () => {
   expect(conPaso.map(({ nombre }) => nombre)).toEqual(RUTAS_CON_PASO);
 });
 
+it('los cambios sensibles exigen identificarse de nuevo', async () => {
+  ({ aplicacion } = await crearAplicacion());
+
+  const sensibles = listarRutas(aplicacion).filter(({ exigeIdentificarse }) => exigeIdentificarse);
+
+  expect(sensibles.map(({ nombre }) => nombre)).toEqual(RUTAS_QUE_EXIGEN_IDENTIFICARSE);
+});
+
 it('todas las demás responden 401 sin sesión', async () => {
   const api = await abrir();
   const cerradas = listarRutas(aplicacion).filter(({ esPublica }) => !esPublica);
@@ -110,7 +138,7 @@ it('si la base no responde, no se abre: falla sin contar nada', async () => {
   expect(respuesta.body.codigo).toBe('ERROR_INTERNO');
 });
 
-it.each(['sin-usuaria', 'sin-paso'])(
+it.each(['sin-usuaria', 'sin-sesion', 'sin-paso'])(
   'una ruta pública que pide lo que no exige falla en vez de inventarlo: %s',
   async (ruta) => {
     const api = await abrir();

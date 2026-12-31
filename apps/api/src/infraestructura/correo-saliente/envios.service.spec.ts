@@ -66,3 +66,14 @@ it('si no se puede ni preparar, no envía nada y lo apunta', async () => {
   expect(buzon.cartas).toEqual([]);
   expect(apuntarError).toHaveBeenCalledOnce();
 });
+
+it('al fallar del todo avisa a quien lo encargó, aunque eso también falle', async () => {
+  vi.spyOn(buzon, 'enviar').mockRejectedValue(new Error('sin red'));
+  const alFallar = vi.fn<() => Promise<void>>().mockRejectedValue(new Error('sin base'));
+
+  envios.encargar(() => Promise.resolve(CARTA), alFallar);
+  await expect(envios.esperarATodos()).resolves.toBeUndefined();
+
+  expect(alFallar).toHaveBeenCalledOnce();
+  expect(apuntarError).toHaveBeenCalledTimes(2);
+});

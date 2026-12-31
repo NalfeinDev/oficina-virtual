@@ -39,10 +39,18 @@ export class PasosRepository {
     });
   }
 
-  async crear(usuariaId: string, paso: PasoNuevo): Promise<void> {
-    await this.prisma.accesoPendiente.create({
+  async crear(usuariaId: string, paso: PasoNuevo): Promise<string> {
+    const { id } = await this.prisma.accesoPendiente.create({
       data: { usuariaId, ...paso },
       select: { id: true },
+    });
+    return id;
+  }
+
+  async guardarSecreto({ id, usuariaId }: Paso, totpCifrado: DatoCifrado): Promise<void> {
+    await this.prisma.accesoPendiente.updateMany({
+      where: { id, usuariaId },
+      data: { totpCifrado },
     });
   }
 
@@ -70,6 +78,10 @@ export class PasosRepository {
 
   async borrarTodos(usuariaId: string, transaccion: Transaccion): Promise<void> {
     await transaccion.accesoPendiente.deleteMany({ where: { usuariaId } });
+  }
+
+  async borrarDeTipo(usuariaId: string, tipo: TipoDeAccesoPendiente): Promise<void> {
+    await this.prisma.accesoPendiente.deleteMany({ where: { usuariaId, tipo } });
   }
 
   async borrarCaducados(usuariaId: string, ahora: Date): Promise<void> {

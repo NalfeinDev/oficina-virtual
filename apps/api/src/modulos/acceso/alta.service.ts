@@ -26,7 +26,7 @@ import {
   lugarEnElPaso,
   lugarEnLaCuenta,
 } from './reglas/secreto-totp.js';
-import { buscarIntervalo, crearSecretoTotp, crearTotp } from './reglas/totp.js';
+import { buscarIntervalo, crearSecretoTotp, presentarSecretoTotp } from './reglas/totp.js';
 import { SesionesService } from './sesiones.service.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
@@ -91,8 +91,7 @@ export class AltaService {
       ...guardada,
       totpCifrado: guardarSecretoTotp(lugarEnElPaso(paso), secreto, this.entorno.CLAVES_DE_CIFRADO),
     });
-    const issuer = new URL(this.entorno.ORIGEN_PUBLICO).hostname;
-    return { secreto, direccion: crearTotp(secreto, { issuer, label: correo }).toString() };
+    return presentarSecretoTotp(secreto, correo, this.entorno.ORIGEN_PUBLICO);
   }
 
   async terminar(paso: Paso, codigo: string, origen: OrigenDeLaPeticion): Promise<AltaTerminada> {

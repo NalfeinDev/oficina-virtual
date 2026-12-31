@@ -2,9 +2,12 @@ import { Injectable } from '@nestjs/common';
 
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import type { Recuento, TipoDeContador } from './reglas/contar-intentos.js';
+import type { TipoDeCupo } from './reglas/cupo-por-hora.js';
 
-export interface Contador {
-  tipo: TipoDeContador;
+type TipoGuardado = TipoDeContador | TipoDeCupo;
+
+export interface Contador<Tipo extends TipoGuardado = TipoDeContador> {
+  tipo: Tipo;
   claveHash: string;
 }
 
@@ -13,7 +16,7 @@ export class IntentosRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   leerYBloquear(
-    { tipo, claveHash }: Contador,
+    { tipo, claveHash }: Contador<TipoGuardado>,
     ahora: Date,
     transaccion: Transaccion,
   ): Promise<Recuento> {
@@ -25,15 +28,22 @@ export class IntentosRepository {
     });
   }
 
-  async guardar(contador: Contador, recuento: Recuento, transaccion: Transaccion): Promise<void> {
+  async guardar(
+    contador: Contador<TipoGuardado>,
+    recuento: Recuento,
+    transaccion: Transaccion,
+  ): Promise<void> {
     await transaccion.intentoDeAcceso.updateMany({ where: contador, data: recuento });
   }
 
-  async borrar({ tipo, claveHash }: Contador, transaccion: Transaccion): Promise<void> {
+  async borrar(
+    { tipo, claveHash }: Contador<TipoGuardado>,
+    transaccion: Transaccion,
+  ): Promise<void> {
     await transaccion.intentoDeAcceso.deleteMany({ where: { tipo, claveHash } });
   }
 
-  async devolver({ tipo, claveHash }: Contador): Promise<void> {
+  async devolver({ tipo, claveHash }: Contador<TipoGuardado>): Promise<void> {
     await this.prisma.intentoDeAcceso.updateMany({
       where: { tipo, claveHash, fallos: { gt: 0 } },
       data: { fallos: { decrement: 1 }, siguienteIntentoEn: null },

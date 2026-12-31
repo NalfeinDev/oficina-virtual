@@ -1,0 +1,120 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
+
+import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
+import { Reloj } from '../../comun/fechas/reloj.js';
+import { ENTORNO } from '../../configuracion/configuracion.module.js';
+import type { Entorno } from '../../configuracion/entorno.js';
+import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
+import { AuditoriaRepository } from './auditoria.repository.js';
+import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
+import { CierreService } from './cierre.service.js';
+import type { Paso } from './decoradores/paso.js';
+import type { SesionReconocida } from './decoradores/sesion.js';
+import { PasosRepository } from './pasos.repository.js';
+import { PasosService } from './pasos.service.js';
+import {
+  guardarSecretoTotp,
+  leerSecretoTotp,
+  lugarEnElPaso,
+  lugarEnLaCuenta,
+} from './reglas/secreto-totp.js';
+import { buscarIntervalo, crearSecretoTotp, presentarSecretoTotp } from './reglas/totp.js';
+import { UsuariasRepository } from './usuarias.repository.js';
+
+@Injectable()
+export class CambiarSegundoFactorService {
+  constructor(
+    private readonly pasos: PasosService,
+    private readonly contenidoDelPaso: PasosRepository,
+    private readonly usuarias: UsuariasRepository,
+    private readonly cierre: CierreService,
+    private readonly auditoria: AuditoriaRepository,
+    private readonly avisos: AvisosDeSeguridadService,
+    private readonly prisma: PrismaService,
+    private readonly reloj: Reloj,
+    @Inject(ENTORNO) private readonly entorno: Entorno,
+  ) {}
+
+  async empezar(usuariaId: string): Promise<{ paso: string; secretoNuevo: SecretoNuevo }> {
+    const { correo } = await this.usuarias.leerPresentacion(usuariaId);
+    const { identificador, paso } = await this.pasos.empezarCambioDeSegundoFactor(usuariaId);
+    const secreto = crearSecretoTotp();
+    await this.contenidoDelPaso.guardarSecreto(
+      paso,
+      guardarSecretoTotp(lugarEnElPaso(paso), secreto, this.entorno.CLAVES_DE_CIFRADO),
+    );
+    return {
+      paso: identificador,
+      secretoNuevo: presentarSecretoTotp(secreto, correo, this.entorno.ORIGEN_PUBLICO),
+    };
+  }
+
+  async confirmar(
+    sesion: SesionReconocida,
+    identificadorDelPaso: string | undefined,
+    codigo: string,
+    peticionId: string,
+  ): Promise<string> {
+    const { usuariaId } = sesion;
+    const { paso, secreto } = await this.#leerCambio(usuariaId, identificadorDelPaso);
+    const intervalo = buscarIntervalo(
+      { codigo, secreto, ultimoIntervalo: null },
+      this.reloj.ahora(),
+    );
+    if (intervalo === undefined) return this.#rechazar(paso, peticionId);
+
+    const identificador = await this.prisma.$transaction(async (transaccion) => {
+      if (!(await this.contenidoDelPaso.gastar(paso, transaccion))) {
+        throw new ErrorDeDominio('CAMBIO_CADUCADO');
+      }
+      await this.usuarias.guardarCredenciales(
+        usuariaId,
+        {
+          totpCifrado: guardarSecretoTotp(
+            lugarEnLaCuenta(usuariaId),
+            secreto,
+            this.entorno.CLAVES_DE_CIFRADO,
+          ),
+          totpActivadoEn: this.reloj.ahora(),
+          totpUltimoIntervalo: intervalo,
+        },
+        transaccion,
+      );
+      await this.auditoria.anotar(
+        usuariaId,
+        { accion: 'cambiar_segundo_factor', resultado: 'correcto', peticionId },
+        transaccion,
+      );
+      return this.cierre.cerrarLoDemas(sesion, transaccion);
+    });
+    this.avisos.avisar(usuariaId, 'segundo_factor_cambiado');
+    return identificador;
+  }
+
+  async #leerCambio(
+    usuariaId: string,
+    identificador: string | undefined,
+  ): Promise<{ paso: Paso; secreto: string }> {
+    const paso = identificador && (await this.pasos.reconocer(identificador, 'cambio_totp'));
+    if (!paso || paso.usuariaId !== usuariaId) throw new ErrorDeDominio('CAMBIO_CADUCADO');
+    const { totpCifrado } = await this.contenidoDelPaso.leerContenido(paso);
+    if (!totpCifrado) throw new ErrorDeDominio('CAMBIO_CADUCADO');
+    const secreto = leerSecretoTotp(
+      lugarEnElPaso(paso),
+      totpCifrado,
+      this.entorno.CLAVES_DE_CIFRADO,
+    );
+    return { paso, secreto };
+  }
+
+  async #rechazar(paso: Paso, peticionId: string): Promise<never> {
+    await this.contenidoDelPaso.sumarFallo(paso);
+    await this.auditoria.anotar(paso.usuariaId, {
+      accion: 'cambiar_segundo_factor',
+      resultado: 'fallido',
+      peticionId,
+    });
+    throw new ErrorDeDominio('CODIGO_NO_VALIDO');
+  }
+}

@@ -9,8 +9,9 @@ import {
 } from './reglas/cuenta-activa.js';
 import type { DatosPropios } from './reglas/lleva-sus-datos.js';
 
+export interface CuentaConDatos extends CuentaActiva, DatosPropios {}
+
 interface SegundoFactor {
-  correo: string;
   totpCifrado: DatoCifrado;
   totpUltimoIntervalo: bigint | null;
 }
@@ -40,24 +41,43 @@ export class UsuariasRepository {
     });
   }
 
-  async leerSegundoFactor(usuariaId: string): Promise<SegundoFactor> {
-    const { totpCifrado, ...resto } = await this.prisma.usuaria.findUniqueOrThrow({
+  async leerSegundoFactor(usuariaId: string, transaccion: Transaccion): Promise<SegundoFactor> {
+    const { totpCifrado, totpUltimoIntervalo } = await transaccion.usuaria.findUniqueOrThrow({
       where: { id: usuariaId },
-      select: { correo: true, totpCifrado: true, totpUltimoIntervalo: true },
+      select: { totpCifrado: true, totpUltimoIntervalo: true },
     });
     if (!totpCifrado) throw new Error('La cuenta no tiene segundo factor');
-    return { ...resto, totpCifrado };
+    return { totpCifrado, totpUltimoIntervalo };
   }
 
-  async renovarHash(
+  async leerCuenta(usuariaId: string): Promise<CuentaConDatos> {
+    const { nombre, correo, ...fila } = await this.prisma.usuaria.findUniqueOrThrow({
+      where: { id: usuariaId },
+      select: {
+        id: true,
+        nombre: true,
+        correo: true,
+        contrasenaHash: true,
+        pimientaVersion: true,
+        totpActivadoEn: true,
+      },
+    });
+    const cuenta = leerCuentaActiva(fila);
+    if (!cuenta) throw new Error('La cuenta no está activa');
+    return { ...cuenta, nombre, correo };
+  }
+
+  async cambiarContrasena(
     usuariaId: string,
     contrasenaHashAnterior: string,
     nueva: ContrasenaGuardada,
-  ): Promise<void> {
-    await this.prisma.usuaria.updateMany({
+    transaccion: Transaccion = this.prisma,
+  ): Promise<boolean> {
+    const { count } = await transaccion.usuaria.updateMany({
       where: { id: usuariaId, contrasenaHash: contrasenaHashAnterior },
       data: nueva,
     });
+    return count === 1;
   }
 
   buscarUnica(transaccion: Transaccion = this.prisma) {
@@ -81,7 +101,7 @@ export class UsuariasRepository {
 
   async guardarCredenciales(
     usuariaId: string,
-    credenciales: Credenciales,
+    credenciales: Partial<Credenciales>,
     transaccion: Transaccion,
   ): Promise<void> {
     await transaccion.usuaria.updateMany({ where: { id: usuariaId }, data: credenciales });

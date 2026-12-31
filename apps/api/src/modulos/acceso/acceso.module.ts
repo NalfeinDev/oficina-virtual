@@ -28,10 +28,31 @@ import { SesionesRepository } from './sesiones.repository.js';
 import { SesionesService } from './sesiones.service.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 import { UsuariasService } from './usuarias.service.js';
+import { AccesosAbiertosController } from './accesos-abiertos.controller.js';
+import { ContrasenaOlvidadaController } from './contrasena-olvidada.controller.js';
+import { CuentaController } from './cuenta.controller.js';
+import { CambiarContrasenaService } from './cambiar-contrasena.service.js';
+import { CambiarSegundoFactorService } from './cambiar-segundo-factor.service.js';
+import { ContrasenaOlvidadaService } from './contrasena-olvidada.service.js';
+import { CuposService } from './cupos.service.js';
+import { IdentificarseService } from './identificarse.service.js';
+import { SegundoFactorService } from './segundo-factor.service.js';
 
 @Module({
-  controllers: [AccesoController, AltaController],
+  controllers: [
+    AccesoController,
+    AccesosAbiertosController,
+    AltaController,
+    ContrasenaOlvidadaController,
+    CuentaController,
+  ],
   providers: [
+    CambiarContrasenaService,
+    CambiarSegundoFactorService,
+    ContrasenaOlvidadaService,
+    CuposService,
+    IdentificarseService,
+    SegundoFactorService,
     AltaService,
     AuditoriaRepository,
     AvisosDeSeguridadService,

@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-import { esquemaSeisCifras } from './segundo-factor.js';
+import { esquemaCodigoDeAcceso } from './segundo-factor.js';
 
 export const esquemaCodigo = z.strictObject({
-  codigo: esquemaSeisCifras,
+  codigo: esquemaCodigoDeAcceso,
   confiar: z.boolean(),
 });
 

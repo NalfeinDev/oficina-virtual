@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import type { Tramo } from '../../comun/paginacion/paginar.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 
 interface DispositivoNuevo {
@@ -23,6 +24,26 @@ export class DispositivosRepository {
       where: { usuariaId, identificadorHash, caducaEn: { gt: ahora } },
       select: { id: true },
     });
+  }
+
+  listarVigentes(usuariaId: string, ahora: Date, tramo: Tramo) {
+    const where = { usuariaId, caducaEn: { gt: ahora } };
+    return Promise.all([
+      this.prisma.dispositivoConfianza.findMany({
+        where,
+        select: { id: true, nombre: true, creadoEn: true, caducaEn: true },
+        orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
+        ...tramo,
+      }),
+      this.prisma.dispositivoConfianza.count({ where }),
+    ]);
+  }
+
+  async borrar(usuariaId: string, id: string, transaccion: Transaccion): Promise<boolean> {
+    const { count } = await transaccion.dispositivoConfianza.deleteMany({
+      where: { id, usuariaId },
+    });
+    return count === 1;
   }
 
   async crear(

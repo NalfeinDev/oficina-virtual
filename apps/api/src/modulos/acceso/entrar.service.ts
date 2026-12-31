@@ -69,7 +69,7 @@ export class EntrarService {
   async #renovarSiEstaAnticuada(cuenta: CuentaActiva, contrasena: string): Promise<void> {
     if (!this.contrasenas.estaAnticuada(cuenta)) return;
     const nueva = await this.contrasenas.crear(contrasena);
-    await this.usuarias.renovarHash(cuenta.usuariaId, cuenta.contrasenaHash, nueva);
+    await this.usuarias.cambiarContrasena(cuenta.usuariaId, cuenta.contrasenaHash, nueva);
   }
 
   #abrirSiHayConfianza(

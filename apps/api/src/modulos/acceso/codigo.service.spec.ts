@@ -70,7 +70,11 @@ it('la contraseña y el código abren la sesión, y el paso intermedio desaparec
 
   expect((await escribirCodigo()).status).toBe(204);
 
-  expect((await preguntar()).body).toEqual({ nombre: 'Vera', correo: vera.correo });
+  expect((await preguntar()).body).toEqual({
+    nombre: 'Vera',
+    correo: vera.correo,
+    quedanCodigosDeRecuperacion: 0,
+  });
   expect(cookies['__Host-paso']).toBe('');
   expect(base.accesoPendiente.filas).toEqual([]);
   expect(base.auditoria.filas).toMatchObject([{ accion: 'entrar', resultado: 'correcto' }]);

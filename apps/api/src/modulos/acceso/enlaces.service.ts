@@ -7,8 +7,13 @@ import {
   resumirIdentificador,
 } from '../../infraestructura/cifrado/identificador.js';
 import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js';
-import { MS_DEL_ENLACE_DE_ALTA, sumarMs } from './duraciones.js';
+import { MS_DEL_ENLACE_DE_ALTA, MS_DEL_ENLACE_DE_RECUPERAR, sumarMs } from './duraciones.js';
 import { EnlacesRepository } from './enlaces.repository.js';
+
+const DURACIONES = {
+  alta: MS_DEL_ENLACE_DE_ALTA,
+  recuperar_contrasena: MS_DEL_ENLACE_DE_RECUPERAR,
+} as const satisfies Record<TipoDeEnlace, number>;
 
 export interface EnlaceVivo {
   id: string;
@@ -32,7 +37,7 @@ export class EnlacesService {
         tipo,
         identificadorHash: resumirIdentificador(secreto),
         creadoEn: ahora,
-        caducaEn: sumarMs(ahora, MS_DEL_ENLACE_DE_ALTA),
+        caducaEn: sumarMs(ahora, DURACIONES[tipo]),
       },
       transaccion,
     );

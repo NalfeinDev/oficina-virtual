@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { escribirAviso } from './carta-de-aviso.js';
+import { escribirAviso, escribirCartaDeRecuperar } from './carta-de-aviso.js';
 
 const CUANDO = new Date('2026-12-31T23:30:00Z');
 const IPHONE = 'Mozilla/5.0 (iPhone) Version/19.0 Safari/604.1';
@@ -37,4 +37,14 @@ it.each([
 
   expect(texto.split('\n')).toContain(linea);
   expect(texto).not.toContain('Bcc');
+});
+
+it('la carta de recuperar es la única con enlace, y dice cuánto vale', () => {
+  const enlace = 'https://oficina.test/restablecer#secreto';
+  const { texto } = escribirCartaDeRecuperar(enlace, CUANDO);
+
+  expect(texto.split('\n')).toContain(enlace);
+  expect(texto).toContain('Vale 15 minutos y una sola vez.');
+  expect(texto).toContain('Cuándo: viernes, 1 de enero de 2027, 0:30 (hora de Madrid)');
+  expect(texto).toContain('¿No has sido tú? No tienes que hacer nada');
 });
