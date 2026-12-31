@@ -196,6 +196,7 @@ it.each(['/api/servicio/estado', '/api/no-existe'])(
 
     expect(headers).toMatchObject({
       'cache-control': 'no-store',
+      'x-robots-tag': 'noindex, nofollow',
       'content-security-policy': "default-src 'none';frame-ancestors 'none'",
       'referrer-policy': 'no-referrer',
       'x-content-type-options': 'nosniff',

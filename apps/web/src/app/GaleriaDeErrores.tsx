@@ -8,13 +8,15 @@ import { PaginaDeError } from '../compartido/errores/PaginaDeError';
 import { PantallaDeError } from '../compartido/errores/PantallaDeError';
 
 const IDENTIFICADOR_INVENTADO = '7f3a-19c2-e05b';
+const ESPERA_INVENTADA = 125;
+const CON_IDENTIFICADOR: Fallo[] = ['inesperado', 'falloNuestro'];
 const esFallo = (texto = ''): texto is Fallo => Object.hasOwn(FALLOS, texto);
 const noHacerNada = () => {};
 const NOMBRES = Object.keys(FALLOS).filter(esFallo);
 
 export function GaleriaDeErrores() {
   const { fallo } = useParams();
-  if (esFallo(fallo)) return <PaginaDeError fallo={fallo} alPulsar={noHacerNada} />;
+  if (esFallo(fallo)) return <PaginaDeError alPulsar={noHacerNada} {...inventarDetalles(fallo)} />;
 
   return (
     <main className="min-h-dvh bg-fondo p-margen text-tinta">
@@ -25,11 +27,7 @@ export function GaleriaDeErrores() {
             <Link to={`/errores/${nombre}`} className="block p-3 text-sm font-bold underline">
               {nombre}
             </Link>
-            <PantallaDeError
-              fallo={nombre}
-              alPulsar={noHacerNada}
-              identificador={nombre === 'inesperado' ? IDENTIFICADOR_INVENTADO : undefined}
-            />
+            <PantallaDeError alPulsar={noHacerNada} {...inventarDetalles(nombre)} />
           </li>
         ))}
       </ul>
@@ -49,4 +47,12 @@ export function GaleriaDeErrores() {
       </ul>
     </main>
   );
+}
+
+function inventarDetalles(fallo: Fallo) {
+  return {
+    fallo,
+    identificador: CON_IDENTIFICADOR.includes(fallo) ? IDENTIFICADOR_INVENTADO : undefined,
+    esperaEnSegundos: fallo === 'demasiadosIntentos' ? ESPERA_INVENTADA : undefined,
+  };
 }

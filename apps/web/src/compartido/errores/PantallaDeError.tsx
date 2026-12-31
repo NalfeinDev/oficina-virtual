@@ -3,6 +3,7 @@ import type { Ref } from 'react';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../departamentos/departamentos';
 import { Button } from '../interfaz/button';
+import { BotonConEspera } from './BotonConEspera';
 import { type Fallo, FALLOS } from './fallos';
 import { IdentificadorDeError } from './IdentificadorDeError';
 import { IlustracionDeError } from './IlustracionDeError';
@@ -12,6 +13,7 @@ interface PropiedadesPantallaDeError {
   alPulsar: () => void;
   agente?: Departamento;
   identificador?: string | undefined;
+  esperaEnSegundos?: number | undefined;
   tituloDeLaPagina?: Ref<HTMLHeadingElement>;
 }
 
@@ -20,6 +22,7 @@ export function PantallaDeError({
   alPulsar,
   agente = FALLOS[fallo].agente,
   identificador,
+  esperaEnSegundos = 0,
   tituloDeLaPagina,
 }: PropiedadesPantallaDeError) {
   const { expresion, dibujo, frase, explicacion, boton } = FALLOS[fallo];
@@ -38,7 +41,11 @@ export function PantallaDeError({
       <Titulo ref={tituloDeLaPagina} tabIndex={-1} className="text-sm leading-5 outline-none">
         {explicacion}
       </Titulo>
-      <Button onClick={alPulsar}>{boton}</Button>
+      {esperaEnSegundos > 0 ? (
+        <BotonConEspera texto={boton} esperaEnSegundos={esperaEnSegundos} alPulsar={alPulsar} />
+      ) : (
+        <Button onClick={alPulsar}>{boton}</Button>
+      )}
       {identificador && <IdentificadorDeError identificador={identificador} />}
     </div>
   );

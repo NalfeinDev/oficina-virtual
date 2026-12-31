@@ -33,6 +33,19 @@ prueba('una página que no existe lo dice y ofrece volver', async ({ page }) => 
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
 });
 
+prueba(
+  'pide a los buscadores que no la enseñen, en la cabecera y en la página',
+  async ({ page }) => {
+    const respuesta = await page.goto('/no-existe');
+
+    expect(respuesta?.headers()['x-robots-tag']).toBe('noindex, nofollow');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'noindex, nofollow',
+    );
+  },
+);
+
 prueba('si la oficina no se puede cargar, sale el aviso y se recupera', async ({ page }) => {
   await page.route(/PaginaOficina.*\.js/, (ruta) => ruta.abort());
   await page.goto('/');

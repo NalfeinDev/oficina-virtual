@@ -24,8 +24,9 @@ const cabecerasDeSeguridad = helmet({
   },
 });
 
-const noGuardarEnElNavegador: RequestHandler = (_peticion, respuesta, siguiente) => {
+const noGuardarNiIndexar: RequestHandler = (_peticion, respuesta, siguiente) => {
   respuesta.setHeader('Cache-Control', 'no-store');
+  respuesta.setHeader('X-Robots-Tag', 'noindex, nofollow');
   siguiente();
 };
 
@@ -34,7 +35,7 @@ export function configurarAplicacion(aplicacion: NestExpressApplication): void {
   aplicacion.useLogger(aplicacion.get(Logger));
   aplicacion.set('trust proxy', aplicacion.get<Entorno>(ENTORNO).PROXIES_DE_CONFIANZA);
   aplicacion.use(registrarPeticiones(aplicacion.get<Registro>(REGISTRO)));
-  aplicacion.use(cabecerasDeSeguridad, noGuardarEnElNavegador);
+  aplicacion.use(cabecerasDeSeguridad, noGuardarNiIndexar);
   aplicacion.useBodyParser('json', { limit: TAMANO_MAXIMO_DEL_CUERPO });
   aplicacion.setGlobalPrefix('api');
 }

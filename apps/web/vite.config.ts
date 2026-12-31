@@ -8,6 +8,7 @@ import { defineConfig } from 'vitest/config';
 import { PUERTO_WEB } from './puerto-de-desarrollo.js';
 
 const RAIZ_DEL_REPOSITORIO = '../..';
+const CABECERAS = { 'X-Robots-Tag': 'noindex, nofollow' };
 
 export default defineConfig(({ command, mode }) => {
   const necesitaLaApi = command === 'serve' && mode !== 'test';
@@ -23,12 +24,13 @@ export default defineConfig(({ command, mode }) => {
     server: {
       port: PUERTO_WEB,
       strictPort: true,
+      headers: CABECERAS,
       proxy,
       watch: {
         ignored: ['**/coverage/**', '**/dist/**', '**/dist-medir/**', '**/test-results/**'],
       },
     },
-    preview: { strictPort: true, proxy },
+    preview: { strictPort: true, headers: CABECERAS, proxy },
     test: {
       environment: 'jsdom',
       maxWorkers: 2,

@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../departamentos/departamentos';
 import { type Fallo, FALLOS } from './fallos';
@@ -64,5 +64,31 @@ describe('código del error', () => {
     await usuaria.click(screen.getByRole('button', { name: 'Copiar el código' }));
 
     expect(await screen.findByText(/selecciónalo a mano/)).toBeVisible();
+  });
+});
+
+function avanzarUnSegundo() {
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
+}
+
+describe('demasiados intentos', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('cuenta lo que falta y se desbloquea solo', () => {
+    vi.useFakeTimers();
+    render(<PantallaDeError fallo="demasiadosIntentos" alPulsar={() => {}} esperaEnSegundos={2} />);
+    const boton = screen.getByRole('button', { name: 'Volver a probar' });
+    expect(screen.getByRole('timer')).toHaveTextContent('Faltan 2 segundos');
+    expect(boton).toBeDisabled();
+
+    avanzarUnSegundo();
+    expect(screen.getByRole('timer')).toHaveTextContent('Faltan 1 segundo');
+    avanzarUnSegundo();
+
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Ya puedes seguir.');
+    expect(boton).toBeEnabled();
   });
 });

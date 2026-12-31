@@ -2,7 +2,8 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 
 import type { Expresion } from '../agentes/expresiones';
 
-export type Dibujo = 'papeles' | 'cartel' | 'enchufe' | 'lienzo';
+export type Dibujo =
+  'papeles' | 'cartel' | 'enchufe' | 'lienzo' | 'cafetera' | 'candado' | 'relojDeArena' | 'puerta';
 
 interface FichaDeFallo {
   agente: Departamento;
@@ -14,6 +15,7 @@ interface FichaDeFallo {
 }
 
 const REINTENTAR = 'Reintentar';
+const VOLVER_A_LA_OFICINA = 'Volver a la oficina';
 
 export const FALLOS = {
   inesperado: {
@@ -30,7 +32,7 @@ export const FALLOS = {
     dibujo: 'cartel',
     frase: 'Pluto ha olfateado por todas partes y aquí no hay nada. Te acompañamos de vuelta.',
     explicacion: 'Esta página no existe o ha cambiado de sitio.',
-    boton: 'Volver a la oficina',
+    boton: VOLVER_A_LA_OFICINA,
   },
   sinConexion: {
     agente: 'gestiones',
@@ -65,6 +67,40 @@ export const FALLOS = {
     explicacion:
       'Este despacho no se ha podido abrir, pero el resto de la oficina sigue en marcha.',
     boton: REINTENTAR,
+  },
+  falloNuestro: {
+    agente: 'gastos',
+    expresion: 'apurado',
+    dibujo: 'cafetera',
+    frase: 'Se nos ha atascado la cafetera, y con ella media oficina. Ya estamos en ello.',
+    explicacion:
+      'El fallo es nuestro, no tuyo. Espera un momento y vuelve a intentarlo; si sigue igual, guarda el código de abajo.',
+    boton: REINTENTAR,
+  },
+  sinPermiso: {
+    agente: 'hogar',
+    expresion: 'mediaSonrisa',
+    dibujo: 'candado',
+    frase: 'Esta puerta tiene candado, y la llave no la tengo yo. Vamos por otro lado.',
+    explicacion: 'Esto no se puede abrir desde aquí. Vuelve a la oficina y sigue desde allí.',
+    boton: VOLVER_A_LA_OFICINA,
+  },
+  demasiadosIntentos: {
+    agente: 'salud',
+    expresion: 'mediaSonrisa',
+    dibujo: 'relojDeArena',
+    frase: 'Paramos un momentito. Respira, bebe agua, y ahora probamos otra vez.',
+    explicacion:
+      'Ha habido varios intentos seguidos y, para proteger tu cuenta, hay que esperar un poco.',
+    boton: 'Volver a probar',
+  },
+  sesionCaducada: {
+    agente: 'correo',
+    expresion: 'mediaSonrisa',
+    dibujo: 'puerta',
+    frase: 'Cerré la puerta al ver que no había nadie. Llama y te abro enseguida.',
+    explicacion: 'Ha pasado un tiempo y hay que volver a entrar. Es solo por seguridad.',
+    boton: 'Entrar',
   },
 } as const satisfies Record<string, FichaDeFallo>;
 
