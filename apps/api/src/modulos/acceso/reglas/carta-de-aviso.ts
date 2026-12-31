@@ -47,6 +47,12 @@ const AVISOS = {
     siNoHaSidoElla:
       'Avisa cuanto antes a la persona que cuida de tu oficina: puede cerrarla y preparártela otra vez.',
   },
+  codigos_de_recuperacion_nuevos: {
+    asunto: 'Tienes códigos de recuperación nuevos',
+    quePasa:
+      'Se han creado diez códigos de recuperación nuevos para tu oficina, y los de antes ya no valen. Si has sido tú, guárdalos en un sitio seguro y tira los viejos.',
+    siNoHaSidoElla: `${CON_LA_PUERTA_DE_SIEMPRE}. Después crea otros códigos: los que se acaban de crear dejarán de valer.`,
+  },
   codigo_de_recuperacion_usado: {
     asunto: 'Se ha usado uno de tus códigos de recuperación',
     quePasa:

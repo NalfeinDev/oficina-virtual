@@ -146,3 +146,16 @@ it('al identificarse de nuevo se distingue igual', async () => {
   await identificar(CONTRASENA);
   expect(await leerAsuntos()).toEqual([LA_SABEN]);
 });
+
+it('crear códigos de recuperación avisa, sin llevarlos dentro', async () => {
+  const navegador = await api.entrarDelTodo();
+  await api.leerCartas();
+  api.buzon.cartas.length = 0;
+
+  const { codigos } = (await navegador.enviar('/codigos-recuperacion')).body;
+
+  const [carta, ...otras] = await api.leerCartas();
+  expect(otras).toEqual([]);
+  expect(carta?.asunto).toBe('Tienes códigos de recuperación nuevos');
+  for (const codigo of codigos) expect(carta?.texto).not.toContain(codigo);
+});

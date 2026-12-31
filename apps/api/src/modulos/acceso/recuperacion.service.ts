@@ -8,6 +8,7 @@ import type { Entorno } from '../../configuracion/entorno.js';
 import { firmarConPimienta } from '../../infraestructura/cifrado/firmar.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
+import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
 import { RecuperacionRepository } from './recuperacion.repository.js';
 import {
@@ -26,6 +27,7 @@ export class RecuperacionService {
     private readonly usuarias: UsuariasRepository,
     private readonly sesiones: SesionesRepository,
     private readonly auditoria: AuditoriaRepository,
+    private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
     @Inject(ENTORNO) private readonly entorno: Entorno,
@@ -43,20 +45,22 @@ export class RecuperacionService {
     return this.recuperacion.gastar(usuariaId, posiblesHash, this.reloj.ahora(), transaccion);
   }
 
-  crearNuevos({ id, usuariaId }: SesionReconocida, peticionId: string): Promise<string[]> {
-    return this.prisma.$transaction(async (transaccion) => {
+  async crearNuevos({ id, usuariaId }: SesionReconocida, peticionId: string): Promise<string[]> {
+    const codigos = await this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
       if (!(await this.sesiones.sigueAbierta(usuariaId, id, transaccion))) {
         throw new ErrorDeDominio('SIN_SESION');
       }
-      const codigos = await this.renovar(usuariaId, transaccion);
+      const nuevos = await this.renovar(usuariaId, transaccion);
       await this.auditoria.anotar(
         usuariaId,
         { accion: 'crear_codigos_recuperacion', resultado: 'correcto', peticionId },
         transaccion,
       );
-      return codigos;
+      return nuevos;
     });
+    this.avisos.avisar(usuariaId, 'codigos_de_recuperacion_nuevos');
+    return codigos;
   }
 
   async renovar(usuariaId: string, transaccion: Transaccion): Promise<string[]> {

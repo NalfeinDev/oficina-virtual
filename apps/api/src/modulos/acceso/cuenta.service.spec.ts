@@ -187,6 +187,7 @@ it('pasados 5 minutos hay que identificarse, con contraseña y código', async (
   expect((await identificar(CONTRASENA, '000000')).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
   expect((await identificar()).status).toBe(204);
   expect((await pedirCodigos()).body.codigos).toHaveLength(10);
+  expect(await leerAsuntos()).toContain('Tienes códigos de recuperación nuevos');
 });
 
 it('identificarse con un código de recuperación avisa, y cinco fallos también', async () => {

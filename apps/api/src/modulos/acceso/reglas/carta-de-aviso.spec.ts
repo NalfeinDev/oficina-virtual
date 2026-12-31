@@ -12,6 +12,7 @@ it.each([
   'cuenta_lista',
   'contrasena_cambiada',
   'segundo_factor_cambiado',
+  'codigos_de_recuperacion_nuevos',
   'codigo_de_recuperacion_usado',
 ] as const)('%s dice qué ha pasado, cuándo y qué hacer si no ha sido ella, sin enlaces', (tipo) => {
   const { asunto, texto } = escribirAviso(tipo, { cuando: CUANDO });
