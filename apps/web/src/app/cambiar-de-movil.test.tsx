@@ -33,10 +33,7 @@ const PIDE_IDENTIFICARSE = fallarCon('HAY_QUE_IDENTIFICARSE');
 
 beforeEach(() => {
   simularSesion();
-  servidorSimulado.use(
-    http.get('*/api/acceso/sesiones', responderCon(VACIA)),
-    http.get('*/api/acceso/dispositivos', responderCon(VACIA)),
-  );
+  servidorSimulado.use(http.get('*/api/acceso/accesos', responderCon(VACIA)));
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -67,7 +64,7 @@ describe('cambiar de móvil', () => {
     simularEnvio('/segundo-factor', DA_LA_CLAVE);
     const enviados = simularEnvio('/segundo-factor/confirmar', DA_LOS_CODIGOS);
     const { enrutador } = pintarRutas('/configuracion');
-    await pulsar('Código del móvil');
+    await pulsar(/^Código del móvil/);
     expect(await titulo('Cambia de móvil')).toHaveFocus();
     expect(screen.getByText(/sigue valiendo el móvil de ahora/)).toBeVisible();
     expect(screen.getByText('los de antes dejarán de valer')).toBeVisible();
@@ -194,18 +191,24 @@ describe('cambiar de móvil', () => {
 
 describe('códigos de recuperación', () => {
   it.each([
-    [10, '10 de 10', undefined],
-    [4, '4 de 10', undefined],
-    [3, '3 de 10', 'Crea otros antes de que se acaben.'],
-    [1, '1 de 10', 'Crea otros antes de que se acaben.'],
-    [0, '0 de 10', 'Sin ellos, si pierdes el móvil no podrás entrar. Crea otros ahora.'],
-  ])('con %i lo cuenta en su fila', async (cuantos, estado, consejo) => {
+    [10, 'Te quedan 10 de 10'],
+    [4, 'Te quedan 4 de 10'],
+    [3, 'Te quedan solo 3 de 10'],
+    [1, 'Te queda solo 1 de 10'],
+    [0, 'Te quedan solo 0 de 10'],
+  ])('con %i lo cuenta en su fila', async (cuantos, detalle) => {
     quedan(cuantos);
     pintarRutas('/configuracion');
 
     const fila = await screen.findByRole('button', { name: /^Códigos de recuperación/ });
-    await waitFor(() => expect(fila).toHaveTextContent(estado));
-    expect(within(fila).queryByText(/Crea otros/)?.textContent).toBe(consejo);
+    await waitFor(() => expect(fila).toHaveTextContent(`Códigos de recuperación${detalle}Crear`));
+  });
+
+  it('sin ninguno, explica al crearlos lo que puede pasar', async () => {
+    quedan(0);
+    pintarRutas('/configuracion/codigos');
+
+    expect(await screen.findByText(/si pierdes el móvil, no podrás entrar/)).toBeVisible();
   });
 
   it('avisa antes, los enseña una vez y cuenta que los de antes no valen', async () => {

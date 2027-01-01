@@ -47,6 +47,11 @@ const PaginaCrearCodigos = cargarAparte(
     (await import('../configuracion/seguridad/codigos/PaginaCrearCodigos')).PaginaCrearCodigos,
 );
 
+const PaginaDeUnAcceso = cargarAparte(
+  async () =>
+    (await import('../configuracion/seguridad/accesos/PaginaDeUnAcceso')).PaginaDeUnAcceso,
+);
+
 const RUTAS_DE_DESARROLLO: RouteObject[] = import.meta.env.DEV
   ? [
       {
@@ -84,6 +89,7 @@ export const rutas: RouteObject[] = [
               { index: true, Component: PaginaConfiguracion },
               { path: 'contrasena', Component: PaginaCambiarContrasena },
               { path: 'movil', Component: PaginaCambiarDeMovil },
+              { path: 'accesos/:id', Component: PaginaDeUnAcceso },
               { path: 'codigos', Component: PaginaCrearCodigos },
             ],
           },

@@ -22,32 +22,6 @@ export const esquemaAcceso = z.strictObject({
 
 export const esquemaAccesos = crearEsquemaDePagina(esquemaAcceso);
 
-export const esquemaSesionesAbiertas = crearEsquemaDePagina(
-  z.strictObject({
-    id: z.uuid(),
-    dispositivo: z.string(),
-    sitio: z.string().nullable(),
-    creadaEn: z.iso.datetime(),
-    ultimoUsoEn: z.iso.datetime(),
-    esLaActual: z.boolean(),
-    esDeEsteDispositivo: z.boolean(),
-    otrasDelDispositivo: z.int().min(0),
-  }),
-);
-
-export const esquemaDispositivosDeConfianza = crearEsquemaDePagina(
-  z.strictObject({
-    id: z.uuid(),
-    nombre: z.string(),
-    creadoEn: z.iso.datetime(),
-    caducaEn: z.iso.datetime(),
-    esEste: z.boolean(),
-    otrasSesiones: z.int().min(0),
-  }),
-);
-
 export type Identificador = z.infer<typeof esquemaIdentificador>;
 export type Acceso = z.infer<typeof esquemaAcceso>;
 export type Accesos = z.infer<typeof esquemaAccesos>;
-export type SesionesAbiertas = z.infer<typeof esquemaSesionesAbiertas>;
-export type DispositivosDeConfianza = z.infer<typeof esquemaDispositivosDeConfianza>;

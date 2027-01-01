@@ -11,7 +11,7 @@ import {
 import { Button } from '../../compartido/interfaz/button';
 import { redactarFallo } from '../redactar-fallo';
 
-interface PropiedadesDialogoDeConfirmar {
+export interface PropiedadesDialogoDeConfirmar {
   titulo: string;
   tituloEnMovil: string;
   deQue: string | undefined;
@@ -45,7 +45,7 @@ export function DialogoDeConfirmar({
           <TextoSegunAncho enMovil={tituloEnMovil} enOrdenador={titulo} />
         </AlertDialogTitle>
         <AlertDialogDescription render={<div className="flex flex-col gap-2" />}>
-          {deQue && <p className="font-bold md:hidden">{deQue}</p>}
+          {deQue && <p className="text-lg font-extrabold md:hidden">{deQue}</p>}
           {avisos.map((aviso) => (
             <p key={aviso}>{aviso}</p>
           ))}

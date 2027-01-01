@@ -1,22 +1,18 @@
 import { Injectable } from '@nestjs/common';
-import type { SesionesAbiertas } from '@oficina/contratos/acceso/accesos-abiertos';
 
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { Reloj } from '../../comun/fechas/reloj.js';
-import { armarPagina, calcularTramo } from '../../comun/paginacion/paginar.js';
 import {
   crearIdentificador,
   resumirIdentificador,
 } from '../../infraestructura/cifrado/identificador.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
-import { describirSitio } from '../../infraestructura/sitios/sitio.js';
 import { SitiosService } from '../../infraestructura/sitios/sitios.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { CierreService } from './cierre.service.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
 import { MS_DE_LA_SESION, sumarMs } from './duraciones.js';
 import {
-  calcularLimiteSinUso,
   estaCaducada,
   sigueIdentificada,
   tocaApuntarElUso,
@@ -56,37 +52,6 @@ export class SesionesService {
     const { id, usuariaId } = sesion;
     if (tocaApuntarElUso(sesion, ahora)) await this.sesiones.apuntarUso(usuariaId, id, ahora);
     return { id, usuariaId, estaIdentificada: sigueIdentificada(sesion.verificadaEn, ahora) };
-  }
-
-  async listar(
-    { id: idActual, usuariaId }: SesionReconocida,
-    pagina: number,
-  ): Promise<SesionesAbiertas> {
-    const ahora = this.reloj.ahora();
-    const vigencia = { ahora, usadasDesde: calcularLimiteSinUso(ahora) };
-    const [[sesiones, total], actual] = await Promise.all([
-      this.sesiones.listarVigentes(usuariaId, { ...vigencia, tramo: calcularTramo(pagina) }),
-      this.sesiones.buscarDispositivo(usuariaId, idActual),
-    ]);
-    const abiertas = await this.sesiones.contarPorDispositivo(
-      usuariaId,
-      sesiones.flatMap(({ dispositivoId }) => dispositivoId ?? []),
-      vigencia,
-    );
-    const elementos = sesiones.map(
-      ({ id, dispositivo, dispositivoId, creadoEn, ultimoUsoEn, pais, ...resto }) => ({
-        id,
-        dispositivo,
-        sitio: pais && describirSitio({ ...resto, pais }),
-        creadaEn: creadoEn.toISOString(),
-        ultimoUsoEn: ultimoUsoEn.toISOString(),
-        esLaActual: id === idActual,
-        esDeEsteDispositivo:
-          id === idActual || (dispositivoId !== null && dispositivoId === actual?.dispositivoId),
-        otrasDelDispositivo: (abiertas.get(dispositivoId) ?? 1) - 1,
-      }),
-    );
-    return armarPagina(pagina, elementos, total);
   }
 
   cerrar(sesion: SesionReconocida, id: string, peticionId: string): Promise<void> {

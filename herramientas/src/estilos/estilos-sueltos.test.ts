@@ -50,7 +50,7 @@ describe('estilos sueltos en la web', () => {
   it.each([
     'gap-1 gap-2 p-4 px-6 py-8 mt-12 m-0 mx-auto p-margen',
     'rounded-base rounded-t-cristal rounded-full',
-    'text-xs text-base text-3xl text-tinta text-center',
+    'text-detalle text-pagina text-xs text-base text-3xl text-tinta text-center',
     'bg-principal/45 border-filo fill-white fill-black',
     'grid-rows-[0_2rem_auto] top-24 w-72 pulsar-3',
   ])('deja pasar %s', (clases) => {

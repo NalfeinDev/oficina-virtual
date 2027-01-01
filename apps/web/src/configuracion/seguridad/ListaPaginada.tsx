@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
+import { Filas } from '../../compartido/filas/Filas';
 import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
 import { Button } from '../../compartido/interfaz/button';
 import { Paginacion } from '../../compartido/paginacion/Paginacion';
 import { redactarFallo } from '../redactar-fallo';
-import { Filas } from './Grupo';
-import { usePonerAlDia } from './seguridad.consultas';
+import { usePonerAlDia } from './usePonerAlDia';
 
 interface Pagina<Elemento> {
   elementos: Elemento[];
@@ -61,7 +61,7 @@ export function ListaPaginada<Elemento extends { id: string }>({
   );
 }
 
-function FalloDeLaLista({ error }: { error: Error }) {
+export function FalloDeLaLista({ error }: { error: Error }) {
   const ponerAlDia = usePonerAlDia();
 
   return (

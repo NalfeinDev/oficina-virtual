@@ -46,13 +46,11 @@ function simularCambio(...respuestas: (() => Response | Promise<Response>)[]) {
 
 beforeEach(() => {
   simularSesion();
-  servidorSimulado.use(
-    http.get('*/api/acceso/sesiones', responderCon(VACIA)),
-    http.get('*/api/acceso/dispositivos', responderCon(VACIA)),
-  );
+  servidorSimulado.use(http.get('*/api/acceso/accesos', responderCon(VACIA)));
 });
 
-const pulsar = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+const pulsar = async (name: string | RegExp) =>
+  userEvent.click(await screen.findByRole('button', { name }));
 const dialogo = () => screen.findByRole('alertdialog', { name: 'Confirma que eres tú' });
 const enElDialogo = async () => within(await dialogo());
 const noHayDialogo = () => waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
@@ -64,7 +62,7 @@ const aviso = async () => (await enElDialogo()).findByRole('alert');
 async function abrirElDialogo() {
   sinIdentificar();
   const pintado = pintarRutas('/configuracion');
-  await pulsar('Contraseña');
+  await pulsar(/^Contraseña/);
   await dialogo();
   return pintado;
 }
@@ -85,7 +83,7 @@ describe('antes de abrir la pantalla', () => {
   it('si se ha identificado hace poco, la abre sin preguntar', async () => {
     const { enrutador } = pintarRutas('/configuracion');
 
-    await pulsar('Contraseña');
+    await pulsar(/^Contraseña/);
 
     await waitFor(async () => expect(await campoNuevo()).toHaveFocus());
     expect(enrutador.state.location.pathname).toBe(FORMULARIO);
@@ -109,7 +107,7 @@ describe('antes de abrir la pantalla', () => {
     await userEvent.click((await enElDialogo()).getByRole('button', { name: 'Cancelar' }));
     await noHayDialogo();
 
-    await pulsar('Contraseña');
+    await pulsar(/^Contraseña/);
     await dialogo();
     await userEvent.keyboard('{Escape}');
     await noHayDialogo();
@@ -119,14 +117,14 @@ describe('antes de abrir la pantalla', () => {
 
   it('sin conexión lo dice y se puede repetir', async () => {
     pintarRutas('/configuracion');
-    await screen.findByRole('button', { name: 'Contraseña' });
+    await screen.findByRole('button', { name: /^Contraseña/ });
     simularSesion(sinConexion);
 
-    await pulsar('Contraseña');
+    await pulsar(/^Contraseña/);
 
     expect(await screen.findByText(/^No hay conexión con la oficina/)).toBeVisible();
     simularSesion();
-    await pulsar('Contraseña');
+    await pulsar(/^Contraseña/);
     expect(await campoNuevo()).toBeVisible();
   });
 });

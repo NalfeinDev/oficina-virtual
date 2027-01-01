@@ -12,11 +12,11 @@ export function Paginacion({ etiqueta, pagina, totalPaginas, alCambiar }: Propie
   const anterior = Math.min(pagina - 1, totalPaginas);
 
   return (
-    <nav aria-label={etiqueta} className="-mx-4 flex items-center justify-between">
+    <nav aria-label={etiqueta} className="flex items-center justify-between">
       <Button variant="suave" disabled={pagina === 1} onClick={() => alCambiar(anterior)}>
         Anterior
       </Button>
-      <p className="text-base text-tinta-suave">
+      <p className="text-detalle text-tinta-suave">
         Página {pagina} de {totalPaginas}
       </p>
       <Button

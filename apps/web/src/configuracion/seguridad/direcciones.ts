@@ -1,5 +1,7 @@
 export const CONFIGURACION = '/configuracion';
 
+export const ACCESOS = `${CONFIGURACION}/accesos`;
+
 export const CAMBIOS = {
   contrasena: '/configuracion/contrasena',
   movil: '/configuracion/movil',

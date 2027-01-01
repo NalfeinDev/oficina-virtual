@@ -1,14 +1,14 @@
 import type { ComponentProps } from 'react';
 
-import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
+import { Fila } from '../../compartido/filas/Fila';
+import { AvisoEnLaFila } from '../AvisoEnLaFila';
 import { redactarFallo } from '../redactar-fallo';
 import type { Cambio } from './direcciones';
-import { Fila } from './Fila';
 import { useIrAlCambio } from './useIrAlCambio';
 
-interface PropiedadesFilaDeCambio extends Pick<
+interface PropiedadesFilaDeCambio extends Omit<
   ComponentProps<typeof Fila>,
-  'icono' | 'titulo' | 'estado' | 'aviso'
+  'estaCargando' | 'alPulsar'
 > {
   cambio: Cambio;
 }
@@ -18,10 +18,8 @@ export function FilaDeCambio({ cambio, ...fila }: PropiedadesFilaDeCambio) {
 
   return (
     <div>
-      <Fila {...fila} abreOtraPantalla estaCargando={isPending} alPulsar={() => mutate()} />
-      <div className="px-4">
-        <AvisoDelFormulario mensaje={redactarFallo(error)} />
-      </div>
+      <Fila {...fila} estaCargando={isPending} alPulsar={() => mutate()} />
+      <AvisoEnLaFila mensaje={redactarFallo(error)} />
     </div>
   );
 }

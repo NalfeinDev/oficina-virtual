@@ -4,6 +4,7 @@ import { elegirFalloDePantalla } from '../../../compartido/api/contar-fallos';
 import { esFalloDeConexion } from '../../../compartido/api/error-de-api';
 import { PaginaDeError } from '../../../compartido/errores/PaginaDeError';
 import { redactarFallo } from '../../redactar-fallo';
+import { useSesion } from '../../../funcionalidades/sesion/sesion.consultas';
 import { AntesDelCambio } from '../AntesDelCambio';
 import { CAMBIOS, CODIGOS_YA_ENSENADOS } from '../direcciones';
 import { GuardarLosCodigosNuevos } from '../GuardarLosCodigosNuevos';
@@ -17,6 +18,7 @@ const NO_HA_LLEGADO_LA_RESPUESTA =
 
 export function PaginaCrearCodigos() {
   const { state } = useLocation();
+  const { data: sesion } = useSesion();
   const irA = useNavigate();
   const { contarQueEstaHecho } = useVolverAConfiguracion();
   const { mutate, data, error, isPending, reset } = useCrearCodigos(
@@ -50,6 +52,9 @@ export function PaginaCrearCodigos() {
       estaCargando={isPending}
       alSeguir={() => mutate()}
     >
+      {sesion?.quedanCodigosDeRecuperacion === 0 && (
+        <p>No te queda ninguno: si pierdes el móvil, no podrás entrar.</p>
+      )}
       <p>
         En cuanto los cree, <strong>los de antes dejarán de valer</strong>, también los que tengas
         sin usar.

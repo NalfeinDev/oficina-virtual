@@ -22,11 +22,7 @@ function Aviso({ children }: { children: string }) {
   useEffect(() => aviso.current?.focus(), []);
 
   return (
-    <p
-      ref={aviso}
-      tabIndex={-1}
-      className="flex gap-2 px-4 text-base leading-6 font-bold outline-none"
-    >
+    <p ref={aviso} tabIndex={-1} className="flex gap-2 px-4 text-base leading-6 outline-none">
       <Check aria-hidden className="h-lh w-5 shrink-0 text-confirmado" />
       {children}
     </p>

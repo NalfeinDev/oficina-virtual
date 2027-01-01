@@ -12,14 +12,10 @@ import {
 import {
   type Acceso,
   type Accesos,
-  type DispositivosDeConfianza,
   esquemaAcceso,
   esquemaAccesos,
-  esquemaDispositivosDeConfianza,
   esquemaIdentificador,
-  esquemaSesionesAbiertas,
   type Identificador,
-  type SesionesAbiertas,
 } from '@oficina/contratos/acceso/accesos-abiertos';
 import {
   esquemaPeticionDePagina,
@@ -60,15 +56,6 @@ export class AccesosAbiertosController {
     return this.accesos.leer(sesion, id);
   }
 
-  @Get('sesiones')
-  @SerializeOptions({ schema: esquemaSesionesAbiertas })
-  listarSesiones(
-    @SesionAbierta() sesion: SesionReconocida,
-    @Query({ schema: esquemaPeticionDePagina }) { pagina }: PeticionDePagina,
-  ): Promise<SesionesAbiertas> {
-    return this.sesiones.listar(sesion, pagina);
-  }
-
   @Delete('sesiones/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   async cerrarSesion(
@@ -88,15 +75,6 @@ export class AccesosAbiertosController {
     @Origen() { peticionId }: OrigenDeLaPeticion,
   ): Promise<void> {
     return this.sesiones.cerrarLasDemas(sesion, peticionId);
-  }
-
-  @Get('dispositivos')
-  @SerializeOptions({ schema: esquemaDispositivosDeConfianza })
-  listarDispositivos(
-    @SesionAbierta() sesion: SesionReconocida,
-    @Query({ schema: esquemaPeticionDePagina }) { pagina }: PeticionDePagina,
-  ): Promise<DispositivosDeConfianza> {
-    return this.dispositivos.listar(sesion, pagina);
   }
 
   @Delete('dispositivos/:id')

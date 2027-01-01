@@ -41,7 +41,10 @@ export function MarcoDelCampo({
         {etiqueta}
       </label>
       {ayuda && (
-        <p id={idAyuda} className="-mt-1 mb-2 text-base leading-6 text-tinta-suave">
+        <p
+          id={idAyuda}
+          className="-mt-1 mb-2 text-detalle text-tinta-suave md:text-base md:leading-6"
+        >
           {ayuda}
         </p>
       )}

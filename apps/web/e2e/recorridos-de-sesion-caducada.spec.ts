@@ -44,7 +44,7 @@ prueba.beforeEach(async ({ page }) => {
 
 prueba('caduca al guardar: entra encima y lo escrito se guarda', async ({ page }) => {
   await page.goto('/configuracion');
-  await pulsar(page, 'Cambiar la contraseña');
+  await page.getByRole('button', { name: /^Contraseña/ }).click();
   await campoNuevo(page).fill(NUEVA);
   await caducarLasSesiones();
   await pulsar(page, 'Cambiar la contraseña');
@@ -135,7 +135,7 @@ prueba('con dos pestañas: se abren juntas y se cierran juntas', async ({ page, 
 prueba('«No soy yo» avisa, va a la entrada y volver atrás no enseña nada', async ({ page }) => {
   await page.goto('/');
   await page.goto('/configuracion');
-  await expect(page.getByText('Solo está abierta esta.')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Desde dónde has entrado' })).toBeVisible();
   await caducarLasSesiones();
   await volverALaPestana(page);
   await pulsar(page, 'No soy yo');

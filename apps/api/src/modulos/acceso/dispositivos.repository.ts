@@ -34,19 +34,6 @@ export class DispositivosRepository {
     });
   }
 
-  listarVigentes(usuariaId: string, ahora: Date, tramo: Tramo) {
-    const where = { usuariaId, caducaEn: { gt: ahora } };
-    return Promise.all([
-      this.prisma.dispositivoConfianza.findMany({
-        where,
-        select: { id: true, nombre: true, creadoEn: true, caducaEn: true },
-        orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
-        ...tramo,
-      }),
-      this.prisma.dispositivoConfianza.count({ where }),
-    ]);
-  }
-
   buscarVigentes(usuariaId: string, ids: string[], ahora: Date) {
     return this.prisma.dispositivoConfianza.findMany({
       where: { usuariaId, id: { in: ids }, caducaEn: { gt: ahora } },

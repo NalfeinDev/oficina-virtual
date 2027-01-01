@@ -1,17 +1,16 @@
 import { useRef, useState } from 'react';
 
-interface Accion<Dato> {
-  mutate: (dato: Dato, opciones: { onSuccess: () => void }) => void;
+interface Accion<Asunto> {
+  mutate: (asunto: Asunto, opciones: { onSuccess: () => void }) => void;
   reset: () => void;
   isPending: boolean;
   error: Error | null;
 }
 
-export function useConfirmar<Asunto, Dato>(
-  accion: Accion<Dato>,
-  elegirDato: (asunto: Asunto) => Dato,
+export function useConfirmar<Asunto, Destino extends HTMLElement = HTMLHeadingElement>(
+  accion: Accion<Asunto>,
 ) {
-  const titulo = useRef<HTMLHeadingElement>(null);
+  const titulo = useRef<Destino>(null);
   const [asunto, setAsunto] = useState<Asunto>();
   const [estaAbierto, setEstaAbierto] = useState(false);
   const [haTerminado, setHaTerminado] = useState(false);
@@ -30,7 +29,7 @@ export function useConfirmar<Asunto, Dato>(
 
   const confirmar = () => {
     if (asunto === undefined) return;
-    accion.mutate(elegirDato(asunto), { onSuccess: terminar });
+    accion.mutate(asunto, { onSuccess: terminar });
   };
 
   return {

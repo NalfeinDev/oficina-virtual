@@ -1,10 +1,6 @@
 import { expect, it } from 'vitest';
 
-import {
-  esquemaDispositivosDeConfianza,
-  esquemaIdentificador,
-  esquemaSesionesAbiertas,
-} from './accesos-abiertos.js';
+import { esquemaAccesos, esquemaIdentificador } from './accesos-abiertos.js';
 import {
   esquemaCambiarContrasena,
   esquemaConfirmarSegundoFactor,
@@ -49,33 +45,26 @@ it.each([
   expect(esquema.safeParse(datos).success).toBe(false);
 });
 
-it('de una sesión o un dispositivo no sale el hash de su identificador', () => {
-  const sesion = {
+it('de un acceso no sale el hash de ningún identificador', () => {
+  const sesion = { creadaEn: FECHA, ultimoUsoEn: FECHA, sitio: null };
+  const confianza = { id: ID, caducaEn: FECHA };
+  const acceso = {
     id: ID,
     dispositivo: 'Safari en iPhone',
-    sitio: null,
-    creadaEn: FECHA,
-    ultimoUsoEn: FECHA,
-    esLaActual: true,
+    sesion,
+    confianza,
+    esElActual: true,
     esDeEsteDispositivo: true,
     otrasDelDispositivo: 0,
   };
-  const dispositivo = {
-    id: ID,
-    nombre: 'Safari en iPhone',
-    creadoEn: FECHA,
-    caducaEn: FECHA,
-    esEste: true,
-    otrasSesiones: 0,
-  };
+  const conHash = { identificadorHash: 'interno' };
 
-  expect(esquemaSesionesAbiertas.safeParse(enUnaPagina(sesion)).success).toBe(true);
-  expect(esquemaDispositivosDeConfianza.safeParse(enUnaPagina(dispositivo)).success).toBe(true);
-  for (const [esquema, elemento] of [
-    [esquemaSesionesAbiertas, sesion],
-    [esquemaDispositivosDeConfianza, dispositivo],
-  ] as const) {
-    const conHash = enUnaPagina({ ...elemento, identificadorHash: 'interno' });
-    expect(esquema.safeParse(conHash).success).toBe(false);
+  expect(esquemaAccesos.safeParse(enUnaPagina(acceso)).success).toBe(true);
+  for (const conAlgoDeMas of [
+    { ...acceso, ...conHash },
+    { ...acceso, sesion: { ...sesion, ...conHash } },
+    { ...acceso, confianza: { ...confianza, ...conHash } },
+  ]) {
+    expect(esquemaAccesos.safeParse(enUnaPagina(conAlgoDeMas)).success).toBe(false);
   }
 });

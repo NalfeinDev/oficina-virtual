@@ -279,10 +279,6 @@ it('ve y cierra sus sesiones y sus dispositivos, y sale', async () => {
   const [este, otra] = (await navegador.leer('/accesos')).body.elementos;
   expect([este.esElActual, otra.esElActual]).toEqual([true, false]);
   expect((await navegador.leer(`/accesos/${otra.id}`)).body).toEqual(otra);
-  expect((await navegador.leer('/sesiones')).body.elementos).toMatchObject([
-    { id: este.id, sitio: null },
-    { id: otra.id, sitio: otra.sesion.sitio },
-  ]);
   expect([este.sesion.sitio, otra.sesion.sitio]).toEqual([
     null,
     'cerca de Oviedo, Asturias (aproximado)',
@@ -325,34 +321,12 @@ it('cerrar otra sesión olvida su dispositivo, salvo que sea el que está usando
     [false, 1],
   ]);
 
-  const porSeparado = (await navegador.leer('/sesiones')).body.elementos;
-  expect(porSeparado).toMatchObject(
-    abiertas.map(({ id, otrasDelDispositivo }: Record<string, unknown>) => ({
-      id,
-      otrasDelDispositivo,
-    })),
-  );
-  expect((await navegador.leer('/dispositivos')).body.elementos).toMatchObject([
-    { esEste: true, otrasSesiones: 1 },
-    { esEste: false, otrasSesiones: 2 },
-  ]);
-
   await navegador.borrar(`/sesiones/${vieja}`);
   expect(base.dispositivoConfianza.filas).toHaveLength(2);
   await navegador.borrar(`/sesiones/${lejana}`);
 
   expect(base.dispositivoConfianza.filas).toEqual([suya]);
   expect(base.sesion.filas).toHaveLength(1);
-});
-
-it('las listas por separado siguen diciendo cuál es la suya', async () => {
-  await entrar(undefined, true);
-
-  const [sesion] = (await navegador.leer('/sesiones')).body.elementos;
-  const [dispositivo] = (await navegador.leer('/dispositivos')).body.elementos;
-
-  expect(sesion).toMatchObject({ esLaActual: true, sitio: null, otrasDelDispositivo: 0 });
-  expect(dispositivo).toMatchObject({ esEste: true, otrasSesiones: 0 });
 });
 
 it('un dispositivo de confianza sin sesión sale sin abrir, y se puede leer solo', async () => {

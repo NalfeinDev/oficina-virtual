@@ -1,8 +1,10 @@
+import { type QueryClient, QueryObserver } from '@tanstack/react-query';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { pedirAccesos } from '../configuracion/seguridad/accesos/accesos.api';
 import {
   fallarCon,
   responderCon,
@@ -34,10 +36,7 @@ let oidos: unknown[];
 
 beforeEach(() => {
   simularSesion();
-  servidorSimulado.use(
-    http.get('*/api/acceso/sesiones', responderCon(VACIA)),
-    http.get('*/api/acceso/dispositivos', responderCon(VACIA)),
-  );
+  servidorSimulado.use(http.get('*/api/acceso/accesos', responderCon(VACIA)));
   oidos = [];
   canal = new BroadcastChannel('sesion');
   canal.addEventListener('message', ({ data }) => oidos.push(data.suceso));
@@ -194,19 +193,34 @@ describe('al volver a entrar', () => {
   });
 });
 
+const esperarALosAccesos = (clienteDeConsultas: QueryClient) =>
+  waitFor(() =>
+    expect(
+      clienteDeConsultas.getQueriesData({ queryKey: ['accesos'] }).filter(([, datos]) => datos),
+    ).toHaveLength(1),
+  );
+
 describe('cuándo sale', () => {
   it('varias peticiones a la vez abren una sola tarjeta, y todas siguen', async () => {
     const pedidas: string[] = [];
     const { clienteDeConsultas } = pintarRutas('/configuracion');
-    await screen.findByText(/No hay ninguno/);
+    const dejarDeMirar = new QueryObserver(clienteDeConsultas, {
+      queryKey: ['accesos', 'lista', 2],
+      queryFn: ({ signal }) => pedirAccesos(2, signal),
+    }).subscribe(() => undefined);
+    await waitFor(() =>
+      expect(
+        clienteDeConsultas.getQueriesData({ queryKey: ['accesos'] }).filter(([, datos]) => datos),
+      ).toHaveLength(2),
+    );
     caducar();
     servidorSimulado.use(
-      http.get('*/api/acceso/:lista', ({ params }) => {
-        pedidas.push(String(params['lista']));
+      http.get('*/api/acceso/accesos', ({ request }) => {
+        pedidas.push(new URL(request.url).search);
         return pedidas.length <= 2 ? fallarCon('SIN_SESION')() : undefined;
       }),
     );
-    act(() => void clienteDeConsultas.invalidateQueries({ queryKey: ['seguridad'] }));
+    act(() => void clienteDeConsultas.invalidateQueries({ queryKey: ['accesos'] }));
     await tarjeta();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     const entradas = dejarEntrar();
@@ -216,10 +230,11 @@ describe('cuándo sale', () => {
     await noHayTarjeta();
     expect(entradas).toHaveLength(1);
     await waitFor(() => {
-      for (const lista of ['sesiones', 'dispositivos']) {
-        expect(pedidas.filter((pedida) => pedida === lista)).toHaveLength(2);
+      for (const pagina of ['?pagina=1', '?pagina=2']) {
+        expect(pedidas.filter((pedida) => pedida === pagina)).toHaveLength(2);
       }
     });
+    dejarDeMirar();
   });
 
   it('un segundo rechazo después de entrar no abre otra ni se repite sin fin', async () => {
@@ -308,7 +323,7 @@ describe('cuando no es ella, o la ha cerrado ella', () => {
 
   it('si la sesión se ha cerrado, va a la entrada y se explica, sin tarjeta', async () => {
     const { enrutador, clienteDeConsultas } = pintarRutas('/configuracion');
-    await screen.findByText(/No hay ninguno/);
+    await esperarALosAccesos(clienteDeConsultas);
     simularSesion(fallarCon('SESION_CERRADA'));
 
     act(() => void clienteDeConsultas.invalidateQueries());
@@ -379,7 +394,7 @@ describe('con varias pestañas', () => {
 
   it('al cerrar sesión en otra, esta también se cierra y no guarda nada', async () => {
     const { enrutador, clienteDeConsultas } = pintarRutas('/configuracion');
-    await screen.findByText(/No hay ninguno/);
+    await esperarALosAccesos(clienteDeConsultas);
     caducar();
 
     contarDesdeOtraPestana('ha-salido');

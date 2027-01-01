@@ -27,8 +27,7 @@ beforeEach(() => {
   servidorSimulado.use(
     http.put('*/api/acceso/contrasena', fallarCon('HAY_QUE_IDENTIFICARSE'), { once: true }),
     http.put('*/api/acceso/contrasena', responderVacio),
-    http.get('*/api/acceso/sesiones', responderCon(null)),
-    http.get('*/api/acceso/dispositivos', responderCon(null)),
+    http.get('*/api/acceso/accesos', responderCon(null)),
   );
 });
 afterEach(() => vi.unstubAllGlobals());

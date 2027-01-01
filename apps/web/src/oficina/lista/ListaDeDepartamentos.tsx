@@ -29,7 +29,7 @@ export function ListaDeDepartamentos({
           size="enLista"
           aria-expanded={estaAbierta}
           aria-controls={idDeLaLista}
-          className="w-[calc(100%-3.5rem)]"
+          className="w-[calc(100%-3.5rem)] text-lg md:text-base"
           onClick={alAbrirOPlegar}
         >
           <IconoDelBoton aria-hidden className="size-5" />

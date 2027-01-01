@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource/nunito/latin-400.css';
+@import '@fontsource/nunito/latin-500.css';
 @import '@fontsource/nunito/latin-700.css';
 @import '@fontsource/nunito/latin-800.css';
 
@@ -40,6 +41,11 @@
   --color-telon: #000000;
   --color-white: #ffffff;
   --color-black: #000000;
+
+  --text-detalle: 0.8125rem;
+  --text-detalle--line-height: 1rem;
+  --text-pagina: 1.5rem;
+  --text-pagina--line-height: 2rem;
 
   --radius-*: initial;
   --radius-minimo: 0.5rem;
@@ -164,6 +170,7 @@
 @media (width >= 768px) {
   :root {
     --spacing-alto-panel: min(260px, 40dvh);
+    --text-pagina: 1.75rem;
   }
 }
 

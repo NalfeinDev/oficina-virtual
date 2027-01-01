@@ -6,9 +6,13 @@ export function quedanPocosCodigos(quedan: number): boolean {
   return quedan <= QUEDAN_POCOS;
 }
 
-export function contarCodigos(quedan: number): string {
-  if (quedan === 0) return 'No te queda ningún código de recuperación.';
+export function contarLosQueQuedan(quedan: number): string {
   const verbo = quedan === 1 ? 'Te queda' : 'Te quedan';
   const solo = quedanPocosCodigos(quedan) ? ' solo' : '';
-  return `${verbo}${solo} ${quedan} de ${CODIGOS_DE_RECUPERACION}.`;
+  return `${verbo}${solo} ${quedan} de ${CODIGOS_DE_RECUPERACION}`;
+}
+
+export function contarCodigos(quedan: number): string {
+  if (quedan === 0) return 'No te queda ningún código de recuperación.';
+  return `${contarLosQueQuedan(quedan)}.`;
 }

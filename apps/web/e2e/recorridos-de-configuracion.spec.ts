@@ -15,7 +15,7 @@ import { comprobarQueCabe } from './apoyo/tamanos.js';
 const NUEVA = 'siete barcos de papel';
 const OTRO_NAVEGADOR = 'Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0';
 
-const lista = (page: Page, name: string) => page.getByRole('list', { name });
+const accesos = (page: Page) => page.getByRole('list', { name: 'Desde dónde has entrado' });
 const pulsar = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).click();
 
@@ -71,9 +71,13 @@ prueba(
     await page.goto('/');
     await page.getByRole('link', { name: 'Configuración' }).click();
     await expect(page).toHaveURL('/configuracion');
-    await expect(lista(page, 'Sesiones abiertas').getByRole('listitem')).toHaveCount(2);
-    await expect(lista(page, 'Dispositivos de confianza')).toContainText('Firefox en Linux');
+    await expect(accesos(page).getByRole('listitem')).toHaveCount(2);
     await revisar(page);
+    await page.getByRole('link', { name: /^Firefox en Linux/ }).click();
+    await expect(page.getByRole('heading', { name: 'Firefox en Linux' })).toBeFocused();
+    await expect(page.getByText('No pide el código')).toBeVisible();
+    await revisar(page);
+    await page.getByRole('link', { name: 'Volver a Seguridad' }).click();
 
     await pulsar(page, 'Cerrar la sesión de Firefox en Linux');
     await expect(page.getByRole('alertdialog')).toContainText(
@@ -83,8 +87,7 @@ prueba(
     await pulsar(page, 'Cerrar la sesión');
 
     await expect(page.getByRole('alertdialog')).toBeHidden();
-    await expect(page.getByText('Solo está abierta esta.')).toBeVisible();
-    await expect(page.getByText(/No hay ninguno/)).toBeVisible();
+    await expect(accesos(page).getByRole('listitem')).toHaveCount(1);
     await volverALaPestana(otra);
     await expect(otra).toHaveURL('/entrar');
     await expect(otra.getByRole('alert')).toContainText('Esta sesión se ha cerrado desde otro');
@@ -97,7 +100,7 @@ prueba(
 prueba('al salir no queda nada, ni volviendo atrás', async ({ page }) => {
   await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
   await page.goto('/configuracion');
-  await expect(lista(page, 'Sesiones abiertas')).toBeVisible();
+  await expect(accesos(page)).toBeVisible();
 
   await pulsar(page, 'Cerrar sesión');
 
@@ -106,7 +109,7 @@ prueba('al salir no queda nada, ni volviendo atrás', async ({ page }) => {
   await expect(page).toHaveURL('/entrar?volver=%2Fconfiguracion');
   await page.goBack();
   await expect(page.getByLabel('Correo')).toBeVisible();
-  await expect(lista(page, 'Sesiones abiertas')).toBeHidden();
+  await expect(accesos(page)).toBeHidden();
 });
 
 prueba(
@@ -119,7 +122,7 @@ prueba(
     await page.context().addCookies([prepararCookieDeSesion(cuenta)]);
     await page.goto('/configuracion');
 
-    await pulsar(page, 'Contraseña');
+    await page.getByRole('button', { name: /^Contraseña/ }).click();
     const sinMovil = isMobile ? 'No tengo el móvil' : '¿Sin el móvil? Usa uno de recuperación';
     const dialogo = await escribirQuienEs(page, isMobile);
     await dialogo.getByLabel('Código de 6 cifras').fill(codigo);
@@ -147,7 +150,7 @@ prueba(
 
     await expect(page).toHaveURL('/configuracion');
     await expect(page.getByText(/^Contraseña cambiada/)).toBeFocused();
-    await expect(page.getByText('Solo está abierta esta.')).toBeVisible();
+    await expect(accesos(page).getByRole('listitem')).toHaveCount(1);
     await revisar(page);
     await buzon.esperarAsunto('La contraseña de tu oficina ha cambiado');
     await otra.reload();

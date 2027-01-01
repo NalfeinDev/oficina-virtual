@@ -16,7 +16,7 @@ const CARTA = /^apps\/api\/src\/infraestructura\/correo-saliente\/(?!.*\.spec\.)
 const COLORES_DE_LA_ESCENA = /^apps\/web\/src\/oficina\/(escena|configuracion)\//;
 
 const RADIOS = ['full', 'none', 'minimo', 'pequenio', 'medio', 'base', 'cristal'];
-const TAMANIOS_DE_LETRA = ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl'];
+const TAMANIOS_DE_LETRA = ['detalle', 'xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', 'pagina'];
 const COLORES_DEL_QR = ['fill-white', 'fill-black'];
 const RADIOS_DE_LA_CARTA = [16, 24];
 const ESPACIO = 8;

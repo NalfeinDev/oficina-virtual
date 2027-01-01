@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { DispositivosDeConfianza } from '@oficina/contratos/acceso/accesos-abiertos';
 
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { Reloj } from '../../comun/fechas/reloj.js';
-import { armarPagina, calcularTramo } from '../../comun/paginacion/paginar.js';
 import {
   crearIdentificador,
   resumirIdentificador,
@@ -15,8 +13,6 @@ import type { SesionReconocida } from './decoradores/sesion.js';
 import { DispositivosRepository } from './dispositivos.repository.js';
 import { MS_DE_LA_CONFIANZA, sumarMs } from './duraciones.js';
 import { describirDispositivo } from './reglas/describir-dispositivo.js';
-import { calcularLimiteSinUso } from './reglas/caducidad-de-la-sesion.js';
-import { SesionesRepository } from './sesiones.repository.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
 interface NavegadorDeConfianza {
@@ -29,7 +25,6 @@ interface NavegadorDeConfianza {
 export class DispositivosService {
   constructor(
     private readonly dispositivos: DispositivosRepository,
-    private readonly sesiones: SesionesRepository,
     private readonly cierre: CierreService,
     private readonly usuarias: UsuariasRepository,
     private readonly auditoria: AuditoriaRepository,
@@ -50,38 +45,6 @@ export class DispositivosService {
       transaccion,
     );
     return dispositivo?.id;
-  }
-
-  async listar(
-    { id: idDeLaSesion, usuariaId }: SesionReconocida,
-    pagina: number,
-  ): Promise<DispositivosDeConfianza> {
-    const ahora = this.reloj.ahora();
-    const [dispositivos, total] = await this.dispositivos.listarVigentes(
-      usuariaId,
-      ahora,
-      calcularTramo(pagina),
-    );
-    const [actual, abiertas] = await Promise.all([
-      this.sesiones.buscarDispositivo(usuariaId, idDeLaSesion),
-      this.sesiones.contarPorDispositivo(
-        usuariaId,
-        dispositivos.map(({ id }) => id),
-        { ahora, usadasDesde: calcularLimiteSinUso(ahora) },
-      ),
-    ]);
-    const elementos = dispositivos.map(({ id, nombre, creadoEn, caducaEn }) => {
-      const esEste = id === actual?.dispositivoId;
-      return {
-        id,
-        nombre,
-        creadoEn: creadoEn.toISOString(),
-        caducaEn: caducaEn.toISOString(),
-        esEste,
-        otrasSesiones: (abiertas.get(id) ?? 0) - Number(esEste),
-      };
-    });
-    return armarPagina(pagina, elementos, total);
   }
 
   olvidar(sesion: SesionReconocida, id: string, peticionId: string): Promise<void> {

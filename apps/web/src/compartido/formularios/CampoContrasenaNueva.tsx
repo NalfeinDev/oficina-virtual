@@ -55,7 +55,10 @@ export function CampoContrasenaNueva<Datos extends FieldValues>({
           className="size-full origin-left rounded-full bg-principal transition-[scale] motion-reduce:transition-none"
         />
       </div>
-      <p id={idDeLaLinea} className="mt-2 flex gap-2 text-base leading-6">
+      <p
+        id={idDeLaLinea}
+        className={`mt-2 flex gap-2 md:text-base md:leading-6 ${errorVigente ? 'text-base leading-6' : 'text-detalle'}`}
+      >
         {errorVigente ? (
           <>
             <CircleAlert aria-hidden className="h-lh w-5 shrink-0 text-peligro" />

@@ -57,32 +57,6 @@ export class SesionesRepository {
     return fila !== null;
   }
 
-  listarVigentes(usuariaId: string, { ahora, usadasDesde, tramo }: Seleccion) {
-    const where = { usuariaId, ...estarVigente({ ahora, usadasDesde }) };
-    return Promise.all([
-      this.prisma.sesion.findMany({
-        where,
-        select: DATOS_PARA_ENSENAR,
-        orderBy: [{ ultimoUsoEn: 'desc' }, { id: 'desc' }],
-        ...tramo,
-      }),
-      this.prisma.sesion.count({ where }),
-    ]);
-  }
-
-  async contarPorDispositivo(
-    usuariaId: string,
-    dispositivos: string[],
-    vigencia: Vigencia,
-  ): Promise<Map<string | null, number>> {
-    const grupos = await this.prisma.sesion.groupBy({
-      by: ['dispositivoId'],
-      where: { usuariaId, dispositivoId: { in: dispositivos }, ...estarVigente(vigencia) },
-      _count: true,
-    });
-    return new Map(grupos.map(({ dispositivoId, _count }) => [dispositivoId, _count]));
-  }
-
   buscarVigente(usuariaId: string, id: string, vigencia: Vigencia) {
     return this.prisma.sesion.findUnique({
       where: { id, usuariaId, ...estarVigente(vigencia) },
