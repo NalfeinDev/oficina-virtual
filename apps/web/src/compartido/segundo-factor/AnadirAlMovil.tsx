@@ -1,8 +1,8 @@
 import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
 
-import { BotonDeCopiar } from '../../compartido/copiar/BotonDeCopiar';
-import { Button } from '../../compartido/interfaz/button';
-import { Desplegable } from '../../compartido/interfaz/Desplegable';
+import { BotonDeCopiar } from '../copiar/BotonDeCopiar';
+import { Button } from '../interfaz/button';
+import { Desplegable } from '../interfaz/Desplegable';
 import { ApartadoDelPaso } from './ApartadoDelPaso';
 import { prepararEnlaceDeApple, separarEnGrupos } from './clave-del-codigo';
 import { CodigoQr } from './CodigoQr';

@@ -16,6 +16,9 @@ export function useEnvioDelCodigo({ vaciar, volverAlCampo }: AlFallarElCodigo) {
       estaEnCamino.current = true;
       mandar();
     },
+    dejarRepetir: () => {
+      estaEnCamino.current = false;
+    },
     alFallar: (error: unknown) => {
       estaEnCamino.current = false;
       if (haRechazadoElCodigo(error)) vaciar();

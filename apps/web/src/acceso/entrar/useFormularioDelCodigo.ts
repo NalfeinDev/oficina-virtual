@@ -10,10 +10,15 @@ import { useEnvioDelCodigo } from '../../compartido/formularios/useEnvioDelCodig
 
 interface Destinos {
   irALaOficina: () => void;
+  contarQueHaUsadoUnCodigo: () => void;
   avisarDeQueHaCaducado: () => void;
 }
 
-export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: Destinos) {
+export function useFormularioDelCodigo({
+  irALaOficina,
+  contarQueHaUsadoUnCodigo,
+  avisarDeQueHaCaducado,
+}: Destinos) {
   const { medio, cambiarDeMedio } = useMedioDelCodigo();
   const { control, register, handleSubmit, setFocus, resetField, formState } = useForm({
     resolver: zodResolver(esquemaCodigo),
@@ -35,7 +40,7 @@ export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: 
     void handleSubmit((datos) =>
       enviarUnaVez(() =>
         mutate(datos, {
-          onSuccess: irALaOficina,
+          onSuccess: medio === 'recuperacion' ? contarQueHaUsadoUnCodigo : irALaOficina,
           onError: (fallo) => {
             if (haCaducado(fallo)) avisarDeQueHaCaducado();
             else alFallar(fallo);

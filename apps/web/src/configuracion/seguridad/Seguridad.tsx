@@ -1,6 +1,8 @@
 import { Retrato } from '../../compartido/ilustraciones/Retrato';
+import { Codigos } from './codigos/Codigos';
 import { Contrasena } from './contrasena/Contrasena';
 import { DispositivosDeConfianza } from './DispositivosDeConfianza';
+import { Movil } from './movil/Movil';
 import { SesionesAbiertas } from './SesionesAbiertas';
 
 export function Seguridad() {
@@ -18,6 +20,8 @@ export function Seguridad() {
         </div>
       </div>
       <Contrasena />
+      <Movil />
+      <Codigos />
       <SesionesAbiertas />
       <DispositivosDeConfianza />
     </section>

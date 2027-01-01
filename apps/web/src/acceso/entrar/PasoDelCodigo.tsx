@@ -22,7 +22,7 @@ const TEXTOS = {
 
 type PropiedadesPasoDelCodigo = Pick<
   ReturnType<typeof usePasoDeEntrar>,
-  'irALaOficina' | 'avisarDeQueHaCaducado' | 'volverALaContrasena'
+  'irALaOficina' | 'contarQueHaUsadoUnCodigo' | 'avisarDeQueHaCaducado' | 'volverALaContrasena'
 >;
 
 export function PasoDelCodigo({ volverALaContrasena, ...destinos }: PropiedadesPasoDelCodigo) {

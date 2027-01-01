@@ -307,6 +307,7 @@ describe('código', () => {
     expect(campo).toHaveAttribute('inputmode', 'text');
     await userEvent.type(campo, 'abcd-efgh-jkmn{Enter}');
 
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir a la oficina' }));
     expect(await screen.findByRole('heading', { name: 'La oficina' })).toBeVisible();
     expect(recibidos).toEqual([{ codigo: 'ABCDEFGHJKMN', confiar: false }]);
   });

@@ -25,6 +25,11 @@ export function usePasoDeEntrar() {
     irAlCodigo: () => cambiarDePaso({ paso: 'codigo', haCaducado: false }),
     volverALaContrasena: () => cambiarDePaso(PASO_INICIAL),
     avisarDeQueHaCaducado: () => cambiarDePaso({ paso: 'contrasena', haCaducado: true }),
+    contarQueHaUsadoUnCodigo: () =>
+      void navegar('/codigo-usado', {
+        replace: true,
+        state: { volver: leerDireccionDeVuelta(parametros) },
+      }),
     irALaOficina: () => void navegar(leerDireccionDeVuelta(parametros), { replace: true }),
   };
 }

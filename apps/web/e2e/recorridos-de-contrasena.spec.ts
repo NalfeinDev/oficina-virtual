@@ -86,6 +86,7 @@ prueba(
     await pulsar(page, 'No tengo el móvil');
     await page.getByLabel('Código de recuperación').fill(codigos[0] ?? '');
     await pulsar(page, 'Entrar');
+    await pulsar(page, 'Seguir a la oficina');
     await expect(page).toHaveURL('/');
 
     await page.goto(enlace);

@@ -1,4 +1,3 @@
-import type { CambiarContrasena } from '@oficina/contratos/acceso/cuenta';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { tieneCodigo } from '../../compartido/api/error-de-api';
@@ -7,6 +6,9 @@ import {
   cambiarContrasena,
   cerrarLasDemas,
   cerrarSesion,
+  confirmarMovil,
+  crearCodigos,
+  empezarCambioDeMovil,
   olvidarDispositivo,
   pedirDispositivos,
   pedirSesiones,
@@ -43,15 +45,34 @@ export function useCerrarSesiones() {
 }
 
 export function useCambiarContrasena(alCambiarla: () => void) {
+  return useCambioImportante(cambiarContrasena, alCambiarla);
+}
+
+export function useEmpezarCambioDeMovil() {
+  return useCambioImportante(empezarCambioDeMovil);
+}
+
+export function useConfirmarMovil() {
+  return useCambioImportante(confirmarMovil);
+}
+
+export function useCrearCodigos(alCrearlos: () => void) {
+  return useCambioImportante(crearCodigos, alCrearlos);
+}
+
+function useCambioImportante<Datos, Resultado>(
+  cambiar: (datos: Datos) => Promise<Resultado>,
+  alCambiar?: () => void,
+) {
   const conIdentificacion = useAccionConIdentificacion();
   const ponerAlDia = usePonerAlDia();
 
   return useMutation({
-    mutationFn: (datos: CambiarContrasena) => conIdentificacion(() => cambiarContrasena(datos)),
+    mutationFn: (datos: Datos) => conIdentificacion(() => cambiar(datos)),
     gcTime: 0,
-    onSuccess: (seHaHecho) => {
-      if (!seHaHecho) return;
-      alCambiarla();
+    onSuccess: (hecho) => {
+      if (!hecho) return;
+      alCambiar?.();
       void ponerAlDia();
     },
     onError: (error) => {

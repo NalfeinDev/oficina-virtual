@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
 
 import { PaginaAlta } from '../acceso/alta/PaginaAlta';
+import { PaginaCodigoUsado } from '../acceso/entrar/PaginaCodigoUsado';
 import { PaginaEntrar } from '../acceso/entrar/PaginaEntrar';
 import { PaginaContrasenaOlvidada } from '../acceso/olvidada/PaginaContrasenaOlvidada';
 import { PaginaRestablecer } from '../acceso/restablecer/PaginaRestablecer';
@@ -24,6 +25,18 @@ const PaginaConfiguracion = lazy(async () => {
 const PaginaCambiarContrasena = lazy(async () => {
   const { PaginaCambiarContrasena: Pagina } =
     await import('../configuracion/seguridad/contrasena/PaginaCambiarContrasena');
+  return { default: Pagina };
+});
+
+const PaginaCambiarDeMovil = lazy(async () => {
+  const { PaginaCambiarDeMovil: Pagina } =
+    await import('../configuracion/seguridad/movil/PaginaCambiarDeMovil');
+  return { default: Pagina };
+});
+
+const PaginaCrearCodigos = lazy(async () => {
+  const { PaginaCrearCodigos: Pagina } =
+    await import('../configuracion/seguridad/codigos/PaginaCrearCodigos');
   return { default: Pagina };
 });
 
@@ -58,8 +71,11 @@ export const rutas: RouteObject[] = [
             children: [
               { index: true, Component: PaginaConfiguracion },
               { path: 'contrasena', Component: PaginaCambiarContrasena },
+              { path: 'movil', Component: PaginaCambiarDeMovil },
+              { path: 'codigos', Component: PaginaCrearCodigos },
             ],
           },
+          { path: '/codigo-usado', Component: PaginaCodigoUsado },
           { path: '/:departamento?', Component: PaginaOficina },
         ],
       },

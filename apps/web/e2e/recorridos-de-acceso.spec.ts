@@ -85,6 +85,9 @@ prueba('sin el móvil, con un código de recuperación y solo con el teclado', a
   await page.keyboard.type(codigos[0]?.toLowerCase() ?? '');
   await page.keyboard.press('Enter');
 
+  await expect(page.getByRole('heading', { name: 'Ya estás dentro' })).toBeFocused();
+  await page.getByRole('button', { name: 'Seguir a la oficina' }).press('Enter');
+
   await expect(page).toHaveURL('/');
 });
 

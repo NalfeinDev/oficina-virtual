@@ -1,39 +1,46 @@
 import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
+import type { ReactNode } from 'react';
 
-import { redactarError } from '../../compartido/api/contar-fallos';
-import { SobreLaOficina } from '../../compartido/composicion/SobreLaOficina';
-import { Tarjeta } from '../../compartido/composicion/Tarjeta';
-import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
-import { Button } from '../../compartido/interfaz/button';
-import { CabeceraDeAcceso } from '../../compartido/composicion/CabeceraDeAcceso';
-import { CampoDelCodigo } from '../../compartido/formularios/CampoDelCodigo';
+import { redactarError } from '../api/contar-fallos';
+import { SobreLaOficina } from '../composicion/SobreLaOficina';
+import { Tarjeta } from '../composicion/Tarjeta';
+import { CampoConAviso } from '../formularios/CampoConAviso';
+import { Button } from '../interfaz/button';
+import { CabeceraDeAcceso } from '../composicion/CabeceraDeAcceso';
+import { CampoDelCodigo } from '../formularios/CampoDelCodigo';
 import { AnadirAlMovil } from './AnadirAlMovil';
 import { ApartadoDelPaso } from './ApartadoDelPaso';
 import { reconocerDispositivo } from './dispositivo';
-import { NumeroDePaso } from './NumeroDePaso';
 import type { useFormularioDelPrimerCodigo } from './useFormularioDelPrimerCodigo';
 
-interface PropiedadesPasoAnadirElCodigo {
+interface PropiedadesAnadirElCodigo {
+  titulo: string;
+  frase: string;
+  encabezado?: ReactNode;
+  enfocaElTitulo?: boolean | undefined;
+  textoDeVolver: string;
   secretoNuevo: SecretoNuevo;
   formulario: ReturnType<typeof useFormularioDelPrimerCodigo>;
   alVolver: () => void;
 }
 
-export function PasoAnadirElCodigo({
+export function AnadirElCodigo({
+  titulo,
+  frase,
+  encabezado,
+  enfocaElTitulo,
+  textoDeVolver,
   secretoNuevo,
   formulario,
   alVolver,
-}: PropiedadesPasoAnadirElCodigo) {
+}: PropiedadesAnadirElCodigo) {
   const dispositivo = reconocerDispositivo(navigator);
 
   return (
     <SobreLaOficina>
       <Tarjeta esAncha>
-        <NumeroDePaso paso={2} />
-        <CabeceraDeAcceso
-          titulo="Añade el código a tu móvil"
-          frase="Así, aunque alguien sepa tu contraseña, no entra."
-        />
+        {encabezado}
+        <CabeceraDeAcceso titulo={titulo} frase={frase} enfocaElTitulo={enfocaElTitulo} />
         <div className="grid gap-x-9 gap-y-3 lateral:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
           <AnadirAlMovil secretoNuevo={secretoNuevo} dispositivo={dispositivo} />
           <div
@@ -47,7 +54,7 @@ export function PasoAnadirElCodigo({
           >
             <FormularioDelPrimerCodigo formulario={formulario} />
             <Button variant="suave" className="-mt-2" onClick={alVolver}>
-              Elegir otra contraseña
+              {textoDeVolver}
             </Button>
           </ApartadoDelPaso>
         </div>
@@ -56,9 +63,7 @@ export function PasoAnadirElCodigo({
   );
 }
 
-function FormularioDelPrimerCodigo({
-  formulario,
-}: Pick<PropiedadesPasoAnadirElCodigo, 'formulario'>) {
+function FormularioDelPrimerCodigo({ formulario }: Pick<PropiedadesAnadirElCodigo, 'formulario'>) {
   const { control, enviar, estaEnviando, haFallado, errorDelCodigo, errorGeneral } = formulario;
 
   return (

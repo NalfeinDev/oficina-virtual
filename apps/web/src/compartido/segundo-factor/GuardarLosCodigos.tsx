@@ -1,27 +1,37 @@
 import { Download } from 'lucide-react';
+import type { ReactNode } from 'react';
 
-import { BotonDeCopiar } from '../../compartido/copiar/BotonDeCopiar';
-import { Casilla } from '../../compartido/formularios/Casilla';
-import { Button } from '../../compartido/interfaz/button';
-import { MarcoDeAcceso } from '../../compartido/composicion/MarcoDeAcceso';
-import { NumeroDePaso } from './NumeroDePaso';
+import { BotonDeCopiar } from '../copiar/BotonDeCopiar';
+import { Casilla } from '../formularios/Casilla';
+import { Button } from '../interfaz/button';
+import { MarcoDeAcceso } from '../composicion/MarcoDeAcceso';
 import { useGuardarLosCodigos } from './useGuardarLosCodigos';
 
-interface PropiedadesPasoGuardarLosCodigos {
+interface PropiedadesGuardarLosCodigos {
+  titulo: string;
+  frase: string;
+  encabezado?: ReactNode;
+  enfocaElTitulo?: boolean | undefined;
+  textoDeSeguir: string;
   codigos: string[];
   alAcabar: () => void;
 }
 
-export function PasoGuardarLosCodigos({ codigos, alAcabar }: PropiedadesPasoGuardarLosCodigos) {
+export function GuardarLosCodigos({
+  titulo,
+  frase,
+  encabezado,
+  enfocaElTitulo,
+  textoDeSeguir,
+  codigos,
+  alAcabar,
+}: PropiedadesGuardarLosCodigos) {
   const { estanGuardados, cambiarSiEstanGuardados, faltaGuardarlos, descargar, seguir } =
     useGuardarLosCodigos(codigos, alAcabar);
 
   return (
-    <MarcoDeAcceso
-      titulo="Guarda tus códigos de recuperación"
-      frase="¡Tu llave funciona! Lo último: unas copias, por si un día pierdes el móvil."
-    >
-      <NumeroDePaso paso={3} />
+    <MarcoDeAcceso titulo={titulo} frase={frase} enfocaElTitulo={enfocaElTitulo}>
+      {encabezado}
       <p className="text-base leading-6">
         Con uno de estos códigos podrás entrar sin el móvil. Cada uno vale una sola vez, y
         <strong> no se vuelven a enseñar</strong>. Guárdalos fuera del móvil: en papel o en tu
@@ -47,7 +57,7 @@ export function PasoGuardarLosCodigos({ codigos, alAcabar }: PropiedadesPasoGuar
         onChange={cambiarSiEstanGuardados}
         error={faltaGuardarlos ? 'Guárdalos primero y marca la casilla para seguir.' : undefined}
       />
-      <Button onClick={seguir}>Ir a la oficina</Button>
+      <Button onClick={seguir}>{textoDeSeguir}</Button>
     </MarcoDeAcceso>
   );
 }

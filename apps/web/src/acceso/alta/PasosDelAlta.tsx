@@ -5,11 +5,12 @@ import { elegirFalloDePantalla } from '../../compartido/api/contar-fallos';
 import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
 import { useElegirContrasena, useTerminarAlta } from '../acceso.consultas';
 import { InvitacionQueNoVale } from './InvitacionQueNoVale';
-import { PasoAnadirElCodigo } from './PasoAnadirElCodigo';
+import { NumeroDePaso } from './NumeroDePaso';
 import { PasoElegirContrasena } from './PasoElegirContrasena';
-import { PasoGuardarLosCodigos } from './PasoGuardarLosCodigos';
 import { useFormularioDeContrasenaNueva } from '../../compartido/formularios/useFormularioDeContrasenaNueva';
-import { useFormularioDelPrimerCodigo } from './useFormularioDelPrimerCodigo';
+import { AnadirElCodigo } from '../../compartido/segundo-factor/AnadirElCodigo';
+import { GuardarLosCodigos } from '../../compartido/segundo-factor/GuardarLosCodigos';
+import { useFormularioDelPrimerCodigo } from '../../compartido/segundo-factor/useFormularioDelPrimerCodigo';
 
 interface PropiedadesPasosDelAlta {
   cuenta: AltaAbierta | undefined;
@@ -26,7 +27,16 @@ export function PasosDelAlta({ cuenta, yaHabiaTerminado, alTerminar }: Propiedad
   const codigo = useFormularioDelPrimerCodigo(terminar, alTerminar);
 
   if (terminar.data) {
-    return <PasoGuardarLosCodigos codigos={terminar.data.codigos} alAcabar={irALaOficina} />;
+    return (
+      <GuardarLosCodigos
+        encabezado={<NumeroDePaso paso={3} />}
+        titulo="Guarda tus códigos de recuperación"
+        frase="¡Tu llave funciona! Lo último: unas copias, por si un día pierdes el móvil."
+        textoDeSeguir="Ir a la oficina"
+        codigos={terminar.data.codigos}
+        alAcabar={irALaOficina}
+      />
+    );
   }
   if (yaHabiaTerminado) return <PaginaDeError fallo="altaTerminada" alPulsar={irALaOficina} />;
 
@@ -36,7 +46,15 @@ export function PasosDelAlta({ cuenta, yaHabiaTerminado, alTerminar }: Propiedad
   if (fallo) return <PaginaDeError {...fallo} alPulsar={conFallo.reset} />;
   if (elegir.data) {
     return (
-      <PasoAnadirElCodigo secretoNuevo={elegir.data} formulario={codigo} alVolver={elegir.reset} />
+      <AnadirElCodigo
+        encabezado={<NumeroDePaso paso={2} />}
+        titulo="Añade el código a tu móvil"
+        frase="Así, aunque alguien sepa tu contraseña, no entra."
+        textoDeVolver="Elegir otra contraseña"
+        secretoNuevo={elegir.data}
+        formulario={codigo}
+        alVolver={elegir.reset}
+      />
     );
   }
   return <PasoElegirContrasena cuenta={cuenta} formulario={contrasena} />;

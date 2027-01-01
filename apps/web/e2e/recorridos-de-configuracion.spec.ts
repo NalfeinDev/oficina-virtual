@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { calcularCodigoSiguiente } from './apoyo/codigos.js';
+import { calcularCodigo, calcularCodigoSiguiente } from './apoyo/codigos.js';
 import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
 import { dejarDeEstarIdentificada } from './apoyo/identificacion.js';
@@ -10,6 +10,7 @@ import { prueba } from './apoyo/prueba.js';
 import { URL_WEB } from './apoyo/puertos.js';
 import { comprobarQueCabe } from './apoyo/tamanos.js';
 
+const CLAVE_CON_ESPACIOS = /^[A-Z2-7]{4}( [A-Z2-7]{4}){7}$/;
 const NUEVA = 'siete barcos de papel';
 const OTRO_NAVEGADOR = 'Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0';
 
@@ -141,5 +142,52 @@ prueba(
     await otra.reload();
     await expect(otra).toHaveURL('/entrar');
     await otra.context().close();
+  },
+);
+
+prueba(
+  'entra con uno de recuperación, cambia de móvil y el antiguo deja de valer',
+  async ({ page, buzon }) => {
+    const { secreto, codigos } = await crearCuenta();
+    await escribirContrasena(page);
+    await pulsar(page, 'No tengo el móvil');
+    await page.getByLabel('Código de recuperación').fill(codigos[0] ?? '');
+    await pulsar(page, 'Entrar');
+    await expect(page.getByText(/Te quedan 9 de 10/)).toBeVisible();
+    await revisar(page);
+
+    await pulsar(page, 'Cambiar de móvil');
+    await expect(page.getByRole('heading', { name: 'Cambia de móvil' })).toBeFocused();
+    await revisar(page);
+    await pulsar(page, 'Empezar');
+    await expect(page.getByRole('img', { name: /Código QR/ })).toBeVisible();
+    await revisar(page);
+    await pulsar(page, 'No puedo escanearlo');
+    const clave = (await page.getByText(CLAVE_CON_ESPACIOS).innerText()).replaceAll(' ', '');
+    await page.getByLabel('Código de 6 cifras').fill(calcularCodigo(clave));
+
+    await expect(page.getByRole('listitem')).toHaveCount(10);
+    await revisar(page);
+    await page.reload();
+    await expect(page.getByRole('alert')).toContainText('solo se enseñan una vez');
+    await pulsar(page, 'Crear los códigos');
+    await expect(page.getByRole('listitem')).toHaveCount(10);
+    const nuevo = await page.getByRole('listitem').first().innerText();
+    await page.getByLabel('Los he guardado en un sitio seguro').check();
+    await pulsar(page, 'Volver a Configuración');
+    await expect(page.getByText(/^Ya tienes códigos nuevos/)).toBeFocused();
+    await expect(page.getByText('Te quedan 10 de 10.')).toBeVisible();
+    await revisar(page);
+    await buzon.esperarAsunto('Tienes códigos de recuperación nuevos');
+
+    await pulsar(page, 'Cerrar sesión');
+    await escribirContrasena(page);
+    await page.getByLabel('Código de 6 cifras').fill(calcularCodigoSiguiente(secreto));
+    await expect(page.getByRole('alert')).toContainText('no es correcto');
+    await pulsar(page, 'No tengo el móvil');
+    await page.getByLabel('Código de recuperación').fill(nuevo);
+    await pulsar(page, 'Entrar');
+    await pulsar(page, 'Seguir a la oficina');
+    await expect(page).toHaveURL('/');
   },
 );

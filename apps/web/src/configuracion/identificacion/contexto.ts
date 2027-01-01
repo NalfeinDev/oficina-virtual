@@ -20,14 +20,15 @@ export function useAsegurarIdentificacion(): PedirIdentificacion {
 export function useAccionConIdentificacion() {
   const pedirIdentificacion = use(ContextoDeIdentificacion);
 
-  return async (accion: () => Promise<void>): Promise<boolean> => {
+  return async <Resultado>(
+    accion: () => Promise<Resultado>,
+  ): Promise<{ resultado: Resultado } | null> => {
     try {
-      await accion();
+      return { resultado: await accion() };
     } catch (error) {
       if (!tieneCodigo(error, 'HAY_QUE_IDENTIFICARSE')) throw error;
-      if (!(await pedirIdentificacion())) return false;
-      await accion();
+      if (!(await pedirIdentificacion())) return null;
+      return { resultado: await accion() };
     }
-    return true;
   };
 }

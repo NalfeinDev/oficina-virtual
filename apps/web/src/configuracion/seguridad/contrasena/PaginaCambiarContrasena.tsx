@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { useNavigate } from 'react-router';
 
 import { elegirFalloDePantalla, redactarError } from '../../../compartido/api/contar-fallos';
 import { PersonajeAsomado } from '../../../compartido/asomado/PersonajeAsomado';
@@ -13,14 +12,12 @@ import { useFormularioDeContrasenaNueva } from '../../../compartido/formularios/
 import { Button } from '../../../compartido/interfaz/button';
 import { useSesion } from '../../../funcionalidades/sesion/sesion.consultas';
 import { useCambiarContrasena } from '../seguridad.consultas';
-import { ACABA_DE_CAMBIARLA, CONFIGURACION } from './direcciones';
+import { useVolverAConfiguracion } from '../useVolverAConfiguracion';
 
 export function PaginaCambiarContrasena() {
-  const irA = useNavigate();
+  const { cancelar, contarQueEstaHecho } = useVolverAConfiguracion();
   const { data: sesion } = useSesion();
-  const cambio = useCambiarContrasena(
-    () => void irA(CONFIGURACION, { replace: true, state: ACABA_DE_CAMBIARLA }),
-  );
+  const cambio = useCambiarContrasena(() => contarQueEstaHecho('contrasena'));
   const formulario = useFormularioDeContrasenaNueva(cambio);
   const { control, enviar, setFocus, estaEnviando, errorGeneral } = formulario;
   const { tieneElFoco, vigilarElFoco } = useFocoDentro();
@@ -57,7 +54,7 @@ export function PaginaCambiarContrasena() {
           {estaEnviando ? 'Guardando…' : 'Cambiar la contraseña'}
         </Button>
       </form>
-      <Button variant="suave" onClick={() => void irA(CONFIGURACION, { replace: true })}>
+      <Button variant="suave" onClick={cancelar}>
         Cancelar
       </Button>
     </MarcoDeAcceso>
