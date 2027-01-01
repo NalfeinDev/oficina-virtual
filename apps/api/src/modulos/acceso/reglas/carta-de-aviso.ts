@@ -17,6 +17,7 @@ export interface DatosDelAviso {
   cuando: string;
   cuandoYDonde: Bloque;
   quedanCodigos: number;
+  cuantosFallos: number;
   oficina: string;
   contacto: string;
 }
@@ -26,6 +27,7 @@ interface Detalles {
   navegador?: string | undefined;
   sitio?: Sitio | undefined;
   cuantosSitios?: number | undefined;
+  cuantosFallos?: number | undefined;
   quedanCodigos: number;
   oficina: string;
   contacto: string;
@@ -116,6 +118,23 @@ const AVISOS = {
     despedida: 'Yo sigo en la puerta,',
     pie: [],
   }),
+  siguen_los_fallos: ({ cuandoYDonde, cuantosFallos }) => ({
+    asunto: 'Siguen intentando entrar en tu oficina',
+    firma: 'vera',
+    titulo: 'Siguen probando llaves',
+    bloques: [
+      frase(
+        `${contarIntentos(cuantosFallos)} desde el último aviso, y con eso no ha pasado nadie.`,
+      ),
+      cuandoYDonde,
+      frase('Mientras siga, te lo contaré una vez al día como mucho.'),
+      siNoHasSidoTu(
+        'Tranquila, tu oficina sigue cerrada. Si usas esa contraseña en otro sitio, cámbiala en los dos.',
+      ),
+    ],
+    despedida: 'Yo sigo en la puerta,',
+    pie: [],
+  }),
   contrasena_conocida: ({ cuandoYDonde }) => ({
     asunto: 'Alguien sabe la contraseña de tu oficina',
     firma: 'vera',
@@ -185,12 +204,13 @@ export type TipoDeAviso = keyof typeof AVISOS;
 export const TIPOS_DE_AVISO = Object.keys(AVISOS).filter(esTipoDeAviso);
 
 export function escribirAviso(tipo: TipoDeAviso, detalles: Detalles): Omit<Carta, 'para'> {
-  const { quedanCodigos, oficina, contacto } = detalles;
+  const { quedanCodigos, cuantosFallos = 1, oficina, contacto } = detalles;
   return maquetarCarta(
     AVISOS[tipo]({
       cuando: escribirCuando(detalles.cuando),
       cuandoYDonde: escribirCuandoYDonde(detalles),
       quedanCodigos,
+      cuantosFallos,
       oficina,
       contacto,
     }),
@@ -238,6 +258,10 @@ function escribirCuandoYDonde({ cuando, navegador, sitio, cuantosSitios = 1 }: D
   const variosSitios = cuantosSitios > 1 ? `desde ${cuantosSitios} sitios, el último ` : '';
   lineas.push(`Dónde: ${variosSitios}${describirSitio(sitio)}`);
   return { tipo: 'recuadro', lineas, nota: EL_SITIO_PUEDE_FALLAR };
+}
+
+function contarIntentos(cuantos: number): string {
+  return cuantos === 1 ? 'Ha habido un intento fallido' : `Ha habido ${cuantos} intentos fallidos`;
 }
 
 function contarLosQueQuedan(quedan: number): string {

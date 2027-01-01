@@ -1,12 +1,17 @@
-export const FALLOS_LIBRES = {
-  cuenta: 5,
-  dispositivo: 5,
-  identificacion: 5,
-  restablecer: 5,
-  ip: 20,
+const UN_MINUTO = 60;
+const QUINCE_MINUTOS = 15 * 60;
+
+export const LIMITES = {
+  cuenta: { fallosLibres: 50, esperaMaxima: UN_MINUTO },
+  cuenta_origen: { fallosLibres: 5, esperaMaxima: QUINCE_MINUTOS },
+  conocido: { fallosLibres: 5, esperaMaxima: QUINCE_MINUTOS },
+  dispositivo: { fallosLibres: 5, esperaMaxima: QUINCE_MINUTOS },
+  identificacion: { fallosLibres: 5, esperaMaxima: QUINCE_MINUTOS },
+  restablecer: { fallosLibres: 5, esperaMaxima: QUINCE_MINUTOS },
+  ip: { fallosLibres: 20, esperaMaxima: QUINCE_MINUTOS },
 } as const;
 
-export type TipoDeContador = keyof typeof FALLOS_LIBRES;
+export type TipoDeContador = keyof typeof LIMITES;
 
 export interface Recuento {
   fallos: number;
@@ -16,7 +21,6 @@ export interface Recuento {
 
 const MS_POR_SEGUNDO = 1000;
 const PRIMERA_ESPERA_EN_SEGUNDOS = 30;
-const ESPERA_MAXIMA_EN_SEGUNDOS = 15 * 60;
 export const MS_PARA_OLVIDAR = 24 * 60 * 60 * MS_POR_SEGUNDO;
 
 export function calcularEsperaPendiente({ siguienteIntentoEn }: Recuento, ahora: Date): number {
@@ -25,8 +29,12 @@ export function calcularEsperaPendiente({ siguienteIntentoEn }: Recuento, ahora:
   return Math.max(0, Math.ceil(ms / MS_POR_SEGUNDO));
 }
 
+export function esDeVarios(tipo: TipoDeContador): boolean {
+  return tipo === 'ip' || tipo === 'cuenta';
+}
+
 export function gastaElUltimoLibre(tipo: TipoDeContador, { fallos }: Recuento): boolean {
-  return tipo !== 'ip' && fallos === FALLOS_LIBRES[tipo];
+  return !esDeVarios(tipo) && fallos === LIMITES[tipo].fallosLibres;
 }
 
 export function sumarFallo(tipo: TipoDeContador, anterior: Recuento, ahora: Date): Recuento {
@@ -34,16 +42,15 @@ export function sumarFallo(tipo: TipoDeContador, anterior: Recuento, ahora: Date
   const fallos = estaOlvidado ? 1 : anterior.fallos + 1;
   return {
     fallos,
-    siguienteIntentoEn: calcularSiguienteIntento(fallos - FALLOS_LIBRES[tipo], ahora),
+    siguienteIntentoEn: calcularSiguienteIntento(tipo, fallos, ahora),
     actualizadoEn: ahora,
   };
 }
 
-function calcularSiguienteIntento(fallosDeMas: number, ahora: Date): Date | null {
+function calcularSiguienteIntento(tipo: TipoDeContador, fallos: number, ahora: Date): Date | null {
+  const { fallosLibres, esperaMaxima } = LIMITES[tipo];
+  const fallosDeMas = fallos - fallosLibres;
   if (fallosDeMas < 0) return null;
-  const segundos = Math.min(
-    PRIMERA_ESPERA_EN_SEGUNDOS * 2 ** fallosDeMas,
-    ESPERA_MAXIMA_EN_SEGUNDOS,
-  );
+  const segundos = Math.min(PRIMERA_ESPERA_EN_SEGUNDOS * 2 ** fallosDeMas, esperaMaxima);
   return new Date(ahora.getTime() + segundos * MS_POR_SEGUNDO);
 }

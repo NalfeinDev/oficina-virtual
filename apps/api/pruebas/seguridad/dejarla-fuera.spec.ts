@@ -9,6 +9,8 @@ import { codigoDe, CONTRASENA, otroCodigo } from '../fabricas/usuaria.js';
 const NUEVA = 'siete barcos de papel';
 const MALA = 'cinco patos en bicicleta';
 const OTRA_IP = '203.0.113.7';
+const MINUTO = 60_000;
+const UN_DIA_DE_MINUTOS = 24 * 60;
 
 const api = prepararApiConBase();
 
@@ -27,11 +29,78 @@ async function agotarLosIntentosDesdeFuera(): Promise<void> {
   for (let i = 0; i < 5; i += 1) {
     await api.enviar('/acceso/entrar', datos(MALA), { ip: OTRA_IP });
   }
-  expect((await api.enviar('/acceso/entrar', datos(CONTRASENA))).status).toBe(429);
+  const esperando = await api.enviar('/acceso/entrar', datos(CONTRASENA), { ip: OTRA_IP });
+  expect(esperando.status).toBe(429);
+}
+
+async function atacarDesdeMuchosSitios(intentos: number): Promise<number[]> {
+  const estados = [];
+  for (let i = 0; i < intentos; i += 1) {
+    const ip = `198.51.${Math.floor(i / 250)}.${(i % 250) + 1}`;
+    estados.push((await api.enviar('/acceso/entrar', datos(MALA), { ip })).status);
+  }
+  return estados;
 }
 
 const identificar = (navegador: Navegador, contrasena: string, codigo: string) =>
   navegador.enviar('/identificar-de-nuevo', { contrasena, codigo });
+
+it('quien falla desde otro sitio espera él, y ella entra', async () => {
+  await agotarLosIntentosDesdeFuera();
+
+  expect((await api.enviar('/acceso/entrar', datos(CONTRASENA))).status).toBe(200);
+  await api.entrarDelTodo();
+});
+
+it('un ataque repartido entre muchas IP se frena, y nadie espera más de un minuto', async () => {
+  const estados = await atacarDesdeMuchosSitios(60);
+
+  expect(estados).toEqual([...Array(50).fill(401), ...Array(10).fill(429)]);
+  api.pasar(MINUTO);
+  await atacarDesdeMuchosSitios(2);
+  const ella = await api.enviar('/acceso/entrar', datos(CONTRASENA));
+  expect(ella.body).toMatchObject({ codigo: 'DEMASIADOS_INTENTOS', esperaEnSegundos: 60 });
+  api.pasar(MINUTO);
+  expect((await api.enviar('/acceso/entrar', datos(CONTRASENA))).status).toBe(200);
+});
+
+it('tras un día de ataque repartido la espera sigue siendo de un minuto', async () => {
+  await atacarDesdeMuchosSitios(50);
+  await api.base.query("UPDATE intentos_acceso SET fallos = $1 WHERE tipo = 'cuenta'", [
+    UN_DIA_DE_MINUTOS,
+  ]);
+  api.pasar(MINUTO);
+  await atacarDesdeMuchosSitios(1);
+
+  const { body } = await api.enviar('/acceso/entrar', datos(CONTRASENA));
+  expect(body.esperaEnSegundos).toBe(60);
+});
+
+it('en un navegador donde ya ha entrado, ni ese ataque la hace esperar', async () => {
+  const ella = await api.entrarDelTodo();
+  api.pasar(MINUTO);
+  await atacarDesdeMuchosSitios(60);
+
+  expect((await ella.enviar('/entrar', datos(CONTRASENA))).body).toEqual({ siguiente: 'codigo' });
+  const codigo = codigoDe(api.usuaria, api.ahora);
+  expect((await ella.enviar('/codigo', { codigo, confiar: false })).status).toBe(204);
+});
+
+it('ese navegador tiene sus propios cinco fallos, y no vale para otra cuenta', async () => {
+  const ella = await api.entrarDelTodo();
+  const otra = await api.crearOtraUsuaria();
+  for (let i = 0; i < 5; i += 1) {
+    expect((await ella.enviar('/entrar', datos(MALA))).status).toBe(401);
+  }
+  expect((await ella.enviar('/entrar', datos(CONTRASENA))).status).toBe(429);
+  expect((await api.enviar('/acceso/entrar', datos(CONTRASENA))).status).toBe(200);
+
+  await ella.enviar('/entrar', { correo: otra.correo, contrasena: MALA });
+  const { rows } = await api.base.query(
+    "SELECT fallos FROM intentos_acceso WHERE tipo = 'cuenta_origen' ORDER BY fallos",
+  );
+  expect(rows).toEqual([{ fallos: 0 }, { fallos: 1 }]);
+});
 
 it('los fallos de un extraño no le impiden identificarse y cambiar la contraseña', async () => {
   const ella = await api.entrarDelTodo();

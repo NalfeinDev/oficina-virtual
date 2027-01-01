@@ -13,6 +13,7 @@ interface Desde {
   ip?: string;
   navegador?: string;
   cuantosSitios?: number;
+  cuantosFallos?: number;
 }
 
 @Injectable()
@@ -26,7 +27,11 @@ export class AvisosDeSeguridadService {
     @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
-  avisar(usuariaId: string, tipo: TipoDeAviso, { ip, navegador, cuantosSitios }: Desde = {}): void {
+  avisar(
+    usuariaId: string,
+    tipo: TipoDeAviso,
+    { ip, navegador, cuantosSitios, cuantosFallos }: Desde = {},
+  ): void {
     const { ORIGEN_PUBLICO: oficina, CORREO_DE_CONTACTO, NOMBRE_DE_CONTACTO } = this.entorno;
     const contacto = `${NOMBRE_DE_CONTACTO}: ${CORREO_DE_CONTACTO}`;
     const cuando = this.reloj.ahora();
@@ -36,7 +41,7 @@ export class AvisosDeSeguridadService {
         this.usuarias.leerPresentacion(usuariaId),
         this.recuperacion.contarSinUsar(usuariaId),
       ]);
-      const lugar = { navegador, sitio, cuantosSitios };
+      const lugar = { navegador, sitio, cuantosSitios, cuantosFallos };
       return {
         para: correo,
         ...escribirAviso(tipo, { cuando, ...lugar, quedanCodigos, oficina, contacto }),

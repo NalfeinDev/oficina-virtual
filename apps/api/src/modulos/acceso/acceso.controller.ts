@@ -52,9 +52,14 @@ export class AccesoController {
     @Origen() origen: OrigenDeLaPeticion,
     @Cookie('sesion') sesion: string | undefined,
     @Cookie('dispositivo') dispositivo: string | undefined,
+    @Cookie('conocido') conocido: string | undefined,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<ResultadoDeEntrar> {
-    const entrada = await this.acceso.entrar(datos, origen, { sesion, dispositivo });
+    const entrada = await this.acceso.entrar(datos, origen, {
+      sesion,
+      dispositivo,
+      conocido,
+    });
     if (entrada.siguiente === 'codigo') ponerCookie(respuesta, 'paso', entrada.paso);
     else {
       quitarCookie(respuesta, 'paso');

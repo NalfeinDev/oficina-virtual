@@ -8,6 +8,7 @@ const QUINCE_MINUTOS = 15 * 60 * 1000;
 
 const MINUTO = 60 * 1000;
 const VARIOS_FALLOS = 'Varios intentos fallidos de entrar en tu oficina';
+const SIGUEN = 'Siguen intentando entrar en tu oficina';
 const LA_SABEN = 'Alguien sabe la contraseña de tu oficina';
 
 const api = prepararApiConBase();
@@ -39,7 +40,7 @@ it('entrar desde un dispositivo de confianza no avisa', async () => {
   expect(await leerAsuntos()).toEqual([]);
 });
 
-it('diez fallos seguidos dan un solo aviso', async () => {
+it('diez fallos el mismo día dan un solo aviso', async () => {
   const datos = { correo: api.usuaria.correo, contrasena: MALA };
   for (let i = 0; i < 10; i += 1) {
     expect((await api.enviar('/acceso/entrar', datos)).status).toBe(401);
@@ -47,6 +48,20 @@ it('diez fallos seguidos dan un solo aviso', async () => {
   }
 
   expect(await leerAsuntos()).toEqual([VARIOS_FALLOS]);
+});
+
+it('si el ataque sigue, un resumen al día con cuántos intentos ha habido', async () => {
+  const datos = { correo: api.usuaria.correo, contrasena: MALA };
+  for (let i = 0; i < 5; i += 1) await api.enviar('/acceso/entrar', datos);
+  for (let hora = 1; hora <= 48; hora += 1) {
+    api.pasar(60 * MINUTO);
+    const respuesta = await api.enviar('/acceso/entrar', datos, { ip: `203.0.113.${hora}` });
+    expect(respuesta.status).toBe(401);
+  }
+
+  const cartas = await api.leerCartas();
+  expect(cartas.map(({ asunto }) => asunto)).toEqual([VARIOS_FALLOS, SIGUEN, SIGUEN]);
+  for (const { texto } of cartas.slice(1)) expect(texto).toContain('Ha habido 24 intentos');
 });
 
 it('diez fallos a la vez, también uno solo', async () => {

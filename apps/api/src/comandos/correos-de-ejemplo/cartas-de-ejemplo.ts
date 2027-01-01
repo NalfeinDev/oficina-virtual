@@ -18,6 +18,7 @@ export function escribirCartasDeEjemplo(cuando: Date): Carta[] {
     navegador: NAVEGADOR,
     sitio: SITIO,
     quedanCodigos: 7,
+    cuantosFallos: 96,
     oficina: OFICINA,
     contacto: 'Ignacio: ignacio@ejemplo.test',
   };

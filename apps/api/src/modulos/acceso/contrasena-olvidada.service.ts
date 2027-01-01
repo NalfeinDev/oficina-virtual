@@ -90,12 +90,15 @@ export class ContrasenaOlvidadaService {
     await this.contrasenaNueva.exigirQueSeaSegura(contrasena, datos);
     const nueva = await this.contrasenas.crear(contrasena);
     const propios = this.intentos.contadoresPropios('restablecer', usuariaId);
-    const contadores = [...propios, ...this.intentos.contadoresDe(datos.correo, ip)];
+    const contadores = [
+      ...propios,
+      ...this.intentos.contadoresDelCodigo({ correo: datos.correo, ip, conocidoId: undefined }),
+    ];
 
     const restablecida = await this.intentos.intentar(
       propios,
       () => this.#guardar({ enlace, codigo, nueva, contadores, peticionId }),
-      (haAgotadoLosLibres) => this.fallosAlEntrar.apuntar(usuariaId, haAgotadoLosLibres, origen),
+      () => this.fallosAlEntrar.apuntar({ correo: datos.correo, usuariaId }, origen),
     );
     if (!restablecida) return this.#rechazar(usuariaId, peticionId);
     this.avisos.avisar(usuariaId, 'contrasena_cambiada', origen);

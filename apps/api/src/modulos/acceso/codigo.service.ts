@@ -9,6 +9,7 @@ import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { ConocidosService } from './conocidos.service.js';
 import type { Paso } from './decoradores/paso.js';
 import { DispositivosService } from './dispositivos.service.js';
+import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
 import type { Contador } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
@@ -18,12 +19,9 @@ import { type MedioDelSegundoFactor, SegundoFactorService } from './segundo-fact
 import { SesionesService } from './sesiones.service.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
-export interface Anteriores {
+export interface CookiesAnteriores {
   sesion: string | undefined;
   dispositivo: string | undefined;
-}
-
-interface CookiesAnteriores extends Anteriores {
   conocido: string | undefined;
 }
 
@@ -36,6 +34,7 @@ interface AccesoAbierto {
 
 interface EntradaConCodigo {
   paso: Paso;
+  correo: string;
   codigo: string;
   confiar: boolean;
   origen: OrigenDeLaPeticion;
@@ -53,6 +52,7 @@ export class CodigoService {
     private readonly dispositivos: DispositivosService,
     private readonly conocidos: ConocidosService,
     private readonly intentos: IntentosService,
+    private readonly fallosAlEntrar: FallosAlEntrarService,
     private readonly fallosDelCodigo: FallosDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
@@ -67,11 +67,12 @@ export class CodigoService {
   ): Promise<AccesoAbierto> {
     const { usuariaId } = paso;
     const { correo } = await this.usuarias.leerPresentacion(usuariaId);
-    const contadores = this.intentos.contadoresDe(correo, origen.ip);
+    const conocidoId = await this.conocidos.reconocer(usuariaId, anteriores.conocido);
+    const contadores = this.intentos.contadoresDelCodigo({ correo, ip: origen.ip, conocidoId });
 
     const acceso = await this.intentos.intentar(
       contadores,
-      () => this.#abrir({ paso, codigo, confiar, origen, anteriores, contadores }),
+      () => this.#abrir({ paso, correo, codigo, confiar, origen, anteriores, contadores }),
       (haAgotadoLosLibres) => this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen),
     );
     if (acceso) {
@@ -87,7 +88,7 @@ export class CodigoService {
   }
 
   #abrir(entrada: EntradaConCodigo): Promise<AccesoAbierto | undefined> {
-    const { paso, codigo, origen, anteriores, contadores } = entrada;
+    const { paso, correo, codigo, origen, anteriores, contadores } = entrada;
     const { usuariaId } = paso;
     const { ip, navegador, peticionId } = origen;
 
@@ -112,6 +113,7 @@ export class CodigoService {
         transaccion,
       );
       await this.intentos.olvidar(contadores, transaccion);
+      await this.fallosAlEntrar.olvidarLosDespistes(correo, transaccion);
       await this.fallosDelCodigo.olvidar(usuariaId, transaccion);
       await this.auditoria.anotar(
         usuariaId,

@@ -158,13 +158,16 @@ model AccesoPendiente {
 
 enum TipoDeIntento {
   cuenta
+  cuenta_origen
   ip
   dispositivo
+  conocido
   recuperacion_cuenta
   recuperacion_ip
   codigo_fallido
   identificacion
   restablecer
+  aviso_de_fallos
 
   @@map("tipo_intento")
 }

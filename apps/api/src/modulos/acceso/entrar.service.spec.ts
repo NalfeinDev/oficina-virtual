@@ -53,14 +53,14 @@ it('con la contraseña correcta pide el código, sin contar un fallo', async () 
   expect(respuesta.status).toBe(200);
   expect(respuesta.body).toEqual({ siguiente: 'codigo' });
   expect(respuesta.headers['set-cookie']).toEqual([expect.stringMatching(/^__Host-paso=/)]);
-  expect(leerFallos()).toEqual({ ip: 0, cuenta: 0 });
+  expect(leerFallos()).toEqual({ ip: 0, cuenta_origen: 0, cuenta: 0 });
 });
 
 it('acertar la contraseña no borra los fallos anteriores', async () => {
   await entrar(MALA);
   await entrar(CONTRASENA);
 
-  expect(leerFallos()).toEqual({ ip: 1, cuenta: 1 });
+  expect(leerFallos()).toEqual({ ip: 1, cuenta_origen: 1, cuenta: 1, aviso_de_fallos: 1 });
 });
 
 it('una contraseña mala y un correo que no existe responden lo mismo', async () => {
@@ -97,7 +97,7 @@ it('un fallo del servidor no cuenta como intento', async () => {
   vi.spyOn(aplicacion.get(ContrasenasService), 'comprobar').mockRejectedValue(new Error('roto'));
 
   expect((await entrar(CONTRASENA)).status).toBe(500);
-  expect(leerFallos()).toEqual({ ip: 0, cuenta: 0 });
+  expect(leerFallos()).toEqual({ ip: 0, cuenta_origen: 0, cuenta: 0 });
 });
 
 it('un hash con parámetros antiguos se renueva al entrar', async () => {

@@ -22,6 +22,19 @@ export class ConocidosService {
     private readonly reloj: Reloj,
   ) {}
 
+  async reconocer(
+    usuariaId: string,
+    identificador: string | undefined,
+  ): Promise<string | undefined> {
+    if (!identificador) return undefined;
+    const conocido = await this.conocidos.buscarVigente(
+      usuariaId,
+      resumirIdentificador(identificador),
+      this.reloj.ahora(),
+    );
+    return conocido?.id;
+  }
+
   async apuntarUso(
     usuariaId: string,
     anterior: string | undefined,

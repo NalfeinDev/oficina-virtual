@@ -5,7 +5,8 @@ import type { OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-pe
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
-import type { Anteriores } from './codigo.service.js';
+import type { CookiesAnteriores } from './codigo.service.js';
+import { ConocidosService } from './conocidos.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
 import { DispositivosService } from './dispositivos.service.js';
 import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
@@ -18,6 +19,8 @@ import { UsuariasRepository } from './usuarias.repository.js';
 
 type Entrada = { siguiente: 'codigo'; paso: string } | { siguiente: 'oficina'; sesion: string };
 
+const NADIE = '00000000-0000-0000-0000-000000000000';
+
 @Injectable()
 export class EntrarService {
   constructor(
@@ -25,6 +28,7 @@ export class EntrarService {
     private readonly contrasenas: ContrasenasService,
     private readonly intentos: IntentosService,
     private readonly dispositivos: DispositivosService,
+    private readonly conocidos: ConocidosService,
     private readonly pasos: PasosService,
     private readonly sesiones: SesionesService,
     private readonly auditoria: AuditoriaRepository,
@@ -35,27 +39,39 @@ export class EntrarService {
   async entrar(
     { correo, contrasena }: Entrar,
     origen: OrigenDeLaPeticion,
-    anteriores: Anteriores,
+    anteriores: CookiesAnteriores,
   ): Promise<Entrada> {
     const cuenta = await this.usuarias.buscarActiva(correo);
-    const dispositivoId =
-      cuenta && (await this.dispositivos.reconocer(cuenta.usuariaId, anteriores.dispositivo));
-    const contadores = dispositivoId
-      ? this.intentos.contadoresDelDispositivo(dispositivoId)
-      : this.intentos.contadoresDe(correo, origen.ip);
+    const contadores = await this.#elegirContadores(
+      correo,
+      cuenta?.usuariaId ?? NADIE,
+      origen,
+      anteriores,
+    );
 
     const reconocida = await this.intentos.intentar(
       contadores,
       async () => ((await this.contrasenas.comprobar(contrasena, cuenta)) ? cuenta : undefined),
-      (haAgotadoLosLibres) => {
-        if (cuenta) this.fallosAlEntrar.apuntar(cuenta.usuariaId, haAgotadoLosLibres, origen);
-      },
+      () => this.fallosAlEntrar.apuntar({ correo, usuariaId: cuenta?.usuariaId }, origen),
     );
     if (!reconocida) return this.#rechazar(cuenta?.usuariaId, origen);
 
     const alDia = await this.#ponerAlDia(reconocida, contrasena);
     const entrada = alDia && (await this.#abrir(alDia, origen, anteriores, contadores));
     return entrada ?? this.#rechazar(reconocida.usuariaId, origen);
+  }
+
+  async #elegirContadores(
+    correo: string,
+    usuariaId: string,
+    { ip }: OrigenDeLaPeticion,
+    { dispositivo, conocido }: CookiesAnteriores,
+  ): Promise<Contador[]> {
+    const [dispositivoId, conocidoId] = await Promise.all([
+      this.dispositivos.reconocer(usuariaId, dispositivo),
+      this.conocidos.reconocer(usuariaId, conocido),
+    ]);
+    return this.intentos.contadoresDeLaContrasena({ correo, ip, dispositivoId, conocidoId });
   }
 
   async #rechazar(
@@ -80,7 +96,7 @@ export class EntrarService {
   #abrir(
     { usuariaId, contrasenaHash }: CuentaActiva,
     origen: OrigenDeLaPeticion,
-    anteriores: Anteriores,
+    anteriores: CookiesAnteriores,
     contadores: Contador[],
   ): Promise<Entrada | undefined> {
     return this.prisma.$transaction(async (transaccion) => {

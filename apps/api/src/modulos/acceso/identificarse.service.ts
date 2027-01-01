@@ -64,7 +64,7 @@ export class IdentificarseService {
         if (esBuenaLaContrasena) {
           if (await this.segundoFactor.acabaDeUsarse(usuariaId, codigo)) motivo = 'CODIGO_YA_USADO';
           await this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen);
-        } else this.fallosAlEntrar.apuntar(usuariaId, haAgotadoLosLibres, origen);
+        } else await this.fallosAlEntrar.apuntar({ correo: cuenta.correo, usuariaId }, origen);
       },
     );
     if (!medio) await this.#rechazar(usuariaId, motivo, peticionId);

@@ -81,12 +81,16 @@ it('la contraseña y el código abren la sesión, y el paso intermedio desaparec
   expect(base.auditoria.filas).toMatchObject([{ accion: 'entrar', resultado: 'correcto' }]);
 });
 
-it('entrar del todo pone a cero los fallos de la cuenta, pero no los de la IP', async () => {
+it('entrar del todo pone a cero los fallos de ese origen, pero no los de la IP ni los de la cuenta', async () => {
   await entrar('cinco patos en bicicleta');
   await entrar();
   await escribirCodigo();
 
-  expect(base.intentoDeAcceso.filas).toMatchObject([{ tipo: 'ip', fallos: 1 }]);
+  expect(base.intentoDeAcceso.filas).toMatchObject([
+    { tipo: 'ip', fallos: 1 },
+    { tipo: 'cuenta', fallos: 1 },
+    { tipo: 'aviso_de_fallos', fallos: 0 },
+  ]);
 });
 
 it('un código malo se rechaza, se cuenta y se audita', async () => {
@@ -99,7 +103,8 @@ it('un código malo se rechaza, se cuenta y se audita', async () => {
   expect(base.accesoPendiente.filas).toMatchObject([{ fallos: 1 }]);
   expect(base.intentoDeAcceso.filas).toMatchObject([
     { tipo: 'ip', fallos: 1 },
-    { tipo: 'cuenta', fallos: 1 },
+    { tipo: 'cuenta_origen', fallos: 1 },
+    { tipo: 'cuenta', fallos: 0 },
     { tipo: 'codigo_fallido', fallos: 1 },
   ]);
   expect(base.auditoria.filas).toMatchObject([{ accion: 'entrar', resultado: 'fallido' }]);

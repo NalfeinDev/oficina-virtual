@@ -9,11 +9,18 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 import { type Contador, IntentosRepository } from './intentos.repository.js';
 import {
   calcularEsperaPendiente,
+  esDeVarios,
   gastaElUltimoLibre,
   type Recuento,
   sumarFallo,
   type TipoDeContador,
 } from './reglas/contar-intentos.js';
+
+interface QuienEntra {
+  correo: string;
+  ip: string;
+  conocidoId: string | undefined;
+}
 
 @Injectable()
 export class IntentosService {
@@ -24,16 +31,24 @@ export class IntentosService {
     @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
-  contadoresDe(correo: string, ip: string): Contador[] {
-    return [this.#crearContador('ip', ip), this.#crearContador('cuenta', correo)];
+  contadoresDeLaContrasena(quien: QuienEntra & { dispositivoId: string | undefined }): Contador[] {
+    if (quien.dispositivoId) return [this.#crearContador('dispositivo', quien.dispositivoId)];
+    const contadores = this.contadoresDelCodigo(quien);
+    return quien.conocidoId
+      ? contadores
+      : [...contadores, this.#crearContador('cuenta', quien.correo)];
+  }
+
+  contadoresDelCodigo({ correo, ip, conocidoId }: QuienEntra): Contador[] {
+    if (conocidoId) return [this.#crearContador('conocido', conocidoId)];
+    return [
+      this.#crearContador('ip', ip),
+      this.#crearContador('cuenta_origen', JSON.stringify([correo, ip])),
+    ];
   }
 
   contadoresDeLaIp(ip: string): Contador[] {
     return [this.#crearContador('ip', ip)];
-  }
-
-  contadoresDelDispositivo(dispositivoId: string): Contador[] {
-    return [this.#crearContador('dispositivo', dispositivoId)];
   }
 
   contadoresPropios(tipo: 'identificacion' | 'restablecer', usuariaId: string): Contador[] {
@@ -41,7 +56,7 @@ export class IntentosService {
   }
 
   async olvidar(contadores: Contador[], transaccion: Transaccion): Promise<void> {
-    for (const contador of contadores.filter(({ tipo }) => tipo !== 'ip')) {
+    for (const contador of contadores.filter(({ tipo }) => !esDeVarios(tipo))) {
       await this.intentos.borrar(contador, transaccion);
     }
   }

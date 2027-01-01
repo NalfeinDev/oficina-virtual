@@ -1,0 +1,46 @@
+import { expect, it } from 'vitest';
+
+import { contarFalloAlEntrar } from './avisar-de-fallos.js';
+import type { Recuento } from './contar-intentos.js';
+
+const INICIO = new Date('2026-12-01T10:00:00Z');
+const HORA = 60 * 60_000;
+const VACIO: Recuento = { fallos: 0, siguienteIntentoEn: null, actualizadoEn: INICIO };
+
+function fallarA(horas: number[]) {
+  let anterior = VACIO;
+  return horas.flatMap((hora) => {
+    const { aviso, cuantosFallos, recuento } = contarFalloAlEntrar(
+      anterior,
+      new Date(INICIO.getTime() + hora * HORA),
+    );
+    anterior = recuento;
+    return aviso ? [{ hora, aviso, cuantosFallos }] : [];
+  });
+}
+
+const PRIMERO = { hora: 0, aviso: 'varios_fallos', cuantosFallos: 5 };
+const CINCO = [0, 0, 0, 0, 0];
+
+it.each([
+  ['cuatro no avisan', [0, 0, 0, 0], []],
+  ['el quinto avisa enseguida', CINCO, [PRIMERO]],
+  ['los demás del mismo día no avisan', [...CINCO, 1, 12, 23.9], [PRIMERO]],
+  [
+    'si sigue al día siguiente, un resumen con los de en medio',
+    [...CINCO, 1, 12, 24, 25],
+    [PRIMERO, { hora: 24, aviso: 'siguen_los_fallos', cuantosFallos: 3 }],
+  ],
+  [
+    'y otro al otro día',
+    [...CINCO, 12, 24, 36, 48],
+    [
+      PRIMERO,
+      { hora: 24, aviso: 'siguen_los_fallos', cuantosFallos: 2 },
+      { hora: 48, aviso: 'siguen_los_fallos', cuantosFallos: 2 },
+    ],
+  ],
+  ['tras un día entero sin fallos se empieza de nuevo', [...CINCO, 24, 24, 24, 24], [PRIMERO]],
+])('%s', (_caso, horas, avisos) => {
+  expect(fallarA(horas)).toEqual(avisos);
+});

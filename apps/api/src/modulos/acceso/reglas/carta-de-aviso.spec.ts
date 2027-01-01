@@ -13,6 +13,7 @@ const SITIO = { ciudad: 'Oviedo', region: 'Asturias', pais: 'ES' };
 const AVISOS_DE_SEGURIDAD = [
   'dispositivo_nuevo',
   'varios_fallos',
+  'siguen_los_fallos',
   'contrasena_conocida',
   'contrasena_cambiada',
   'segundo_factor_cambiado',
@@ -119,6 +120,13 @@ it('la de recuperar la firma Clara, lleva solo su enlace y dice cuánto vale', (
     expect(version).toContain(FECHA);
     expect(version).toContain('¿No lo has pedido tú? No tienes que hacer nada');
   }
+});
+
+it.each([
+  [1, 'Ha habido un intento fallido desde el último aviso'],
+  [96, 'Ha habido 96 intentos fallidos desde el último aviso'],
+])('el resumen cuenta cuántos intentos ha habido: %i', (cuantosFallos, frase) => {
+  expect(escribirAviso('siguen_los_fallos', { ...DETALLES, cuantosFallos }).texto).toContain(frase);
 });
 
 it('si los fallos vienen de varios sitios, dice cuántos y el último', () => {

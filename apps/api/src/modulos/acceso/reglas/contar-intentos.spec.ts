@@ -21,12 +21,26 @@ it.each([
   [9, 480],
   [10, 900],
   [500, 900],
-])('en la cuenta, el fallo %i hace esperar %i segundos', (fallo, segundos) => {
-  const siguiente = sumarFallo('cuenta', recuento(fallo - 1), AHORA);
+])('por cuenta y origen, el fallo %i hace esperar %i segundos', (fallo, segundos) => {
+  const siguiente = sumarFallo('cuenta_origen', recuento(fallo - 1), AHORA);
 
   expect(siguiente.fallos).toBe(fallo);
   expect(calcularEsperaPendiente(siguiente, AHORA)).toBe(segundos);
 });
+
+it.each([
+  [49, 0],
+  [50, 30],
+  [51, 60],
+  [5000, 60],
+])(
+  'en la cuenta, venga de donde venga, el fallo %i hace esperar %i segundos',
+  (fallo, segundos) => {
+    const siguiente = sumarFallo('cuenta', recuento(fallo - 1), AHORA);
+
+    expect(calcularEsperaPendiente(siguiente, AHORA)).toBe(segundos);
+  },
+);
 
 it.each([
   [19, 0],

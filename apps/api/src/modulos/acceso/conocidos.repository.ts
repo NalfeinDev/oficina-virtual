@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 
 interface ConocidoNuevo {
   identificadorHash: string;
@@ -10,6 +10,15 @@ interface ConocidoNuevo {
 
 @Injectable()
 export class ConocidosRepository {
+  constructor(private readonly prisma: PrismaService) {}
+
+  buscarVigente(usuariaId: string, identificadorHash: string, ahora: Date) {
+    return this.prisma.dispositivoConocido.findUnique({
+      where: { usuariaId, identificadorHash, caducaEn: { gt: ahora } },
+      select: { id: true },
+    });
+  }
+
   async prolongar(
     usuariaId: string,
     identificadorHash: string,
