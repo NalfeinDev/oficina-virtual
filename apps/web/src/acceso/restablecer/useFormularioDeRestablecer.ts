@@ -1,18 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { esquemaRestablecer } from '@oficina/contratos/acceso/cuenta';
-import { useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useForm } from 'react-hook-form';
 
 import { leerErrorDelCampo, redactarError } from '../../compartido/api/contar-fallos';
 import { haRechazadoElCodigo, tieneCodigo } from '../../compartido/api/error-de-api';
 import { useRestablecer } from '../acceso.consultas';
-import type { MedioDelCodigo } from '../CampoDelCodigo';
+import { useMedioDelCodigo } from '../../compartido/formularios/useMedioDelCodigo';
 
 const esquemaFormulario = esquemaRestablecer.omit({ secreto: true });
 
 export function useFormularioDeRestablecer(secreto: string, alTerminar: () => void) {
-  const [medio, setMedio] = useState<MedioDelCodigo>('movil');
+  const { medio, cambiarDeMedio } = useMedioDelCodigo();
   const { control, handleSubmit, setFocus, resetField, formState } = useForm({
     resolver: zodResolver(esquemaFormulario),
     defaultValues: { contrasena: '', codigo: '' },
@@ -38,13 +36,6 @@ export function useFormularioDeRestablecer(secreto: string, alTerminar: () => vo
     ),
   );
 
-  function cambiarDeMedio() {
-    resetField('codigo');
-    reset();
-    flushSync(() => setMedio(medio === 'movil' ? 'recuperacion' : 'movil'));
-    setFocus('codigo');
-  }
-
   return {
     control,
     enviar,
@@ -55,6 +46,13 @@ export function useFormularioDeRestablecer(secreto: string, alTerminar: () => vo
     errorGeneral: rechazoDeLaContrasena || rechazoDelCodigo ? null : error,
     olvidarError: reset,
     medio,
-    cambiarDeMedio,
+    cambiarDeMedio: () =>
+      cambiarDeMedio({
+        olvidarLoEscrito: () => {
+          resetField('codigo');
+          reset();
+        },
+        enfocar: () => setFocus('codigo'),
+      }),
   };
 }

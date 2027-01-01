@@ -1,11 +1,5 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { ejecutarEnLaBase } from './ordenes-sql.js';
 
-const BORRAR = 'DELETE FROM intentos_acceso';
-
-export async function olvidarIntentos(): Promise<void> {
-  const contenedor = process.env['CONTENEDOR_DE_LA_BASE'];
-  if (!contenedor) throw new Error('No se sabe cuál es la base de datos de pruebas.');
-  const psql = ['psql', '-U', 'postgres', '-d', 'oficina', '-c', BORRAR];
-  await promisify(execFile)('docker', ['exec', contenedor, ...psql]);
+export function olvidarIntentos(): Promise<void> {
+  return ejecutarEnLaBase('DELETE FROM intentos_acceso');
 }

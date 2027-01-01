@@ -62,8 +62,7 @@ export const FICHAS_DE_ERROR = {
   },
   IDENTIFICACION_NO_VALIDA: {
     estado: HttpStatus.UNAUTHORIZED,
-    mensaje:
-      'La contraseña o el código no coinciden. Si acabas de usar ese código, espera al siguiente.',
+    mensaje: 'La contraseña o el código no coinciden. Revísalos y vuelve a probar.',
   },
   CAMBIO_CADUCADO: {
     estado: HttpStatus.CONFLICT,

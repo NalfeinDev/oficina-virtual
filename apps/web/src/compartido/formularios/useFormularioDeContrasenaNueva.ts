@@ -1,17 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { esquemaElegirContrasena } from '@oficina/contratos/acceso/alta';
+import { type CambiarContrasena, esquemaCambiarContrasena } from '@oficina/contratos/acceso/cuenta';
 import { useForm } from 'react-hook-form';
 
-import { leerErrorDelCampo } from '../../compartido/api/contar-fallos';
-import type { useElegirContrasena } from '../acceso.consultas';
+import { leerErrorDelCampo } from '../api/contar-fallos';
 
-export function useFormularioDeContrasenaNueva({
-  mutate,
-  isPending,
-  error,
-}: ReturnType<typeof useElegirContrasena>) {
+interface Guardado {
+  mutate: (datos: CambiarContrasena, opciones: { onError: () => void }) => void;
+  isPending: boolean;
+  error: Error | null;
+}
+
+export function useFormularioDeContrasenaNueva({ mutate, isPending, error }: Guardado) {
   const { control, handleSubmit, setFocus, formState } = useForm({
-    resolver: zodResolver(esquemaElegirContrasena),
+    resolver: zodResolver(esquemaCambiarContrasena),
     defaultValues: { contrasena: '' },
   });
   const { errors } = formState;
@@ -22,6 +23,7 @@ export function useFormularioDeContrasenaNueva({
     enviar: handleSubmit((datos) =>
       mutate(datos, { onError: () => setFocus('contrasena', { shouldSelect: true }) }),
     ),
+    setFocus,
     estaEnviando: isPending,
     errorDeLaContrasena: errors.contrasena?.message ?? rechazo,
     errorGeneral: rechazo ? null : error,

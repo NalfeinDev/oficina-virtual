@@ -175,19 +175,21 @@ it('el dispositivo de confianza no se salta la identificación', async () => {
   await navegador.enviar('/entrar', { correo: api.usuaria.correo, contrasena: CONTRASENA });
 
   expect((await cambiar(navegador)).status).toBe(403);
+  expect((await navegador.leer('/sesion')).body.estaIdentificada).toBe(false);
 });
 
 it('identificarse exige las dos cosas, no admite el código ya usado y suma fallos', async () => {
   const este = await api.entrarDelTodo();
-  expect((await identificar(este)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
+  expect((await identificar(este)).body.codigo).toBe('CODIGO_YA_USADO');
+  expect((await identificar(este, NUEVA)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
   api.pasar(MEDIO_MINUTO);
   expect((await identificar(este, NUEVA)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
 
   const { rows } = await api.base.query(
     "SELECT fallos FROM intentos_acceso WHERE tipo = 'identificacion'",
   );
-  expect(rows).toEqual([{ fallos: 2 }]);
-  for (let i = 0; i < 3; i += 1) await identificar(este, NUEVA);
+  expect(rows).toEqual([{ fallos: 3 }]);
+  for (let i = 0; i < 2; i += 1) await identificar(este, NUEVA);
   expect((await identificar(este)).status).toBe(429);
 });
 

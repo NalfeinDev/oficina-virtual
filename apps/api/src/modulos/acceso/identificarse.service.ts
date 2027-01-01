@@ -16,6 +16,8 @@ import { type MedioDelSegundoFactor, SegundoFactorService } from './segundo-fact
 import { SesionesRepository } from './sesiones.repository.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
+type MotivoDelRechazo = 'IDENTIFICACION_NO_VALIDA' | 'CODIGO_YA_USADO';
+
 interface Identificacion {
   codigo: string;
   contadores: Contador[];
@@ -47,6 +49,7 @@ export class IdentificarseService {
 
     const contadores = this.intentos.contadoresPropios('identificacion', usuariaId);
     let esBuenaLaContrasena = false;
+    let motivo: MotivoDelRechazo = 'IDENTIFICACION_NO_VALIDA';
     const medio = await this.intentos.intentar(
       contadores,
       async () => {
@@ -56,11 +59,12 @@ export class IdentificarseService {
       },
       async (haAgotadoLosLibres) => {
         if (esBuenaLaContrasena) {
+          if (await this.segundoFactor.acabaDeUsarse(usuariaId, codigo)) motivo = 'CODIGO_YA_USADO';
           await this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, navegador);
         } else if (haAgotadoLosLibres) this.avisos.avisar(usuariaId, 'varios_fallos');
       },
     );
-    if (!medio) await this.#rechazar(usuariaId, peticionId);
+    if (!medio) await this.#rechazar(usuariaId, motivo, peticionId);
     if (medio === 'recuperacion') {
       this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado', { navegador });
     }
@@ -86,12 +90,12 @@ export class IdentificarseService {
     });
   }
 
-  async #rechazar(usuariaId: string, peticionId: string): Promise<never> {
+  async #rechazar(usuariaId: string, motivo: MotivoDelRechazo, peticionId: string): Promise<never> {
     await this.auditoria.anotar(usuariaId, {
       accion: 'identificar_de_nuevo',
       resultado: 'fallido',
       peticionId,
     });
-    throw new ErrorDeDominio('IDENTIFICACION_NO_VALIDA');
+    throw new ErrorDeDominio(motivo);
   }
 }

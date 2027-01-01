@@ -6,6 +6,7 @@ import type { PeticionConSesion } from '../../../comun/decoradores/usuaria-actua
 export interface SesionReconocida {
   id: string;
   usuariaId: string;
+  estaIdentificada: boolean;
 }
 
 export const ConIdentificacionReciente = Reflector.createDecorator<void, true>({

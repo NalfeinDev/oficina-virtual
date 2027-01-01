@@ -1,7 +1,7 @@
 import { type Control, type FieldPath, type FieldValues, useController } from 'react-hook-form';
 
-import { Campo } from '../compartido/formularios/Campo';
-import { CampoDeSeisCifras } from '../compartido/formularios/CampoDeSeisCifras';
+import { Campo } from './Campo';
+import { CampoDeSeisCifras } from './CampoDeSeisCifras';
 
 const ETIQUETAS = {
   movil: 'Código de 6 cifras',

@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 
 import { haRechazadoElCodigo } from '../../compartido/api/error-de-api';
 import type { useTerminarAlta } from '../acceso.consultas';
-import { useEnvioDelCodigo } from '../useEnvioDelCodigo';
+import { useEnvioDelCodigo } from '../../compartido/formularios/useEnvioDelCodigo';
 
 export function useFormularioDelPrimerCodigo(
   { mutate, isPending, error }: ReturnType<typeof useTerminarAlta>,

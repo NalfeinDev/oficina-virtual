@@ -1,13 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { esquemaCodigo } from '@oficina/contratos/acceso/codigo';
-import { type BaseSyntheticEvent, useEffect, useState } from 'react';
-import { flushSync } from 'react-dom';
+import { type BaseSyntheticEvent, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { haRechazadoElCodigo, tieneCodigo } from '../../compartido/api/error-de-api';
 import { useEnviarCodigo } from '../acceso.consultas';
-import type { MedioDelCodigo } from '../CampoDelCodigo';
-import { useEnvioDelCodigo } from '../useEnvioDelCodigo';
+import { useMedioDelCodigo } from '../../compartido/formularios/useMedioDelCodigo';
+import { useEnvioDelCodigo } from '../../compartido/formularios/useEnvioDelCodigo';
 
 interface Destinos {
   irALaOficina: () => void;
@@ -15,7 +14,7 @@ interface Destinos {
 }
 
 export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: Destinos) {
-  const [medio, setMedio] = useState<MedioDelCodigo>('movil');
+  const { medio, cambiarDeMedio } = useMedioDelCodigo();
   const { control, register, handleSubmit, setFocus, resetField, formState } = useForm({
     resolver: zodResolver(esquemaCodigo),
     defaultValues: { codigo: '', confiar: false },
@@ -45,13 +44,6 @@ export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: 
       ),
     )(evento);
 
-  function cambiarDeMedio() {
-    resetField('codigo');
-    reset();
-    flushSync(() => setMedio(medio === 'movil' ? 'recuperacion' : 'movil'));
-    setFocus('codigo');
-  }
-
   return {
     control,
     register,
@@ -62,7 +54,14 @@ export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: 
     error: haCaducado(error) ? null : error,
     olvidarError: reset,
     medio,
-    cambiarDeMedio,
+    cambiarDeMedio: () =>
+      cambiarDeMedio({
+        olvidarLoEscrito: () => {
+          resetField('codigo');
+          reset();
+        },
+        enfocar: () => setFocus('codigo'),
+      }),
   };
 }
 

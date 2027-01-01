@@ -1,8 +1,8 @@
 import { cn } from 'cn';
 
-import { Ilustracion } from '../../compartido/ilustraciones/Ilustracion';
-import { SOMBRA_DE_SILUETA } from '../../compartido/ilustraciones/sombra';
-import { useEstaVisible } from '../../compartido/movimiento/useEstaVisible';
+import { Ilustracion } from '../ilustraciones/Ilustracion';
+import { SOMBRA_DE_SILUETA } from '../ilustraciones/sombra';
+import { useEstaVisible } from '../movimiento/useEstaVisible';
 import { GESTO } from './gesto';
 import { useGestoDeTaparse } from './useGestoDeTaparse';
 

@@ -21,7 +21,6 @@ import type { Response } from 'express';
 
 import { Origen, type OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-peticion.js';
 import { Publica } from '../../comun/decoradores/publica.js';
-import { UsuariaActual } from '../../comun/decoradores/usuaria-actual.js';
 import { LimiteEstricto } from '../../comun/guards/limite-de-peticiones.js';
 import { CodigoService } from './codigo.service.js';
 import { ponerCookie, quitarCookie } from './cookies.js';
@@ -111,7 +110,7 @@ export class AccesoController {
 
   @Get('sesion')
   @SerializeOptions({ schema: esquemaSesionActual })
-  leerSesionActual(@UsuariaActual() usuariaId: string): Promise<SesionActual> {
-    return this.usuarias.presentar(usuariaId);
+  leerSesionActual(@SesionAbierta() sesion: SesionReconocida): Promise<SesionActual> {
+    return this.usuarias.presentar(sesion);
   }
 }

@@ -3,12 +3,13 @@ import type { AltaAbierta } from '@oficina/contratos/acceso/alta';
 import { redactarError } from '../../compartido/api/contar-fallos';
 import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { CampoContrasenaNueva } from '../../compartido/formularios/CampoContrasenaNueva';
+import { CorreoParaElGestor } from '../../compartido/formularios/CorreoParaElGestor';
 import { Button } from '../../compartido/interfaz/button';
-import { PersonajeAsomado } from '../asomado/PersonajeAsomado';
-import { useFocoDentro } from '../asomado/useFocoDentro';
-import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { PersonajeAsomado } from '../../compartido/asomado/PersonajeAsomado';
+import { useFocoDentro } from '../../compartido/asomado/useFocoDentro';
+import { MarcoDeAcceso } from '../../compartido/composicion/MarcoDeAcceso';
 import { NumeroDePaso } from './NumeroDePaso';
-import type { useFormularioDeContrasenaNueva } from './useFormularioDeContrasenaNueva';
+import type { useFormularioDeContrasenaNueva } from '../../compartido/formularios/useFormularioDeContrasenaNueva';
 
 const SE_HA_RECARGADO =
   'La página se ha recargado. Elige otra vez la contraseña y seguimos. Si ya habías añadido la oficina a tu aplicación de códigos, bórrala de allí: te daré una clave nueva.';
@@ -60,20 +61,11 @@ export function PasoElegirContrasena({ cuenta, formulario }: PropiedadesPasoEleg
 
 function TuCuenta({ correo }: { correo: string }) {
   return (
-    <div className="relative text-base leading-6">
+    <div className="text-base leading-6">
       <p className="break-words text-tinta-suave">
         Tu cuenta: <span className="text-tinta">{correo}</span>
       </p>
-      <input
-        type="email"
-        name="correo"
-        autoComplete="username"
-        readOnly
-        value={correo}
-        aria-hidden
-        tabIndex={-1}
-        className="sr-only"
-      />
+      <CorreoParaElGestor correo={correo} />
     </div>
   );
 }

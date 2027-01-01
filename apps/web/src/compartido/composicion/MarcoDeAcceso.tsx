@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-import { SobreLaOficina } from '../compartido/composicion/SobreLaOficina';
-import { Tarjeta } from '../compartido/composicion/Tarjeta';
+import { SobreLaOficina } from './SobreLaOficina';
+import { Tarjeta } from './Tarjeta';
 import { CabeceraDeAcceso } from './CabeceraDeAcceso';
 
 interface PropiedadesMarcoDeAcceso {

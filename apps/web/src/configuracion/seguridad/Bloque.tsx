@@ -3,7 +3,7 @@ import { type ReactNode, type Ref, useId } from 'react';
 interface PropiedadesBloque {
   titulo: string;
   explicacion: string;
-  refDelTitulo: Ref<HTMLHeadingElement>;
+  refDelTitulo?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }
 

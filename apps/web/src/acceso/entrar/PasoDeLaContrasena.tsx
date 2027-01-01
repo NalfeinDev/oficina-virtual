@@ -6,9 +6,9 @@ import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Campo } from '../../compartido/formularios/Campo';
 import { CampoContrasena } from '../../compartido/formularios/CampoContrasena';
 import { Button } from '../../compartido/interfaz/button';
-import { PersonajeAsomado } from '../asomado/PersonajeAsomado';
-import { useFocoDentro } from '../asomado/useFocoDentro';
-import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { PersonajeAsomado } from '../../compartido/asomado/PersonajeAsomado';
+import { useFocoDentro } from '../../compartido/asomado/useFocoDentro';
+import { MarcoDeAcceso } from '../../compartido/composicion/MarcoDeAcceso';
 import type { useFormularioDeContrasena } from './useFormularioDeContrasena';
 
 const HA_CADUCADO =

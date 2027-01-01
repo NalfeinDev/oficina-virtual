@@ -8,7 +8,7 @@ import {
   AlertDialogTitle,
 } from '../../compartido/interfaz/alert-dialog';
 import { Button } from '../../compartido/interfaz/button';
-import { redactarFallo } from './redactar-fallo';
+import { redactarFallo } from '../redactar-fallo';
 
 interface PropiedadesDialogoDeConfirmar {
   titulo: string;

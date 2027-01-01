@@ -1,6 +1,10 @@
+import type { CambiarContrasena } from '@oficina/contratos/acceso/cuenta';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { tieneCodigo } from '../../compartido/api/error-de-api';
+import { useAccionConIdentificacion } from '../identificacion/contexto';
 import {
+  cambiarContrasena,
   cerrarLasDemas,
   cerrarSesion,
   olvidarDispositivo,
@@ -35,6 +39,24 @@ export function useCerrarSesiones() {
   return useMutation({
     mutationFn: (id: string | undefined) => (id ? cerrarSesion(id) : cerrarLasDemas()),
     onSettled: ponerAlDia,
+  });
+}
+
+export function useCambiarContrasena(alCambiarla: () => void) {
+  const conIdentificacion = useAccionConIdentificacion();
+  const ponerAlDia = usePonerAlDia();
+
+  return useMutation({
+    mutationFn: (datos: CambiarContrasena) => conIdentificacion(() => cambiarContrasena(datos)),
+    gcTime: 0,
+    onSuccess: (seHaHecho) => {
+      if (!seHaHecho) return;
+      alCambiarla();
+      void ponerAlDia();
+    },
+    onError: (error) => {
+      if (tieneCodigo(error, 'SIN_SESION')) void ponerAlDia();
+    },
   });
 }
 

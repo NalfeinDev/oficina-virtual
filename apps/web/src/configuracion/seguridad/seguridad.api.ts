@@ -4,6 +4,7 @@ import {
   esquemaSesionesAbiertas,
   type SesionesAbiertas,
 } from '@oficina/contratos/acceso/accesos-abiertos';
+import type { CambiarContrasena } from '@oficina/contratos/acceso/cuenta';
 
 import { enviar, pedir } from '../../compartido/api/cliente';
 import { tieneCodigo } from '../../compartido/api/error-de-api';
@@ -20,6 +21,10 @@ export function pedirDispositivos(
     esquema: esquemaDispositivosDeConfianza,
     signal,
   });
+}
+
+export function cambiarContrasena(cuerpo: CambiarContrasena): Promise<void> {
+  return enviar('/acceso/contrasena', { metodo: 'PUT', cuerpo });
 }
 
 export function cerrarSesion(id: string): Promise<void> {

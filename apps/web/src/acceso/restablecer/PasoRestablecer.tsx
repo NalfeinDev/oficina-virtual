@@ -3,10 +3,10 @@ import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
 import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
 import { CampoContrasenaNueva } from '../../compartido/formularios/CampoContrasenaNueva';
 import { Button } from '../../compartido/interfaz/button';
-import { PersonajeAsomado } from '../asomado/PersonajeAsomado';
-import { useFocoDentro } from '../asomado/useFocoDentro';
-import { CampoDelCodigo } from '../CampoDelCodigo';
-import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { PersonajeAsomado } from '../../compartido/asomado/PersonajeAsomado';
+import { useFocoDentro } from '../../compartido/asomado/useFocoDentro';
+import { CampoDelCodigo } from '../../compartido/formularios/CampoDelCodigo';
+import { MarcoDeAcceso } from '../../compartido/composicion/MarcoDeAcceso';
 import { EnlaceQueNoVale } from './EnlaceQueNoVale';
 import { useFormularioDeRestablecer } from './useFormularioDeRestablecer';
 

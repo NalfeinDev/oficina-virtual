@@ -3,7 +3,7 @@ import { Download } from 'lucide-react';
 import { BotonDeCopiar } from '../../compartido/copiar/BotonDeCopiar';
 import { Casilla } from '../../compartido/formularios/Casilla';
 import { Button } from '../../compartido/interfaz/button';
-import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { MarcoDeAcceso } from '../../compartido/composicion/MarcoDeAcceso';
 import { NumeroDePaso } from './NumeroDePaso';
 import { useGuardarLosCodigos } from './useGuardarLosCodigos';
 

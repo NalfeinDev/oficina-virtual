@@ -74,6 +74,7 @@ it('la contraseña y el código abren la sesión, y el paso intermedio desaparec
     nombre: 'Vera',
     correo: vera.correo,
     quedanCodigosDeRecuperacion: 0,
+    estaIdentificada: true,
   });
   expect(cookies['__Host-paso']).toBe('');
   expect(base.accesoPendiente.filas).toEqual([]);

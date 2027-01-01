@@ -210,6 +210,13 @@ it('pasados 5 minutos hay que identificarse, con contraseña y código', async (
   expect(await leerAsuntos()).toContain('Tienes códigos de recuperación nuevos');
 });
 
+it('un código repetido se explica solo a quien sabe la contraseña', async () => {
+  await entrar();
+
+  expect((await identificar(NUEVA)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
+  expect((await identificar()).body.codigo).toBe('CODIGO_YA_USADO');
+});
+
 it('identificarse con un código de recuperación avisa, y cinco fallos también', async () => {
   await entrar();
   const [codigo] = (await navegador.enviar('/codigos-recuperacion')).body.codigos;

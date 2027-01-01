@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
 import { Button } from '../../compartido/interfaz/button';
 import { Paginacion } from '../../compartido/paginacion/Paginacion';
-import { redactarFallo } from './redactar-fallo';
+import { redactarFallo } from '../redactar-fallo';
 import { usePonerAlDia } from './seguridad.consultas';
 
 interface Pagina<Elemento> {

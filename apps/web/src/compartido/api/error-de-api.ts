@@ -4,6 +4,12 @@ type FalloDeLaConexion = 'SIN_CONEXION' | 'RESPUESTA_FALLIDA' | 'RESPUESTA_INVAL
 
 type DetallesDelError = Partial<Omit<RespuestaDeError, 'codigo'>>;
 
+const CODIGOS_RECHAZADOS = [
+  'CODIGO_NO_VALIDO',
+  'CODIGO_YA_USADO',
+  'IDENTIFICACION_NO_VALIDA',
+] as const;
+
 export class ErrorDeApi extends Error {
   override readonly name = 'ErrorDeApi';
   readonly codigo: CodigoDeError | FalloDeLaConexion;
@@ -29,5 +35,5 @@ export function esFalloDeConexion(error: unknown): boolean {
 }
 
 export function haRechazadoElCodigo(error: unknown): boolean {
-  return tieneCodigo(error, 'CODIGO_NO_VALIDO') || tieneCodigo(error, 'CODIGO_YA_USADO');
+  return CODIGOS_RECHAZADOS.some((codigo) => tieneCodigo(error, codigo));
 }

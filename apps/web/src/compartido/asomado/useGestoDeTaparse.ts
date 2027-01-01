@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
-import { usePrefiereMenosMovimiento } from '../../compartido/movimiento/usePrefiereMenosMovimiento';
+import { usePrefiereMenosMovimiento } from '../movimiento/usePrefiereMenosMovimiento';
 import { GESTO } from './gesto';
 
 export function useGestoDeTaparse(debeTaparse: boolean) {

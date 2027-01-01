@@ -8,7 +8,7 @@ import { InvitacionQueNoVale } from './InvitacionQueNoVale';
 import { PasoAnadirElCodigo } from './PasoAnadirElCodigo';
 import { PasoElegirContrasena } from './PasoElegirContrasena';
 import { PasoGuardarLosCodigos } from './PasoGuardarLosCodigos';
-import { useFormularioDeContrasenaNueva } from './useFormularioDeContrasenaNueva';
+import { useFormularioDeContrasenaNueva } from '../../compartido/formularios/useFormularioDeContrasenaNueva';
 import { useFormularioDelPrimerCodigo } from './useFormularioDelPrimerCodigo';
 
 interface PropiedadesPasosDelAlta {

@@ -5,10 +5,11 @@ import { servidorSimulado } from './servidor-simulado';
 
 export const PETICION_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 
-const SESION = {
+export const SESION = {
   nombre: 'Vera',
   correo: 'vera@ejemplo.test',
   quedanCodigosDeRecuperacion: 10,
+  estaIdentificada: true,
 };
 
 type Ruta = `/${string}`;

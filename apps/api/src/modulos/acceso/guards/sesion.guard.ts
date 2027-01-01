@@ -50,6 +50,6 @@ export class SesionGuard implements CanActivate {
     if (exigeIdentificarse && !sesion.estaIdentificada) {
       throw new ErrorDeDominio('HAY_QUE_IDENTIFICARSE');
     }
-    peticion.sesion = { id: sesion.id, usuariaId: sesion.usuariaId };
+    peticion.sesion = sesion;
   }
 }

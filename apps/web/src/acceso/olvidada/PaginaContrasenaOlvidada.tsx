@@ -9,8 +9,8 @@ import { Campo } from '../../compartido/formularios/Campo';
 import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Button } from '../../compartido/interfaz/button';
 import { usePedirOtraContrasena } from '../acceso.consultas';
-import { PersonajeAsomado } from '../asomado/PersonajeAsomado';
-import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { PersonajeAsomado } from '../../compartido/asomado/PersonajeAsomado';
+import { MarcoDeAcceso } from '../../compartido/composicion/MarcoDeAcceso';
 
 export function PaginaContrasenaOlvidada() {
   const navegar = useNavigate();

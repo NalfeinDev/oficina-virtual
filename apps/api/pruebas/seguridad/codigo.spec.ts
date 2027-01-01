@@ -211,6 +211,7 @@ it('al volver a entrar cambia el identificador y la sesión anterior se cierra',
     nombre: 'Vera',
     correo: api.usuaria.correo,
     quedanCodigosDeRecuperacion: 0,
+    estaIdentificada: true,
   });
 });
 

@@ -10,6 +10,7 @@ import { prueba } from './apoyo/prueba.js';
 import { comprobarQueCabe } from './apoyo/tamanos.js';
 
 const NUEVA = 'siete barcos de papel';
+const COOKIE_QUE_SOLO_EVITA_AVISOS = '__Host-conocido';
 
 const pulsar = (page: Page, name: string) => page.getByRole('button', { name }).click();
 const titulo = (page: Page) => page.getByRole('heading', { level: 1 });
@@ -69,7 +70,9 @@ prueba(
     await page.reload();
     await expect(titulo(page)).toContainText('Se han cerrado todas las sesiones');
     expect(loQueViaja.filter((texto) => texto.includes(secretoDelEnlace))).toEqual([]);
-    expect(await page.context().cookies()).toEqual([]);
+    expect((await page.context().cookies()).map(({ name }) => name)).toEqual([
+      COOKIE_QUE_SOLO_EVITA_AVISOS,
+    ]);
 
     await pulsar(page, 'Ir a entrar');
     await entrar(page, CONTRASENA);

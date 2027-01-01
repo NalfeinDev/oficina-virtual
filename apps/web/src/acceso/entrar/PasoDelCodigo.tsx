@@ -3,9 +3,9 @@ import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
 import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Casilla } from '../../compartido/formularios/Casilla';
 import { Button } from '../../compartido/interfaz/button';
-import { PersonajeAsomado } from '../asomado/PersonajeAsomado';
-import { CampoDelCodigo } from '../CampoDelCodigo';
-import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { PersonajeAsomado } from '../../compartido/asomado/PersonajeAsomado';
+import { CampoDelCodigo } from '../../compartido/formularios/CampoDelCodigo';
+import { MarcoDeAcceso } from '../../compartido/composicion/MarcoDeAcceso';
 import type { usePasoDeEntrar } from './usePasoDeEntrar';
 import { useFormularioDelCodigo } from './useFormularioDelCodigo';
 

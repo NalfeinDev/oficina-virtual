@@ -5,6 +5,7 @@ import { PaginaAlta } from '../acceso/alta/PaginaAlta';
 import { PaginaEntrar } from '../acceso/entrar/PaginaEntrar';
 import { PaginaContrasenaOlvidada } from '../acceso/olvidada/PaginaContrasenaOlvidada';
 import { PaginaRestablecer } from '../acceso/restablecer/PaginaRestablecer';
+import { ConIdentificacion } from '../configuracion/identificacion/ConIdentificacion';
 import { AbriendoLaOficina } from './AbriendoLaOficina';
 import { ConSesion } from './ConSesion';
 import { ErrorInesperado } from './ErrorInesperado';
@@ -17,6 +18,12 @@ const PaginaOficina = lazy(async () => {
 
 const PaginaConfiguracion = lazy(async () => {
   const { PaginaConfiguracion: Pagina } = await import('../configuracion/PaginaConfiguracion');
+  return { default: Pagina };
+});
+
+const PaginaCambiarContrasena = lazy(async () => {
+  const { PaginaCambiarContrasena: Pagina } =
+    await import('../configuracion/seguridad/contrasena/PaginaCambiarContrasena');
   return { default: Pagina };
 });
 
@@ -45,7 +52,14 @@ export const rutas: RouteObject[] = [
       {
         Component: ConSesion,
         children: [
-          { path: '/configuracion', Component: PaginaConfiguracion },
+          {
+            path: '/configuracion',
+            Component: ConIdentificacion,
+            children: [
+              { index: true, Component: PaginaConfiguracion },
+              { path: 'contrasena', Component: PaginaCambiarContrasena },
+            ],
+          },
           { path: '/:departamento?', Component: PaginaOficina },
         ],
       },

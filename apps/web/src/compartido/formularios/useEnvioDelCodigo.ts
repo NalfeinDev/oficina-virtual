@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { haRechazadoElCodigo } from '../compartido/api/error-de-api';
+import { haRechazadoElCodigo } from '../api/error-de-api';
 
 interface AlFallarElCodigo {
   vaciar: () => void;
