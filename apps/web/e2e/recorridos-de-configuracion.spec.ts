@@ -7,11 +7,11 @@ import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
 import { dejarDeEstarIdentificada } from './apoyo/identificacion.js';
 import { olvidarIntentos } from './apoyo/intentos.js';
+import { leerLaClave, pasarAEscribirElCodigo } from './apoyo/primer-codigo.js';
 import { prueba } from './apoyo/prueba.js';
 import { URL_WEB } from './apoyo/puertos.js';
 import { comprobarQueCabe } from './apoyo/tamanos.js';
 
-const CLAVE_CON_ESPACIOS = /^[A-Z2-7]{4}( [A-Z2-7]{4}){7}$/;
 const NUEVA = 'siete barcos de papel';
 const OTRO_NAVEGADOR = 'Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0';
 
@@ -149,7 +149,7 @@ prueba(
 
 prueba(
   'entra con uno de recuperación, cambia de móvil y el antiguo deja de valer',
-  async ({ page, buzon }) => {
+  async ({ page, buzon, isMobile }) => {
     const { secreto, codigos } = await crearCuenta();
     await escribirContrasena(page);
     await pulsar(page, 'No tengo el móvil');
@@ -162,10 +162,12 @@ prueba(
     await expect(page.getByRole('heading', { name: 'Cambia de móvil' })).toBeFocused();
     await revisar(page);
     await pulsar(page, 'Empezar');
-    await expect(page.getByRole('img', { name: /Código QR/ })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Añade el código al móvil nuevo' }),
+    ).toBeFocused();
     await revisar(page);
-    await pulsar(page, 'No puedo escanearlo');
-    const clave = (await page.getByText(CLAVE_CON_ESPACIOS).innerText()).replaceAll(' ', '');
+    const clave = await leerLaClave(page, isMobile);
+    await pasarAEscribirElCodigo(page, isMobile);
     await page.getByLabel('Código de 6 cifras').fill(calcularCodigo(clave));
 
     await expect(page.getByRole('listitem')).toHaveCount(10);

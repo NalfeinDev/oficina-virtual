@@ -1,3 +1,5 @@
+// oxlint-disable-next-line import/no-unassigned-import -- tiene que ir antes que cualquier esquema
+import './arranque/zod-sin-eval';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 

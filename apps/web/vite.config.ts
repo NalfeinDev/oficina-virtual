@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
@@ -13,9 +14,23 @@ import {
   pintarAntesDeLosEstilos,
   redactarEstiloDelArranque,
 } from './src/arranque/preparar-arranque.js';
+import { redactarPoliticaDeContenido } from './src/arranque/politica-de-contenido.js';
 
 const RAIZ_DEL_REPOSITORIO = '../..';
 const CABECERAS = { 'X-Robots-Tag': 'noindex, nofollow' };
+const TEMA = leerEstilos('src/estilos/tema.css');
+const ESTILO_DEL_ARRANQUE = redactarEstiloDelArranque(
+  TEMA,
+  leerEstilos('src/arranque/arranque.css'),
+);
+const CABECERAS_DE_LO_COMPILADO = {
+  ...CABECERAS,
+  'Content-Security-Policy': redactarPoliticaDeContenido(
+    createHash('sha256').update(ESTILO_DEL_ARRANQUE).digest('base64'),
+  ),
+  'Referrer-Policy': 'same-origin',
+  'X-Content-Type-Options': 'nosniff',
+};
 
 export default defineConfig(({ command, mode }) => {
   const necesitaLaApi = command === 'serve' && mode !== 'test';
@@ -38,7 +53,7 @@ export default defineConfig(({ command, mode }) => {
         ignored: ['**/coverage/**', '**/dist/**', '**/dist-medir/**', '**/test-results/**'],
       },
     },
-    preview: { strictPort: true, headers: CABECERAS, proxy },
+    preview: { strictPort: true, headers: CABECERAS_DE_LO_COMPILADO, proxy },
     test: {
       environment: 'jsdom',
       maxWorkers: 2,
@@ -67,15 +82,13 @@ function pintarDesdeElPrimerInstante(): Plugin {
     transformIndexHtml: {
       order: 'post',
       handler: (html) => {
-        const tema = leerEstilos('src/estilos/tema.css');
-        const estilo = redactarEstiloDelArranque(tema, leerEstilos('src/arranque/arranque.css'));
-        const { claro, oscuro } = leerColoresDelArranque(tema);
+        const { claro, oscuro } = leerColoresDelArranque(TEMA);
         return {
           html: pintarAntesDeLosEstilos(html),
           tags: [
             colorearNavegador('light', claro.pared),
             colorearNavegador('dark', oscuro.pared),
-            { tag: 'style', children: estilo, injectTo: 'head' },
+            { tag: 'style', children: ESTILO_DEL_ARRANQUE, injectTo: 'head' },
           ],
         };
       },

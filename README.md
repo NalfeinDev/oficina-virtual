@@ -113,7 +113,8 @@ El registro de auditoría va más allá: la aplicación añade filas y las lee, 
 ### Pruebas contra piezas reales
 
 - **Base de datos:** las pruebas de integración levantan con Testcontainers el mismo `compose.yaml` que se usa para desarrollar, con otro nombre, otro volumen y un puerto libre. Comprueban, entre otras cosas, los permisos de cada usuario.
-- **Navegador:** Playwright prueba la web ya compilada contra la API de verdad. Una de las pruebas para la API, comprueba el mensaje de error, la vuelve a arrancar y reintenta con el teclado. Cada pantalla pasa también por axe para buscar fallos de accesibilidad. Los recorridos principales se repiten en Chromium, Firefox y WebKit, a tamaño de ordenador y de iPhone.
+- **Navegador:** Playwright prueba la web ya compilada contra la API de verdad. Una de las pruebas para la API, comprueba el mensaje de error, la vuelve a arrancar y reintenta con el teclado. Cada pantalla pasa también por axe para buscar fallos de accesibilidad. Los recorridos principales se repiten en Chromium, Firefox y WebKit, a tamaño de ordenador y de móvil: con el perfil de un Android en Chromium y el de un iPhone en WebKit.
+- **Política de contenido:** la web compilada se prueba con una CSP que parte de no permitir nada. No admite estilos ni scripts sueltos, salvo el estilo del arranque, que entra por su huella. Cada prueba falla si algo de la página la incumple.
 - **Acceso:** los recorridos crean la cuenta con el comando de verdad y entran con códigos calculados. Van por HTTPS, porque WebKit no guarda la cookie de la sesión sin él: el certificado se crea al empezar, vive solo en memoria y solo lo acepta el navegador de pruebas.
 
 ### Precauciones con las dependencias

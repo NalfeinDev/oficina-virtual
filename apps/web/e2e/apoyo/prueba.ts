@@ -1,10 +1,23 @@
-import { test as pruebaBase } from '@playwright/test';
+import { expect, test as pruebaBase } from '@playwright/test';
 
+import { vigilarLaPolitica } from './politica.js';
 import { ApiDePruebas } from './api.js';
 import { BuzonDeCorreo } from './buzon.js';
 import { prepararCookieDeSesion, reutilizarOCrearCuenta } from './cuenta.js';
 
-export const prueba = pruebaBase.extend<{ api: ApiDePruebas; buzon: BuzonDeCorreo }>({
+export const prueba = pruebaBase.extend<{
+  api: ApiDePruebas;
+  buzon: BuzonDeCorreo;
+  politica: string[];
+}>({
+  politica: [
+    async ({ context }, usar) => {
+      const incumplimientos = await vigilarLaPolitica(context);
+      await usar(incumplimientos);
+      expect(incumplimientos).toEqual([]);
+    },
+    { auto: true },
+  ],
   buzon: [
     // oxlint-disable-next-line no-empty-pattern -- Playwright exige desestructurar aunque no se use nada
     async ({}, usar) => {

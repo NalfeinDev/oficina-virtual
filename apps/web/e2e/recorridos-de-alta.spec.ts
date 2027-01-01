@@ -5,19 +5,13 @@ import { calcularCodigo, calcularCodigoSiguiente } from './apoyo/codigos.js';
 import { crearCuenta } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
 import { pedirEnlaceDeAlta } from './apoyo/enlace-de-alta.js';
+import { leerLaClave, pasarAEscribirElCodigo } from './apoyo/primer-codigo.js';
 import { prueba } from './apoyo/prueba.js';
 import { comprobarQueCabe } from './apoyo/tamanos.js';
-
-const CLAVE_CON_ESPACIOS = /^[A-Z2-7]{4}( [A-Z2-7]{4}){7}$/;
 
 async function elegirContrasena(page: Page) {
   await page.getByLabel('Contraseña', { exact: true }).fill(CONTRASENA);
   await page.getByRole('button', { name: 'Seguir' }).click();
-}
-
-async function leerClave(page: Page): Promise<string> {
-  await page.getByRole('button', { name: 'No puedo escanearlo' }).click();
-  return (await page.getByText(CLAVE_CON_ESPACIOS).innerText()).replaceAll(' ', '');
 }
 
 async function revisarPantalla(page: Page, titulo: string) {
@@ -26,7 +20,7 @@ async function revisarPantalla(page: Page, titulo: string) {
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 }
 
-prueba('del comando de alta a la oficina, recargando a medias', async ({ page }) => {
+prueba('del comando de alta a la oficina, recargando a medias', async ({ page, isMobile }) => {
   const enlace = await pedirEnlaceDeAlta();
   const secreto = new URL(enlace).hash.slice(1);
   const direcciones: string[] = [];
@@ -39,10 +33,12 @@ prueba('del comando de alta a la oficina, recargando a medias', async ({ page })
   await elegirContrasena(page);
   await revisarPantalla(page, 'Añade el código a tu móvil');
 
+  await pasarAEscribirElCodigo(page, isMobile);
   await page.reload();
   await expect(page.getByRole('alert')).toContainText('La página se ha recargado');
   await elegirContrasena(page);
-  const clave = await leerClave(page);
+  const clave = await leerLaClave(page, isMobile);
+  await pasarAEscribirElCodigo(page, isMobile);
   await page.getByLabel('Código de 6 cifras').fill(calcularCodigo(clave));
 
   await revisarPantalla(page, 'Guarda tus códigos de recuperación');
@@ -64,6 +60,24 @@ prueba('del comando de alta a la oficina, recargando a medias', async ({ page })
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.getByLabel('Código de 6 cifras').fill(calcularCodigoSiguiente(clave));
   await expect(page).toHaveURL('/');
+});
+
+prueba('en el móvil, volver a la clave conserva las cifras', async ({ page, isMobile }) => {
+  prueba.skip(!isMobile, 'en el ordenador, la clave y el código van en la misma pantalla');
+  await page.goto(await pedirEnlaceDeAlta());
+  await elegirContrasena(page);
+  const clave = await leerLaClave(page, isMobile);
+  await pasarAEscribirElCodigo(page, isMobile);
+  await revisarPantalla(page, 'Escribe el código');
+  await page.getByLabel('Código de 6 cifras').fill('123');
+
+  await page.goBack();
+  await revisarPantalla(page, 'Añade el código a tu móvil');
+  expect(await leerLaClave(page, isMobile)).toBe(clave);
+  await pasarAEscribirElCodigo(page, isMobile);
+  await expect(page.getByLabel('Código de 6 cifras')).toHaveValue('123');
+  await page.getByRole('button', { name: 'Volver a la clave' }).click();
+  await revisarPantalla(page, 'Añade el código a tu móvil');
 });
 
 prueba('un enlace anterior ya no vale, y se explica', async ({ page }) => {

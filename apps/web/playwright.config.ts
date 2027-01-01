@@ -1,11 +1,11 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 import { DIRECCION_LOCAL, PUERTO_API, URL_WEB } from './e2e/apoyo/puertos.js';
 
 const RECORRIDOS = /recorridos.*[.]spec[.]ts$/;
 const ORDENADOR = { viewport: { width: 1440, height: 900 } };
 const FIREFOX = { browserName: 'firefox', headless: false } as const;
-const IPHONE = { viewport: { width: 390, height: 664 }, hasTouch: true };
+const TAMANO_DE_MOVIL = { viewport: { width: 390, height: 664 }, hasTouch: true };
 
 export default defineConfig({
   testDir: 'e2e',
@@ -25,11 +25,11 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { browserName: 'chromium' } },
-    { name: 'chromium-iphone', testMatch: RECORRIDOS, use: { browserName: 'chromium', ...IPHONE } },
+    { name: 'chromium-android', testMatch: RECORRIDOS, use: devices['Pixel 7'] },
     { name: 'firefox', testMatch: RECORRIDOS, use: { ...FIREFOX, ...ORDENADOR } },
-    { name: 'firefox-iphone', testMatch: RECORRIDOS, use: { ...FIREFOX, ...IPHONE } },
+    { name: 'firefox-movil', testMatch: RECORRIDOS, use: { ...FIREFOX, ...TAMANO_DE_MOVIL } },
     { name: 'webkit', testMatch: RECORRIDOS, use: { browserName: 'webkit', ...ORDENADOR } },
-    { name: 'webkit-iphone', testMatch: RECORRIDOS, use: { browserName: 'webkit', ...IPHONE } },
+    { name: 'webkit-iphone', testMatch: RECORRIDOS, use: devices['iPhone 15'] },
   ],
   webServer: {
     command: 'node e2e/apoyo/servir-web.ts',
