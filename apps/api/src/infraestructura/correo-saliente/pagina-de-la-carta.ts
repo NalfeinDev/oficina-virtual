@@ -26,7 +26,7 @@ export function envolverEnPagina(titulo: string, filas: string): string {
 <body class="fondo" style="margin:0;padding:0;background-color:#f6efe6">
 <table role="presentation" class="fondo" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f6efe6" style="background-color:#f6efe6">
 <tr>
-<td align="center" style="padding:24px 12px">
+<td align="center" style="padding:24px 16px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
 <tr>
 <td class="tarjeta" bgcolor="#fffdf9" style="padding:24px;border-radius:24px;background-color:#fffdf9;color:#3b3129">

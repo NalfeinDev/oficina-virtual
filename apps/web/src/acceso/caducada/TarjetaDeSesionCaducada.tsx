@@ -40,7 +40,7 @@ export function TarjetaDeSesionCaducada({
         personaje={<Escena nombre={escena} />}
         className="h-dvh grid-rows-[repeat(2,minmax(0,min(8rem,15dvh)))_auto] p-margen"
       >
-        <div className="mb-5 text-center">
+        <div className="mb-4 text-center">
           <p className="text-xl leading-7 font-extrabold text-balance lateral:text-2xl lateral:leading-8">
             {frase}
           </p>

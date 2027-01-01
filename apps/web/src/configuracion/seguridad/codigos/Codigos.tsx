@@ -28,7 +28,7 @@ function CuantosQuedan({ quedan }: { quedan: number }) {
 
   return (
     <p className="flex gap-2 text-base leading-6 font-bold">
-      <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+      <CircleAlert aria-hidden className="h-lh w-5 shrink-0" />
       {contarCodigos(quedan)}{' '}
       {quedan === 0
         ? 'Sin ellos, si pierdes el móvil no podrás entrar. Crea otros ahora.'

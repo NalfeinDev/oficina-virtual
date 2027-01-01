@@ -69,7 +69,7 @@ export function PasoRestablecer({ secreto, alTerminar }: PropiedadesPasoRestable
             haFallado={formulario.haFallado}
           />
           <AvisoDelFormulario mensaje={errorGeneral ? redactarError(errorGeneral) : undefined} />
-          <Button variant="suave" className="-mx-5 self-start" onClick={formulario.cambiarDeMedio}>
+          <Button variant="suave" className="-mx-4 self-start" onClick={formulario.cambiarDeMedio}>
             {CAMBIAR_DE_MEDIO[medio]}
           </Button>
         </div>

@@ -12,7 +12,7 @@ import { useIrAlCambio } from './useIrAlCambio';
 interface PropiedadesBloqueDeCambio {
   cambio: Cambio;
   titulo: string;
-  explicacion: string;
+  explicacion?: string;
   boton: string;
   alHacerlo: string;
   children?: ReactNode;
@@ -37,7 +37,7 @@ export function BloqueDeCambio({
         <AvisoDelFormulario mensaje={redactarFallo(error)} />
         <Button
           variant="suave"
-          className="-mx-5 self-start"
+          className="-mx-4 self-start"
           estaCargando={isPending}
           onClick={() => mutate()}
         >
@@ -54,7 +54,7 @@ function YaEstaHecho({ children }: { children: string }) {
 
   return (
     <p ref={aviso} tabIndex={-1} className="flex gap-2 text-base leading-6 font-bold outline-none">
-      <Check aria-hidden strokeWidth={3} className="mt-0.5 size-5 shrink-0 text-principal" />
+      <Check aria-hidden className="h-lh w-5 shrink-0 text-confirmado" />
       {children}
     </p>
   );

@@ -59,7 +59,7 @@ function FalloDeLaLista({ error }: { error: Error }) {
   return (
     <div className="flex flex-col items-start gap-2">
       <AvisoDelFormulario mensaje={redactarFallo(error)} />
-      <Button variant="suave" className="-mx-5" onClick={() => void ponerAlDia()}>
+      <Button variant="suave" className="-mx-4" onClick={() => void ponerAlDia()}>
         Reintentar
       </Button>
     </div>

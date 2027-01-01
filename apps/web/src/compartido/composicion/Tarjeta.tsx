@@ -33,7 +33,7 @@ export function Tarjeta({ asomado, esAncha = false, children }: PropiedadesTarje
         className={cn(
           'rounded-cristal px-6 py-8 shadow-superficie lateral:p-10',
           asomado && 'row-start-2',
-          !esAncha && 'justo:py-5',
+          !esAncha && 'justo:py-4',
           CRISTAL,
         )}
       >

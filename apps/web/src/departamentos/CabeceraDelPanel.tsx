@@ -12,7 +12,7 @@ export function CabeceraDelPanel({ departamento }: { departamento: Departamento 
 
   return (
     <header
-      className="flex items-center gap-3 py-4 pr-2 pl-6 transition-colors duration-300 motion-reduce:transition-none"
+      className="flex items-center gap-4 py-4 pr-2 pl-6 transition-colors duration-300 motion-reduce:transition-none"
       style={{ backgroundColor: pedirColorSuave(departamento) }}
     >
       <Retrato de={departamento} tamanio="mediano" />

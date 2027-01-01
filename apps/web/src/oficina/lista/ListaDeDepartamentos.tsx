@@ -26,9 +26,10 @@ export function ListaDeDepartamentos({
       <nav aria-label="Departamentos">
         <Button
           variant="suave"
+          size="enLista"
           aria-expanded={estaAbierta}
           aria-controls={idDeLaLista}
-          className="w-[calc(100%-3.25rem)] justify-start px-3"
+          className="w-[calc(100%-3.5rem)]"
           onClick={alAbrirOPlegar}
         >
           <IconoDelBoton aria-hidden className="size-5" />
@@ -50,7 +51,7 @@ export function ListaDeDepartamentos({
         to="/configuracion"
         aria-label="Configuración"
         title="Configuración"
-        className="absolute top-2 right-2 grid size-toque place-items-center rounded-base text-principal outline-principal hover:bg-principal-suave focus-visible:outline-3 focus-visible:-outline-offset-3"
+        className="absolute top-2 right-2 grid size-toque place-items-center rounded-pequenio text-principal outline-principal hover:bg-principal-suave focus-visible:outline-3 focus-visible:-outline-offset-3"
       >
         <Settings aria-hidden className="size-5" />
       </Link>
@@ -69,13 +70,13 @@ function ElementoDeLaLista({ id, ref }: PropiedadesElementoDeLaLista) {
       <NavLink
         ref={ref}
         to={`/${id}`}
-        className="group flex min-h-toque items-center gap-2.5 rounded-base px-2 text-base outline-principal hover:bg-campo focus-visible:outline-3 focus-visible:-outline-offset-3 aria-[current=page]:bg-principal-suave"
+        className="group flex min-h-toque items-center gap-2 rounded-pequenio px-2 text-base outline-principal hover:bg-campo focus-visible:outline-3 focus-visible:-outline-offset-3 aria-[current=page]:bg-principal-suave"
       >
         <Retrato de={id} tamanio="pequenio" />
         {FICHAS_DE_DEPARTAMENTOS[id].nombre}
         <Check
           aria-hidden
-          className="ml-auto hidden size-5 shrink-0 group-aria-[current=page]:block"
+          className="ml-auto hidden size-5 shrink-0 text-principal group-aria-[current=page]:block"
         />
       </NavLink>
     </li>

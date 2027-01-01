@@ -8,11 +8,11 @@ export function AlertDialog(props: AlertDialogPrimitive.Root.Props) {
 export function AlertDialogContent({ className, ...props }: AlertDialogPrimitive.Popup.Props) {
   return (
     <AlertDialogPrimitive.Portal>
-      <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/45" />
+      <AlertDialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-telon/45" />
       <AlertDialogPrimitive.Popup
         data-slot="alert-dialog-content"
         className={cn(
-          'sobre-cristal fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[min(27.5rem,calc(100vw-2rem))] -translate-1/2 flex-col gap-3 overflow-y-auto rounded-cristal bg-superficie p-6 text-base text-tinta shadow-superficie outline-none lateral:p-8 dark:scheme-dark',
+          'sobre-cristal fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[min(27.5rem,calc(100vw-2rem))] -translate-1/2 flex-col gap-4 overflow-y-auto rounded-cristal bg-superficie p-6 text-base text-tinta shadow-superficie outline-none lateral:p-8 dark:scheme-dark',
           className,
         )}
         {...props}

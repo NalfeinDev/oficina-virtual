@@ -32,7 +32,7 @@ export function PaginaCodigoUsado() {
         recuperación.
         {quedanPocosCodigos(quedan) && ' Si no, crea otros en Configuración.'}
       </p>
-      <Button className="mt-3" onClick={() => void irA(CAMBIAR_DE_MOVIL, { replace: true })}>
+      <Button className="mt-2" onClick={() => void irA(CAMBIAR_DE_MOVIL, { replace: true })}>
         Cambiar de móvil
       </Button>
       <Button variant="suave" onClick={() => void irA(destino.volver, { replace: true })}>

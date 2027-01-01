@@ -13,7 +13,7 @@ export function MensajeDelCampo({ id, mensaje }: PropiedadesMensajeDelCampo) {
   return (
     <Desplegado>
       <p id={id} className="flex gap-2 pt-2 text-base leading-6 font-bold">
-        <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+        <CircleAlert aria-hidden className="h-lh w-5 shrink-0 text-peligro" />
         {mensaje}
       </p>
     </Desplegado>

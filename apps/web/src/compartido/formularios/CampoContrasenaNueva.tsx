@@ -45,7 +45,7 @@ export function CampoContrasenaNueva<Datos extends FieldValues>({
         aria-invalid={errorVigente !== undefined}
         aria-describedby={idDeLaLinea}
       />
-      <div aria-hidden className="mt-3 h-1 overflow-hidden rounded-full bg-apagado">
+      <div aria-hidden className="mt-2 h-1 overflow-hidden rounded-full bg-apagado">
         <div
           style={{ scale: `${parteCompleta} 1` }}
           className="size-full origin-left rounded-full bg-principal transition-[scale] motion-reduce:transition-none"
@@ -54,18 +54,12 @@ export function CampoContrasenaNueva<Datos extends FieldValues>({
       <p id={idDeLaLinea} className="mt-2 flex gap-2 text-base leading-6">
         {errorVigente ? (
           <>
-            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+            <CircleAlert aria-hidden className="h-lh w-5 shrink-0 text-peligro" />
             <strong>{errorVigente}</strong>
           </>
         ) : (
           <>
-            {esSuficiente && (
-              <Check
-                aria-hidden
-                strokeWidth={3}
-                className="mt-0.5 size-5 shrink-0 text-principal"
-              />
-            )}
+            {esSuficiente && <Check aria-hidden className="h-lh w-5 shrink-0 text-confirmado" />}
             {texto}
           </>
         )}

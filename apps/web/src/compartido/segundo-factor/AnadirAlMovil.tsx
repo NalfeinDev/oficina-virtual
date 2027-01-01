@@ -55,6 +55,7 @@ export function AnadirAlMovil({ secretoNuevo, dispositivo }: PropiedadesAnadirAl
       className="lateral:col-start-1 lateral:row-start-1"
     >
       <Button
+        variant="flotante"
         nativeButton={false}
         render={
           <a href={dispositivo === 'apple' ? prepararEnlaceDeApple(direccion) : direccion}>

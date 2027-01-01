@@ -2,7 +2,7 @@ import { type ReactNode, type Ref, useId } from 'react';
 
 interface PropiedadesBloque {
   titulo: string;
-  explicacion: string;
+  explicacion?: string | undefined;
   refDelTitulo?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }
@@ -11,7 +11,7 @@ export function Bloque({ titulo, explicacion, refDelTitulo, children }: Propieda
   const id = useId();
 
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
+    <section aria-labelledby={id} className="flex flex-col gap-2">
       <div>
         <h3
           id={id}
@@ -21,7 +21,7 @@ export function Bloque({ titulo, explicacion, refDelTitulo, children }: Propieda
         >
           {titulo}
         </h3>
-        <p className="text-base leading-6 text-tinta-suave">{explicacion}</p>
+        {explicacion && <p className="text-base leading-6 text-tinta-suave">{explicacion}</p>}
       </div>
       {children}
     </section>

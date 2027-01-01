@@ -18,6 +18,8 @@
 @theme static {
   --font-sans: 'Nunito', ui-rounded, system-ui, sans-serif;
 
+  --color-*: initial;
+  --color-transparent: transparent;
   --color-fondo: #f6efe6;
   --color-superficie: #fffdf9;
   --color-tinta: #3b3129;
@@ -31,7 +33,17 @@
   --color-campo: #f1edfa;
   --color-campo-encima: #e9e2f8;
   --color-borde-campo: #6f6584;
+  --color-peligro: #a8281f;
+  --color-confirmado: #1f6b42;
+  --color-filo: rgb(255 255 255 / 0.7);
+  --color-telon: #000000;
+  --color-white: #ffffff;
+  --color-black: #000000;
 
+  --radius-*: initial;
+  --radius-minimo: 0.5rem;
+  --radius-pequenio: 0.75rem;
+  --radius-medio: 1rem;
   --radius-base: 1.25rem;
   --radius-cristal: 2.25rem;
 
@@ -160,5 +172,8 @@
     --color-principal-encima: #c9bafa;
     --color-principal-pulsado: #d8cdfc;
     --color-principal-suave: #3f3d66;
+    --color-peligro: #ffb0a6;
+    --color-confirmado: #8fdcae;
+    --color-filo: rgb(255 255 255 / 0.24);
   }
 }

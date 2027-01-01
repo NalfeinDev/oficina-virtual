@@ -37,7 +37,7 @@ export function PasoElegirContrasena({ cuenta, formulario }: PropiedadesPasoEleg
       }
     >
       <NumeroDePaso paso={1} />
-      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-7">
+      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-6">
         <div className="flex flex-col gap-4">
           {cuenta && <TuCuenta correo={cuenta.correo} />}
           <CampoConAviso aviso={errorGeneral ? redactarError(errorGeneral) : aviso}>

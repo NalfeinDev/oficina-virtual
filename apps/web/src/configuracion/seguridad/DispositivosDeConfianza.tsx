@@ -41,7 +41,7 @@ export function DispositivosDeConfianza() {
             <Button
               variant="suave"
               aria-label={`Olvidar ${dispositivo.nombre}`}
-              className="-mr-5"
+              className="-mr-4"
               onClick={() => preguntar(dispositivo)}
             >
               Olvidar

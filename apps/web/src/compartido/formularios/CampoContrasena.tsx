@@ -22,7 +22,7 @@ export function CampoContrasena(propiedades: PropiedadesCampoContrasena) {
       boton={
         <Button
           variant="suave"
-          size="icono"
+          size="enCampo"
           aria-label="Ver la contraseña"
           aria-pressed={seVe}
           onMouseDown={conservarElFoco}

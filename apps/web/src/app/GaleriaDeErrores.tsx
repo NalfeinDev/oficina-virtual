@@ -25,7 +25,7 @@ export function GaleriaDeErrores() {
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4">
         {NOMBRES.map((nombre) => (
           <li key={nombre} className="rounded-base bg-superficie shadow-superficie">
-            <Link to={`/errores/${nombre}`} className="block p-3 text-base font-bold underline">
+            <Link to={`/errores/${nombre}`} className="block p-4 text-base font-bold underline">
               {nombre}
             </Link>
             <PantallaDeError alPulsar={noHacerNada} {...inventarDetalles(nombre)} />
@@ -35,7 +35,7 @@ export function GaleriaDeErrores() {
       <h2 className="mt-8 mb-4 text-xl font-bold">Agentes</h2>
       <ul className="flex flex-wrap gap-4">
         {RETRATADOS.map((quien) => (
-          <li key={quien} className="rounded-base bg-superficie p-3 text-center shadow-superficie">
+          <li key={quien} className="rounded-base bg-superficie p-4 text-center shadow-superficie">
             <Retrato de={quien} tamanio="grande" />
             {nombrar(quien)}
           </li>

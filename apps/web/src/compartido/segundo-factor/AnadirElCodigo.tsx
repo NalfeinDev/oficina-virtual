@@ -41,7 +41,7 @@ export function AnadirElCodigo({
       <Tarjeta esAncha>
         {encabezado}
         <CabeceraDeAcceso titulo={titulo} frase={frase} enfocaElTitulo={enfocaElTitulo} />
-        <div className="grid gap-x-9 gap-y-3 lateral:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
+        <div className="grid gap-x-8 gap-y-2 lateral:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
           <AnadirAlMovil secretoNuevo={secretoNuevo} dispositivo={dispositivo} />
           <div
             aria-hidden
@@ -67,7 +67,7 @@ function FormularioDelPrimerCodigo({ formulario }: Pick<PropiedadesAnadirElCodig
   const { control, enviar, estaEnviando, haFallado, errorDelCodigo, errorGeneral } = formulario;
 
   return (
-    <form noValidate onSubmit={enviar} className="flex flex-col gap-5">
+    <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
       <CampoConAviso aviso={errorGeneral ? redactarError(errorGeneral) : undefined}>
         <CampoDelCodigo
           control={control}

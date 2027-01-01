@@ -182,13 +182,14 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm correos:ejemplos` | Manda a Mailpit un ejemplo de cada correo, solo en desarrollo |
 | `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
 | `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |
-| `pnpm lint` | oxlint, formato y límites entre carpetas |
+| `pnpm lint` | oxlint, formato, estilos y límites entre carpetas |
 | `pnpm formatear` | Aplica el formato |
 | `pnpm tipos` | Comprueba los tipos |
 | `pnpm test` | Pruebas unitarias |
 | `pnpm test:api` | Pruebas de integración y de permisos, con PostgreSQL real |
 | `pnpm test:e2e` | Pruebas en el navegador, con Chromium |
 | `pnpm test:recorridos 'firefox*'` | Los recorridos principales en otro navegador: `'firefox*'` o `'webkit*'` |
+| `pnpm estilos` | Busca espacios, radios, letras y colores fuera del tema |
 | `pnpm comentarios` | Busca comentarios fuera de los permitidos |
 | `pnpm secretos` | Busca secretos en todo el historial |
 | `pnpm auditar` | Busca fallos conocidos en las dependencias de producción |

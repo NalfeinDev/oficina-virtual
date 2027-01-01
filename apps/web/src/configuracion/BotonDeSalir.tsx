@@ -16,12 +16,7 @@ export function BotonDeSalir() {
   return (
     <div className="flex flex-col gap-2">
       <AvisoDelFormulario mensaje={error ? redactarFalloAlSalir(error) : undefined} />
-      <Button
-        variant="flotante"
-        className="dark:border dark:border-white/24"
-        estaCargando={isPending}
-        onClick={() => mutate()}
-      >
+      <Button variant="flotante" estaCargando={isPending} onClick={() => mutate()}>
         {isPending ? 'Cerrando…' : 'Cerrar sesión'}
       </Button>
     </div>

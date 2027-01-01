@@ -48,7 +48,7 @@ export function SesionesAbiertas() {
               <Button
                 variant="suave"
                 aria-label={`Cerrar la sesión de ${sesion.dispositivo}`}
-                className="-mr-5"
+                className="-mr-4"
                 onClick={() => preguntar(sesion)}
               >
                 Cerrar
@@ -61,7 +61,7 @@ export function SesionesAbiertas() {
       {data && data.totalElementos > 1 && (
         <Button
           variant="suave"
-          className="-mx-5 self-start"
+          className="-mx-4 self-start"
           onClick={() => preguntar(TODAS_LAS_DEMAS)}
         >
           Cerrar todas las demás

@@ -69,9 +69,9 @@ export function CampoDeSeisCifras({
               data-casilla
               data-actual={casilla === actual || undefined}
               className={cn(
-                'pointer-events-none relative flex min-w-0 flex-1 items-center justify-center rounded-xl border border-borde-campo bg-campo text-3xl font-bold tabular-nums outline-principal transition-colors nth-4:mr-2 motion-reduce:transition-none',
+                'pointer-events-none relative flex min-w-0 flex-1 items-center justify-center rounded-pequenio border border-borde-campo bg-campo text-3xl font-bold tabular-nums outline-principal transition-colors nth-4:mr-2 motion-reduce:transition-none',
                 'group-focus-within:data-actual:border-principal group-focus-within:data-actual:outline-3',
-                'group-has-aria-invalid:border-tinta group-has-aria-invalid:inset-ring group-has-aria-invalid:inset-ring-tinta',
+                'group-has-aria-invalid:border-peligro group-has-aria-invalid:inset-ring group-has-aria-invalid:inset-ring-peligro',
                 estaComprobando && 'animate-pulse bg-apagado motion-reduce:animate-none',
               )}
             >

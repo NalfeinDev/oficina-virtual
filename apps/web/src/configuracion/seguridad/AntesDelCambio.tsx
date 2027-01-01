@@ -28,9 +28,9 @@ export function AntesDelCambio({
 
   return (
     <MarcoDeAcceso titulo={titulo} frase={frase} enfocaElTitulo>
-      <div className="flex flex-col gap-3 text-base leading-6">{children}</div>
+      <div className="flex flex-col gap-2 text-base leading-6">{children}</div>
       <AvisoDelFormulario mensaje={aviso} />
-      <Button className="mt-3" estaCargando={estaCargando} onClick={alSeguir}>
+      <Button className="mt-2" estaCargando={estaCargando} onClick={alSeguir}>
         {boton}
       </Button>
       <Button variant="suave" onClick={cancelar}>

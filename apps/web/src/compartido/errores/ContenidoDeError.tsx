@@ -36,10 +36,10 @@ export function ContenidoDeError({
         {frase}
       </p>
       <FirmaDeError quien={quien} />
-      <div className="mt-3 text-base leading-6 text-balance text-tinta-suave bajo:mt-1">
+      <div className="mt-2 text-base leading-6 text-balance text-tinta-suave">
         {renderExplicacion(explicacion)}
       </div>
-      <div className="mt-6 flex flex-col items-center gap-3 bajo:mt-3">
+      <div className="mt-6 flex flex-col items-center gap-2 bajo:mt-2">
         {esperaEnSegundos > 0 ? (
           <BotonConEspera texto={boton} esperaEnSegundos={esperaEnSegundos} alPulsar={alPulsar} />
         ) : (

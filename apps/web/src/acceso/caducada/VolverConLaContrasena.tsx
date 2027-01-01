@@ -37,7 +37,7 @@ export function VolverConLaContrasena({
         readOnly
         className="pr-32"
         boton={
-          <Button variant="suave" className="px-3" onClick={alNoSerElla}>
+          <Button variant="suave" size="enCampo" onClick={alNoSerElla}>
             No soy yo
           </Button>
         }

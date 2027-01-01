@@ -33,7 +33,7 @@ export function PaginaContrasenaOlvidada() {
       frase="Nos pasa a todos. Dime tu correo y te mando un enlace para elegir otra."
       asomado={<PersonajeAsomado personaje="kiro-asomado" />}
     >
-      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-5">
+      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-6">
         <CampoConAviso aviso={error ? redactarError(error) : undefined}>
           <Campo
             etiqueta="Correo"

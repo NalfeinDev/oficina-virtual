@@ -7,7 +7,7 @@ export function Esperando({ children }: { children: string }) {
   return (
     <SobreLaOficina>
       <Tarjeta asomado={<span />}>
-        <div className="relative flex min-h-107 items-center justify-center gap-3 justo:min-h-105.5">
+        <div className="relative flex min-h-110 items-center justify-center gap-2 justo:min-h-104">
           <span className={PUNTO} />
           <span className={PUNTO} />
           <span className={PUNTO} />

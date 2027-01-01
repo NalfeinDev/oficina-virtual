@@ -23,7 +23,7 @@ export function MarcoDeAcceso({
     <SobreLaOficina>
       <Tarjeta asomado={asomado}>
         <CabeceraDeAcceso titulo={titulo} frase={frase} enfocaElTitulo={enfocaElTitulo} />
-        <div className="flex flex-col gap-4 justo:gap-3">{children}</div>
+        <div className="flex flex-col gap-4">{children}</div>
       </Tarjeta>
     </SobreLaOficina>
   );

@@ -34,7 +34,7 @@ export function GuardarLosCodigos({
   return (
     <MarcoDeAcceso titulo={titulo} frase={frase} enfocaElTitulo={enfocaElTitulo}>
       {encabezado}
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-6 gap-y-2 py-2 font-mono text-base">
+      <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-6 gap-y-2 font-mono text-base">
         {codigos.map((codigo) => (
           <li key={codigo} className="select-all">
             {codigo}
@@ -44,7 +44,7 @@ export function GuardarLosCodigos({
       <p className="text-base leading-6 text-balance">
         Guárdalos en papel o en el ordenador, no en el móvil.
       </p>
-      <div className="-mx-5 flex flex-wrap justify-between">
+      <div className="-mx-4 flex flex-wrap justify-between">
         <BotonDeCopiar texto={codigos.join('\n')} etiqueta="Copiar los códigos" />
         <Button variant="suave" onClick={descargar}>
           <Download aria-hidden className="size-4" />

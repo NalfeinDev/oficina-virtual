@@ -43,7 +43,7 @@ export function DialogoDeConfirmar({
           ))}
         </AlertDialogDescription>
         <AvisoDelFormulario mensaje={redactarFallo(error)} />
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="mt-2 flex flex-col gap-2">
           <Button estaCargando={estaCargando} onClick={alConfirmar}>
             {boton}
           </Button>

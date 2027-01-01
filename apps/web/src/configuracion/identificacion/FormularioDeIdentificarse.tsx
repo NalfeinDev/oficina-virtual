@@ -47,7 +47,7 @@ export function FormularioDeIdentificarse({
           alCompletar={() => enviar()}
         />
         <AvisoDelFormulario mensaje={redactarFallo(formulario.errorGeneral)} />
-        <Button variant="suave" className="-mx-5 self-start" onClick={formulario.cambiarDeMedio}>
+        <Button variant="suave" className="-mx-4 self-start" onClick={formulario.cambiarDeMedio}>
           {CAMBIAR_DE_MEDIO[medio]}
         </Button>
       </div>

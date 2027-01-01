@@ -9,7 +9,7 @@ export function IdentificadorDeError({ identificador }: { identificador: string 
 
   return (
     <div className="text-center text-sm text-tinta-suave">
-      <p className="-mb-3.5 flex flex-wrap items-center justify-center gap-x-1">
+      <p className="-mb-4 flex flex-wrap items-center justify-center gap-x-1">
         Código del error: <code className="break-all select-all">{identificador}</code>
         <Button variant="suave" size="icono" aria-label="Copiar el código" onClick={copiar}>
           <Copy aria-hidden className="size-4" />

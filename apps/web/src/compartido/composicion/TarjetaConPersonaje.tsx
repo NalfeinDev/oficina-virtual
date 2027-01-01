@@ -37,7 +37,7 @@ export function TarjetaConPersonaje({
       >
         {personaje}
       </div>
-      <div className="relative col-start-1 row-start-3 animate-tarjeta px-6 pt-3 pb-6 motion-reduce:animate-none lateral:px-10 lateral:pb-10 bajo:pt-2 bajo:pb-6">
+      <div className="relative col-start-1 row-start-3 animate-tarjeta px-6 pt-4 pb-6 motion-reduce:animate-none lateral:px-10 lateral:pb-10 bajo:pt-2 bajo:pb-6">
         {children}
       </div>
     </div>

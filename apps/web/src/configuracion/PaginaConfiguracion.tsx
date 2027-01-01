@@ -27,7 +27,7 @@ export function PaginaConfiguracion() {
               <ArrowLeft aria-hidden className="size-5" />
               Volver a la oficina
             </Link>
-            <div className="text-3xl font-extrabold lateral:text-[2.125rem]/[1.15]">
+            <div className="text-3xl font-extrabold">
               <TituloConFoco>Configuración</TituloConFoco>
             </div>
           </header>
