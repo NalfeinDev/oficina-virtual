@@ -10,7 +10,7 @@ export function GuardarLosCodigosNuevos({ codigos, alAcabar }: PropiedadesGuarda
     <GuardarLosCodigos
       enfocaElTitulo
       titulo="Guarda tus códigos nuevos"
-      frase="Los de antes ya no valen. Cada uno sirve una vez, por si te quedas sin el móvil."
+      frase="Los de antes ya no valen. Cada uno sirve una vez. No se vuelven a enseñar."
       textoDeSeguir="Volver a Configuración"
       codigos={codigos}
       alAcabar={alAcabar}

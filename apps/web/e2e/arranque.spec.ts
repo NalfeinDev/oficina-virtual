@@ -6,7 +6,7 @@ import { abrirConRedLenta, type Color } from './apoyo/fotogramas.js';
 import { prueba, pruebaConSesion } from './apoyo/prueba.js';
 
 const MAS_CLARO_EN_OSCURO = 110;
-const FONDO_DE_LA_OFICINA = '246,239,230';
+const FONDO_DE_LA_OFICINA = [246, 239, 230];
 const ENLACE = 'a'.repeat(43);
 
 const MARGEN_EN_PIXELES = 6;
@@ -50,13 +50,18 @@ for (const ruta of ['/configuracion', '/esto-no-existe', '/esto/tampoco']) {
 }
 
 pruebaConSesion(
-  'la oficina pasa del fondo oscuro al suyo, sin blanco en medio',
+  'la oficina se aclara poco a poco desde el fondo oscuro, sin blanco en medio',
   async ({ page }) => {
     const esquinas = await abrirConRedLenta(page, '/', () =>
       expect(page.getByRole('figure', { name: /nueve zonas/ })).toBeVisible({ timeout: 30_000 }),
     );
 
-    expect(claros(esquinas).filter((color) => color !== FONDO_DE_LA_OFICINA)).toEqual([]);
+    const masClaros = esquinas.filter((color) => !esOscuro(color));
+    const intermedios = masClaros.filter((color) => String(color) !== String(FONDO_DE_LA_OFICINA));
+    expect(intermedios.length).toBeGreaterThan(1);
+    for (const color of intermedios) {
+      expect(color.every((canal, posicion) => canal <= FONDO_DE_LA_OFICINA[posicion]!)).toBe(true);
+    }
   },
 );
 

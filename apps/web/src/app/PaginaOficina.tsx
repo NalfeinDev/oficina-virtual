@@ -16,6 +16,16 @@ export function PaginaOficina() {
       <OficinaVista elegido={elegido} claveDelViaje={claveDelViaje} alElegir={elegir} />
       <PanelDeDepartamento elegido={elegido} alCerrar={() => elegir(undefined)} />
       <AvisoDeConexion />
+      <FundidoDesdeLaOscuridad />
     </main>
+  );
+}
+
+function FundidoDesdeLaOscuridad() {
+  return (
+    <div
+      aria-hidden
+      className="sobre-cristal pointer-events-none fixed inset-0 z-50 hidden animate-aclarar bg-pared motion-safe:dark:block"
+    />
   );
 }
