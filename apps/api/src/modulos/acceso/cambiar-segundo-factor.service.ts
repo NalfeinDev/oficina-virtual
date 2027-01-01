@@ -8,7 +8,7 @@ import type { Entorno } from '../../configuracion/entorno.js';
 import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
-import { CierreService } from './cierre.service.js';
+import { CierreService, type NavegadorQueSigue } from './cierre.service.js';
 import type { Paso } from './decoradores/paso.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
 import { PasosRepository } from './pasos.repository.js';
@@ -23,8 +23,7 @@ import {
 import { buscarIntervalo, crearSecretoTotp, presentarSecretoTotp } from './reglas/totp.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
-interface SegundoFactorCambiado {
-  identificador: string;
+interface SegundoFactorCambiado extends NavegadorQueSigue {
   codigos: string[];
 }
 
@@ -95,7 +94,7 @@ export class CambiarSegundoFactorService {
         transaccion,
       );
       const codigos = await this.recuperacion.renovar(usuariaId, transaccion);
-      return { codigos, identificador: await this.cierre.cerrarLoDemas(sesion, transaccion) };
+      return { codigos, ...(await this.cierre.cerrarLoDemas(sesion, transaccion)) };
     });
     this.avisos.avisar(usuariaId, 'segundo_factor_cambiado');
     return cambiado;

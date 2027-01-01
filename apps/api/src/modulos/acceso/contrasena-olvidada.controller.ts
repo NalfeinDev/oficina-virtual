@@ -13,7 +13,7 @@ import { Origen, type OrigenDeLaPeticion } from '../../comun/decoradores/origen-
 import { Publica } from '../../comun/decoradores/publica.js';
 import { LimiteEstricto } from '../../comun/guards/limite-de-peticiones.js';
 import { ContrasenaOlvidadaService } from './contrasena-olvidada.service.js';
-import { quitarCookie } from './cookies.js';
+import { ponerCookie, quitarCookie } from './cookies.js';
 
 @Controller('acceso/contrasena')
 export class ContrasenaOlvidadaController {
@@ -50,9 +50,9 @@ export class ContrasenaOlvidadaController {
     @Origen() origen: OrigenDeLaPeticion,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<void> {
-    await this.olvidada.restablecer(datos, origen);
+    const conocido = await this.olvidada.restablecer(datos, origen);
     quitarCookie(respuesta, 'sesion');
     quitarCookie(respuesta, 'dispositivo');
-    quitarCookie(respuesta, 'conocido');
+    ponerCookie(respuesta, 'conocido', conocido);
   }
 }

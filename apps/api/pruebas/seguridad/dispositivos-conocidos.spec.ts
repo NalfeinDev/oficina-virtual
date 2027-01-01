@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ContrasenasFiltradasService } from '../../src/infraestructura/contrasenas-filtradas/contrasenas-filtradas.service.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import type { Navegador } from '../apoyo/navegador.js';
+import { crearEnlace } from '../fabricas/enlace.js';
 import { codigoDe, CONTRASENA } from '../fabricas/usuaria.js';
 
 const NUEVA = 'siete barcos de papel';
@@ -90,16 +91,46 @@ it('la de otra usuaria no evita el aviso', async () => {
   expect(await volverAEntrar(ajeno)).toEqual([AVISO]);
 });
 
-it('al cambiar la contraseña se olvidan, también la de quien la cambia', async () => {
-  const otro = await api.entrarDelTodo();
-  const este = await api.entrarOtraVez();
+async function cambiarLaContrasena(navegador: Navegador) {
+  return navegador.cambiar('/contrasena', { contrasena: NUEVA });
+}
 
-  expect((await este.cambiar('/contrasena', { contrasena: NUEVA })).status).toBe(204);
+async function cambiarDeMovil(navegador: Navegador) {
+  const { secreto } = (await navegador.enviar('/segundo-factor')).body;
+  api.usuaria = { ...api.usuaria, secreto };
+  return navegador.enviar('/segundo-factor/confirmar', {
+    codigo: codigoDe(api.usuaria, api.ahora),
+  });
+}
 
-  expect(este.cookies['__Host-conocido']).toBe('');
-  expect(await api.contar('dispositivos_conocidos')).toBe(0);
-  expect(await volverAEntrar(otro, NUEVA)).toEqual([AVISO]);
-});
+async function recuperarLaContrasena(navegador: Navegador) {
+  const secreto = await crearEnlace(api.aplicacion, api.usuaria.id, 'recuperar_contrasena');
+  api.pasar(MEDIO_MINUTO);
+  const codigo = codigoDe(api.usuaria, api.ahora);
+  return navegador.enviar('/contrasena/restablecer', { secreto, codigo, contrasena: NUEVA });
+}
+
+it.each([
+  { cambio: 'cambiar la contraseña', hacer: cambiarLaContrasena, contrasena: NUEVA },
+  { cambio: 'cambiar de móvil', hacer: cambiarDeMovil, contrasena: CONTRASENA },
+  { cambio: 'recuperar la contraseña', hacer: recuperarLaContrasena, contrasena: NUEVA },
+])(
+  'al $cambio solo se sigue conociendo el navegador que lo hace, y vuelve a pedir el código',
+  async ({ hacer, contrasena }) => {
+    const otro = await api.entrarDelTodo({ confiar: true });
+    const este = await api.entrarOtraVez({ confiar: true });
+    const anterior = este.cookies['__Host-conocido'];
+
+    expect((await hacer(este)).ok).toBe(true);
+
+    expect(este.cookies['__Host-conocido']).not.toBe(anterior);
+    expect(este.cookies['__Host-dispositivo']).toBe('');
+    expect(await api.contar('dispositivos_conocidos')).toBe(1);
+    expect(await volverAEntrar(este, contrasena)).toEqual([]);
+    expect(await volverAEntrar(otro, contrasena)).toEqual([AVISO]);
+    expect(await volverAEntrar(api.navegador(), contrasena)).toEqual([AVISO]);
+  },
+);
 
 it('al olvidar un dispositivo se olvida solo ese navegador', async () => {
   const otro = await api.entrarDelTodo({ confiar: true });

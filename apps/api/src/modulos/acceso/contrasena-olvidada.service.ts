@@ -23,6 +23,11 @@ import type { ContrasenaGuardada } from './reglas/cuenta-activa.js';
 import { type MedioDelSegundoFactor, SegundoFactorService } from './segundo-factor.service.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
+interface Restablecida {
+  medio: MedioDelSegundoFactor;
+  conocido: string;
+}
+
 interface Restablecimiento {
   enlace: EnlaceVivo;
   codigo: string;
@@ -75,7 +80,7 @@ export class ContrasenaOlvidadaService {
   async restablecer(
     { secreto, codigo, contrasena }: Restablecer,
     { ip, peticionId }: OrigenDeLaPeticion,
-  ): Promise<void> {
+  ): Promise<string> {
     const enlace = await this.#exigirEnlace(secreto, ip);
     const { usuariaId } = enlace;
     const datos = await this.usuarias.leerPresentacion(usuariaId);
@@ -84,16 +89,19 @@ export class ContrasenaOlvidadaService {
     const propios = this.intentos.contadoresPropios('restablecer', usuariaId);
     const contadores = [...propios, ...this.intentos.contadoresDe(datos.correo, ip)];
 
-    const medio = await this.intentos.intentar(
+    const restablecida = await this.intentos.intentar(
       propios,
       () => this.#guardar({ enlace, codigo, nueva, contadores, peticionId }),
       (haAgotadoLosLibres) => {
         if (haAgotadoLosLibres) this.avisos.avisar(usuariaId, 'varios_fallos');
       },
     );
-    if (!medio) await this.#rechazar(usuariaId, peticionId);
+    if (!restablecida) return this.#rechazar(usuariaId, peticionId);
     this.avisos.avisar(usuariaId, 'contrasena_cambiada');
-    if (medio === 'recuperacion') this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado');
+    if (restablecida.medio === 'recuperacion') {
+      this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado');
+    }
+    return restablecida.conocido;
   }
 
   async #exigirEnlace(secreto: string, ip: string): Promise<EnlaceVivo> {
@@ -112,7 +120,7 @@ export class ContrasenaOlvidadaService {
     return { para: correo, ...escribirCartaDeRecuperar(direccion, this.reloj.ahora()) };
   }
 
-  #guardar(datos: Restablecimiento): Promise<MedioDelSegundoFactor | undefined> {
+  #guardar(datos: Restablecimiento): Promise<Restablecida | undefined> {
     const { enlace, codigo, peticionId } = datos;
     return this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(enlace.usuariaId, transaccion);
@@ -122,8 +130,9 @@ export class ContrasenaOlvidadaService {
         peticionId,
         transaccion,
       );
-      if (medio) await this.#cambiarYCerrarTodo(datos, transaccion);
-      return medio;
+      if (!medio) return undefined;
+      await this.#cambiarYCerrarTodo(datos, transaccion);
+      return { medio, conocido: await this.cierre.volverAConocer(enlace.usuariaId, transaccion) };
     });
   }
 
