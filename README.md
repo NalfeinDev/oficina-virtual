@@ -10,7 +10,7 @@ Una oficina virtual en 3D para organizar la vida personal de una sola persona. C
 
 ## Qué se puede hacer ya
 
-- Crear la cuenta en tres pasos, desde el enlace que da el servidor: contraseña, código del móvil y códigos de recuperación.
+- Crear la cuenta en tres pasos, desde la invitación que crea el servidor: contraseña, código del móvil y códigos de recuperación.
 - Entrar con contraseña y código, o con un código de recuperación si falta el móvil. Cambiar una contraseña olvidada desde la web todavía no se puede: la API ya lo hace y falta la pantalla.
 - Ver la oficina completa: nueve departamentos, cada uno con su color, sus muebles y su rótulo, y al fondo una cafetería y una sala de juegos.
 - Elegir un departamento con un clic en su zona o desde la lista. La cámara se acerca y se abre su panel, a la derecha o desde abajo según el ancho de la ventana. De momento solo presenta a su personaje y dice que está en obras.
@@ -70,7 +70,7 @@ La contraseña sola no abre nada: da un paso intermedio de 5 minutos que solo si
 
 ### No hay registro: la cuenta se crea desde el servidor
 
-`pnpm usuaria:alta` pregunta el correo y el nombre y enseña un enlace que vale 30 minutos. Se enseña una vez, en una pantalla aparte que desaparece, y en la base solo queda su hash. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Su secreto va detrás de `#`, que el navegador nunca manda al servidor, y la web lo quita de la barra en cuanto lo lee. El QR del segundo factor se dibuja en el propio navegador. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
+`pnpm usuaria:alta` pregunta el correo y el nombre, y si se manda la invitación por correo. Por correo vale 24 horas; si no, enseña un enlace que vale 30 minutos, una sola vez y en una pantalla aparte que desaparece. En la base solo queda su hash. Si el correo no sale, no se guarda nada y se puede reintentar. El alta de una cuenta que ya existe solo se rehace con el enlace de la terminal: por correo, quien entrara en ese buzón se quedaría con la cuenta. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Su secreto va detrás de `#`, que el navegador nunca manda al servidor, y la web lo quita de la barra en cuanto lo lee. El QR del segundo factor se dibuja en el propio navegador. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
 
 ### Recuperar la cuenta no rebaja la seguridad
 
@@ -154,7 +154,7 @@ Falta también la clave con la que se cifran los datos sensibles, `CLAVES_DE_CIF
 
 Y por último `PIMIENTAS`, el secreto que refuerza las contraseñas. Tiene el mismo formato y debe ser otro distinto: `1:` y 64 cifras nuevas. Si se pierde, ninguna contraseña guardada vuelve a servir.
 
-`CORREO_SALIENTE`, `CORREO_REMITENTE` y `CORREO_DE_CONTACTO` ya sirven para desarrollar. El de contacto es a quien se le pide ayuda, y aparece en algunos correos. Fuera de este equipo, el servidor se escribe como `smtps://usuario:contraseña@servidor:465`; con `smtp://` se exige STARTTLS.
+`CORREO_SALIENTE`, `CORREO_REMITENTE`, `CORREO_DE_CONTACTO` y `NOMBRE_DE_CONTACTO` ya sirven para desarrollar. El contacto es quien invita y a quien se pide ayuda, y aparece en los correos. Fuera de este equipo, el servidor se escribe como `smtps://usuario:contraseña@servidor:465`; con `smtp://` se exige STARTTLS.
 
 **3. Arrancar**
 
@@ -174,7 +174,7 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm medir` | Compila la web y la abre con un medidor de fps. Necesita `pnpm dev` en marcha y haber entrado antes. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
 | `pnpm bd:migrar` | Aplica las migraciones pendientes. `pnpm dev` ya lo hace |
 | `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
-| `pnpm usuaria:alta` | Crea la cuenta, o la rehace, y enseña el enlace para terminar el alta |
+| `pnpm usuaria:alta` | Crea la cuenta, o la rehace: manda la invitación por correo o enseña el enlace |
 | `pnpm clave:cambiar` | Cifra de nuevo los datos sensibles con la clave más reciente |
 | `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
 | `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |

@@ -84,6 +84,7 @@ const esquemaEntorno = z
     CORREO_SALIENTE: esquemaServidorDeCorreo,
     CORREO_REMITENTE: z.email(),
     CORREO_DE_CONTACTO: z.email(),
+    NOMBRE_DE_CONTACTO: z.string().trim().min(1),
     ORIGEN_PUBLICO: z.string().refine(esUnOrigenSeguro),
     PROXIES_DE_CONFIANZA: z
       .string()

@@ -17,7 +17,8 @@ export class AvisosDeSeguridadService {
   ) {}
 
   avisar(usuariaId: string, tipo: TipoDeAviso, navegador?: string): void {
-    const { ORIGEN_PUBLICO: oficina, CORREO_DE_CONTACTO: contacto } = this.entorno;
+    const { ORIGEN_PUBLICO: oficina, CORREO_DE_CONTACTO, NOMBRE_DE_CONTACTO } = this.entorno;
+    const contacto = `${NOMBRE_DE_CONTACTO}: ${CORREO_DE_CONTACTO}`;
     const cuando = this.reloj.ahora();
     this.envios.encargar(async () => {
       const { correo } = await this.usuarias.leerPresentacion(usuariaId);

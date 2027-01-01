@@ -43,7 +43,7 @@ const AVISOS = {
       ),
     ],
     despedida: 'Nos vemos dentro,',
-    pie: [cuando, `¿No has sido tú? Escríbele a Ignacio: ${contacto}`],
+    pie: [cuando, `¿No has sido tú? Escríbele a ${contacto}`],
   }),
   cuenta_rehecha: ({ cuando, contacto }) => ({
     asunto: 'Tu oficina tiene llaves nuevas',
@@ -54,7 +54,7 @@ const AVISOS = {
       recuadro(
         'Lo de antes ya no vale: ni la contraseña, ni el código del móvil, ni los de recuperación. Donde tuvieras la oficina abierta, habrá que entrar otra vez.',
       ),
-      siNoHasSidoTu(`Escríbele cuanto antes a Ignacio: ${contacto}`),
+      siNoHasSidoTu(`Escríbele cuanto antes a ${contacto}`),
     ],
     despedida: 'Nos vemos dentro,',
     pie: [cuando],
@@ -68,7 +68,7 @@ const AVISOS = {
       frase('Tu contraseña ya está cambiada, y he cerrado las demás sesiones.'),
       recuadro('La próxima vez que entres te pediré también el código del móvil.'),
       siNoHasSidoTu(
-        `Abre la oficina escribiendo tú la dirección, pulsa «He olvidado la contraseña» y elige otra. Si no puedes, escríbele a Ignacio: ${contacto}`,
+        `Abre la oficina escribiendo tú la dirección, pulsa «He olvidado la contraseña» y elige otra. Si no puedes, escríbele a ${contacto}`,
       ),
     ],
     despedida: 'Todo bien cerrado,',
@@ -131,7 +131,7 @@ const AVISOS = {
       recuadro(
         'También tienes diez códigos de recuperación nuevos: guárdalos y tira los viejos. Y he cerrado las demás sesiones.',
       ),
-      siNoHasSidoTu(`Escríbele cuanto antes a Ignacio, para que cierre tu oficina: ${contacto}`),
+      siNoHasSidoTu(`Para que cierre tu oficina, escríbele cuanto antes a ${contacto}`),
     ],
     despedida: 'Todo bien cerrado,',
     pie: [cuando],

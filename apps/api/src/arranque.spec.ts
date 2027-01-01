@@ -15,6 +15,7 @@ const ENTORNO = {
   CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
   CORREO_REMITENTE: 'oficina@ejemplo.test',
   CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
+  NOMBRE_DE_CONTACTO: 'Leo',
   ORIGEN_PUBLICO: 'http://localhost:5173',
 };
 

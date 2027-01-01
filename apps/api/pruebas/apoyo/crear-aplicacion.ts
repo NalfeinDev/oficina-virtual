@@ -33,6 +33,7 @@ const ENTORNO_SIN_BASE: Entorno = {
   },
   CORREO_REMITENTE: 'oficina@ejemplo.test',
   CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
+  NOMBRE_DE_CONTACTO: 'Leo',
   ORIGEN_PUBLICO: ORIGEN,
   PROXIES_DE_CONFIANZA: [],
 };

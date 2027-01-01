@@ -10,6 +10,7 @@ const ENLACE = /https:\/\/\S+\/alta#\S+/;
 const RESPUESTAS = [
   { pregunta: 'Correo: ', respuesta: CORREO },
   { pregunta: 'Nombre: ', respuesta: NOMBRE },
+  { pregunta: 'por correo? (sí/no) ', respuesta: 'no' },
   { pregunta: '(sí/no) ', respuesta: 'sí' },
   { pregunta: 'desaparecerá de la pantalla. ', respuesta: '' },
 ];

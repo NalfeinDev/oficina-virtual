@@ -6,7 +6,7 @@ const CUANDO = new Date('2026-12-31T23:30:00Z');
 const FECHA = 'Cuándo: viernes, 1 de enero de 2027, 0:30 (hora de Madrid)';
 const IPHONE = 'Mozilla/5.0 (iPhone) Version/19.0 Safari/604.1';
 const OFICINA = 'https://oficina.test';
-const CONTACTO = 'ayuda@ejemplo.test';
+const CONTACTO = 'Leo: ayuda@ejemplo.test';
 const DETALLES = { cuando: CUANDO, oficina: OFICINA, contacto: CONTACTO };
 
 const AVISOS_DE_SEGURIDAD = [
@@ -57,7 +57,7 @@ it('al rehacer el alta, Kiro explica que lo de antes ya no vale, sin enlaces', (
 
   expect(deParteDe).toBe('Kiro');
   expect(texto).toContain('Lo de antes ya no vale');
-  expect(texto).toContain(`¿No has sido tú? Escríbele cuanto antes a Ignacio: ${CONTACTO}`);
+  expect(texto).toContain(`¿No has sido tú? Escríbele cuanto antes a ${CONTACTO}`);
   expect(texto + html).not.toMatch(/https?:|href|<a/);
 });
 

@@ -17,6 +17,7 @@ import { EnlacesService } from './enlaces.service.js';
 import { EntrarService } from './entrar.service.js';
 import { IntentosRepository } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
+import { InvitacionesService } from './invitaciones.service.js';
 import { LimpiezaRepository } from './limpieza.repository.js';
 import { LimpiezaService } from './limpieza.service.js';
 import { LimpiezaTarea } from './limpieza.tarea.js';
@@ -74,6 +75,7 @@ import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
     EntrarService,
     IntentosRepository,
     IntentosService,
+    InvitacionesService,
     LimpiezaRepository,
     LimpiezaService,
     LimpiezaTarea,

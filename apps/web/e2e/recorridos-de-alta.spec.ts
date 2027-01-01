@@ -71,7 +71,7 @@ prueba('un enlace anterior ya no vale, y se explica', async ({ page }) => {
   await crearCuenta();
   await page.goto(anterior);
 
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('pide otro');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Pídele otra a Ignacio');
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
   await page.getByRole('button', { name: 'Ir a entrar' }).click();
   await expect(page).toHaveURL('/entrar');

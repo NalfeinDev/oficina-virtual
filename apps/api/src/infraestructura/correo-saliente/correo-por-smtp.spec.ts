@@ -28,6 +28,7 @@ beforeEach(async () => {
     CORREO_SALIENTE: `smtp://127.0.0.1:${smtp.puerto}`,
     CORREO_REMITENTE: 'oficina@ejemplo.test',
     CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
+    NOMBRE_DE_CONTACTO: 'Leo',
     ORIGEN_PUBLICO: 'https://oficina.test',
     PROXIES_DE_CONFIANZA: '10.0.0.1',
   });

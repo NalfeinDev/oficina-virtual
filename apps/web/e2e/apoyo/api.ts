@@ -17,6 +17,7 @@ export const ENTORNO_DE_LA_API = {
   CORREO_SALIENTE: `smtp://${DIRECCION_LOCAL}:${PUERTO_CORREO}`,
   CORREO_REMITENTE: 'oficina@ejemplo.test',
   CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
+  NOMBRE_DE_CONTACTO: 'Leo',
 };
 
 export class ApiDePruebas {

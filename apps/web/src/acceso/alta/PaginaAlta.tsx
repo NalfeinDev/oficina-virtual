@@ -4,6 +4,7 @@ import { describirFallo } from '../../compartido/api/contar-fallos';
 import { tieneCodigo } from '../../compartido/api/error-de-api';
 import { Esperando } from '../../compartido/composicion/Esperando';
 import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
+import { InvitacionQueNoVale } from './InvitacionQueNoVale';
 import { PasosDelAlta } from './PasosDelAlta';
 import { useEnlaceDeAlta } from './useEnlaceDeAlta';
 
@@ -17,7 +18,7 @@ export function PaginaAlta() {
     return <Esperando>Preparando tu sitio…</Esperando>;
   }
   if (tieneCodigo(error, 'ENLACE_NO_VALIDO')) {
-    return <PaginaDeError fallo="enlaceQueNoVale" alPulsar={irAEntrar} />;
+    return <InvitacionQueNoVale error={error} />;
   }
   if (error && !tieneCodigo(error, 'DATOS_NO_VALIDOS')) {
     return <PaginaDeError {...describirFallo(error)} alPulsar={reintentar} />;

@@ -13,6 +13,7 @@ import { envolverEnPagina } from './pagina-de-la-carta.js';
 
 const ALTO_DEL_DIBUJO = 200;
 const ANCHO_DEL_DIBUJO = {
+  'kiro-asomado': 198,
   'kiro-puerta': 168,
   'clara-avion': 199,
   'vera-llave': 160,

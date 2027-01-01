@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { type Firmante, FIRMANTES } from './firmantes.js';
 
 const CARPETA = new URL('../../../imagenes/correo/', import.meta.url);
-const DIBUJOS = ['kiro-puerta', 'clara-avion', 'vera-llave'] as const;
+const DIBUJOS = ['kiro-asomado', 'kiro-puerta', 'clara-avion', 'vera-llave'] as const;
 
 export type Dibujo = (typeof DIBUJOS)[number];
 export type Imagen = Dibujo | `${Firmante}-retrato`;

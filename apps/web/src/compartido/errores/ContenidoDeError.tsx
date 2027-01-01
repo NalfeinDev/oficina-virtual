@@ -9,6 +9,7 @@ import { IdentificadorDeError } from './IdentificadorDeError';
 export interface DetallesDelError {
   fallo: Fallo;
   alPulsar: () => void;
+  explicacion?: string;
   identificador?: string | undefined;
   esperaEnSegundos?: number | undefined;
   children?: ReactNode;
@@ -21,12 +22,13 @@ interface PropiedadesContenidoDeError extends DetallesDelError {
 export function ContenidoDeError({
   fallo,
   alPulsar,
+  explicacion = FALLOS[fallo].explicacion,
   identificador,
   esperaEnSegundos = 0,
   children,
   renderExplicacion,
 }: PropiedadesContenidoDeError) {
-  const { quien, frase, explicacion, boton } = FALLOS[fallo];
+  const { quien, frase, boton } = FALLOS[fallo];
 
   return (
     <div className="flex flex-col items-center text-center">

@@ -2,10 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { crearEnlaceDeAlta, leerCuentaExistente } from '../../src/comandos/alta/enlace-de-alta.js';
-import { Reloj } from '../../src/comun/fechas/reloj.js';
 import { ContrasenasFiltradasService } from '../../src/infraestructura/contrasenas-filtradas/contrasenas-filtradas.service.js';
-import { PrismaService } from '../../src/infraestructura/prisma/prisma.service.js';
+import { InvitacionesService } from '../../src/modulos/acceso/invitaciones.service.js';
 import { crearTotp } from '../../src/modulos/acceso/reglas/totp.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import { listarRutas } from '../apoyo/rutas.js';
@@ -101,6 +99,45 @@ it('el enlace vale a los 29:59 y no a los 30:00, y el paso caduca con él', asyn
   expect((await api.navegador().enviar('/alta/abrir', { secreto })).status).toBe(401);
   const { body } = await navegador.enviar('/alta/contrasena', { contrasena: NUEVA });
   expect(body.codigo).toBe('ALTA_CADUCADA');
+});
+
+async function recibirInvitacion() {
+  await api.base.query('DELETE FROM usuarias');
+  const invitaciones = api.aplicacion.get(InvitacionesService, { strict: false });
+  const datos = { correo: 'leo@ejemplo.test', nombre: 'Leo' };
+  await invitaciones.enviarPorCorreo(datos, await invitaciones.buscarCuenta());
+  const [carta] = (await api.leerCartas()).splice(0);
+  return /alta#([\w-]{43})/.exec(carta?.texto ?? '')?.[1] ?? '';
+}
+
+it('la invitación por correo vale 24 horas, el paso 30 minutos, y no sale en los registros', async () => {
+  const secreto = await recibirInvitacion();
+  const navegador = api.navegador();
+  expect((await navegador.enviar('/alta/abrir', { secreto })).status).toBe(200);
+  api.pasar(30 * MINUTO);
+  const { body } = await navegador.enviar('/alta/contrasena', { contrasena: NUEVA });
+  expect(body.codigo).toBe('ALTA_CADUCADA');
+
+  api.pasar(23.5 * 60 * MINUTO - 1000);
+  expect((await navegador.enviar('/alta/abrir', { secreto })).status).toBe(200);
+  api.pasar(1000);
+  expect((await navegador.enviar('/alta/abrir', { secreto })).status).toBe(401);
+
+  expect(secreto).toHaveLength(43);
+  expect(JSON.stringify(api.lineas)).not.toContain(secreto);
+  await api.base.query('DELETE FROM usuarias');
+});
+
+it('una cuenta activa no se puede rehacer por correo', async () => {
+  const invitaciones = api.aplicacion.get(InvitacionesService, { strict: false });
+  const cuenta = await invitaciones.buscarCuenta();
+  const datos = { correo: api.usuaria.correo, nombre: 'Vera' };
+
+  await expect(invitaciones.enviarPorCorreo(datos, cuenta)).rejects.toThrow('cuenta activa');
+  await expect(invitaciones.enviarPorCorreo(datos, undefined)).rejects.toThrow('ha cambiado');
+
+  expect(await api.leerCartas()).toEqual([]);
+  expect(await api.contar('enlaces_un_uso')).toBe(0);
 });
 
 it('un enlace de recuperar no sirve de alta', async () => {
@@ -202,18 +239,13 @@ it('ninguna ruta crea cuentas ni enlaces de alta', () => {
 
 it('dos comandos a la vez dejan una usuaria y un enlace vivo', async () => {
   await api.base.query('DELETE FROM usuarias');
-  const prisma = api.aplicacion.get(PrismaService, { strict: false });
+  const invitaciones = api.aplicacion.get(InvitacionesService, { strict: false });
   const crear = () =>
-    crearEnlaceDeAlta(
-      prisma,
-      new Reloj(),
-      { correo: `${randomUUID()}@ejemplo.test`, nombre: 'Vera' },
-      undefined,
-    );
+    invitaciones.crearEnlace({ correo: `${randomUUID()}@ejemplo.test`, nombre: 'Vera' }, undefined);
 
   const resultados = await Promise.allSettled([crear(), crear()]);
 
   expect(resultados.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
-  expect(await leerCuentaExistente(prisma)).toMatchObject({ estaActiva: false });
+  expect(await invitaciones.buscarCuenta()).toMatchObject({ estaActiva: false });
   expect((await api.base.query('DELETE FROM usuarias RETURNING 1')).rowCount).toBe(1);
 });

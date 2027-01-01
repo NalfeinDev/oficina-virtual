@@ -88,10 +88,12 @@ describe('el enlace', () => {
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('no está completo');
   });
 
-  it('gastado o caducado, explica cómo pedir otro y deja ir a entrar', async () => {
+  it('usada o caducada, explica a quién pedirle otra invitación y deja ir a entrar', async () => {
     simularEnvio('/alta/abrir', fallarCon('ENLACE_NO_VALIDO'));
     const { enrutador } = abrirElEnlace();
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('pide otro');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'ya se ha usado o ha caducado. Pídele otra a Ignacio.',
+    );
 
     await pulsar('Ir a entrar');
 
@@ -293,11 +295,13 @@ describe('paso 2, el código', () => {
     expect(await screen.findByText(CODIGOS[0] ?? '')).toBeVisible();
   });
 
-  it('si el tiempo se acaba, explica cómo pedir otro enlace', async () => {
+  it('si el tiempo se acaba, dice que vuelva a abrir la invitación', async () => {
     simularEnvio('/alta/terminar', fallarCon('ALTA_CADUCADA'));
     const { enrutador } = await llegarAlCodigo();
     await userEvent.type(await campoCodigo(), '123456{Enter}');
-    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('pide otro');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
+      'Vuelve a abrir la invitación',
+    );
 
     await pulsar('Ir a entrar');
 
