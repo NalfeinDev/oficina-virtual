@@ -113,7 +113,7 @@ it('un correo que no existe responde lo mismo, cuenta igual y no envía nada', a
   expect((await api.leerCartas()).every(({ para }) => para === api.usuaria.correo)).toBe(true);
 });
 
-it('tres por hora y cuenta, se escriba como se escriba el correo', async () => {
+it('tres por hora desde un sitio, se escriba como se escriba el correo', async () => {
   for (const correo of [
     api.usuaria.correo,
     api.usuaria.correo.toUpperCase(),
@@ -125,6 +125,36 @@ it('tres por hora y cuenta, se escriba como se escriba el correo', async () => {
 
   api.pasar(60 * MINUTO);
   expect((await pedir()).status).toBe(204);
+});
+
+it('quien pide enlaces desde otro sitio se gasta los suyos, y ella recibe el que pide', async () => {
+  for (let i = 0; i < 3; i += 1) await pedir(undefined, '203.0.113.7');
+  expect((await pedir(undefined, '203.0.113.7')).status).toBe(429);
+
+  expect((await restablecer(await recibirSecreto())).status).toBe(204);
+});
+
+it('desde muchas IP no le llenan el buzón: seis por hora, exista o no la cuenta', async () => {
+  for (const correo of [api.usuaria.correo, 'nadie@ejemplo.test']) {
+    const estados = [];
+    for (let i = 0; i < 12; i += 1) {
+      estados.push((await pedir(correo, `203.0.113.${i + 1}`)).status);
+    }
+    expect(estados).toEqual([...Array(6).fill(204), ...Array(6).fill(429)]);
+  }
+  expect(await api.leerCartas()).toHaveLength(6);
+});
+
+it('en un navegador donde ya ha entrado, ese ataque no le impide recibir el suyo', async () => {
+  const ella = await api.entrarDelTodo();
+  for (let i = 0; i < 7; i += 1) await pedir(undefined, `203.0.113.${i + 1}`);
+
+  const datos = { correo: api.usuaria.correo };
+  for (let i = 0; i < 3; i += 1) {
+    expect((await ella.enviar('/contrasena/olvidada', datos)).status).toBe(204);
+  }
+  expect((await ella.enviar('/contrasena/olvidada', datos)).status).toBe(429);
+  expect((await api.leerCartas()).filter(({ texto }) => ENLACE.test(texto))).toHaveLength(9);
 });
 
 it('si el correo de la cuenta real tarda, la respuesta no espera', async () => {
@@ -177,14 +207,37 @@ it('en IPv6 cuenta el bloque /64, y no más', async () => {
   expect(await pedirDesde('2001:db8:0:2::1', 'nadie10')).toBe(204);
 });
 
-it('pedir otro anula el anterior, y usado no vale', async () => {
+it('pedir otro no anula el anterior, y al usar uno dejan de valer todos', async () => {
   const primero = await recibirSecreto();
   const segundo = await recibirSecreto();
+  expect((await comprobar(segundo)).status).toBe(204);
 
-  expect((await restablecer(primero)).body.codigo).toBe('ENLACE_NO_VALIDO');
-  expect((await restablecer(segundo)).status).toBe(204);
+  expect((await restablecer(primero)).status).toBe(204);
   api.pasar(MEDIO_MINUTO);
-  expect((await restablecer(segundo)).body.codigo).toBe('ENLACE_NO_VALIDO');
+  expect(await comprobarYGuardar(primero)).toEqual(NO_VALE);
+  expect(await comprobarYGuardar(segundo)).toEqual(NO_VALE);
+});
+
+it('cada uno caduca a su hora', async () => {
+  const primero = await recibirSecreto();
+  api.pasar(10 * MINUTO);
+  const segundo = await recibirSecreto();
+
+  api.pasar(5 * MINUTO);
+  expect((await comprobar(primero)).body.codigo).toBe('ENLACE_NO_VALIDO');
+  expect((await restablecer(segundo)).status).toBe(204);
+});
+
+it('dos enlaces vivos a la vez cambian la contraseña una sola', async () => {
+  const sesion = await api.entrarDelTodo();
+  const { codigos } = (await sesion.enviar('/codigos-recuperacion')).body;
+  const secretos = [await recibirSecreto(), await recibirSecreto()];
+
+  const estados = await Promise.all(
+    secretos.map(async (secreto, i) => (await restablecer(secreto, codigos[i])).status),
+  );
+
+  expect(estados.toSorted((a, b) => a - b)).toEqual([204, 401]);
 });
 
 it('vale a los 14:59 y no a los 15:00', async () => {
@@ -228,7 +281,6 @@ it('comprobar el enlace no lo gasta, y solo dice si vale', async () => {
 it.each([
   ['usado', (secreto: string) => restablecer(secreto)],
   ['caducado', async () => api.pasar(15 * MINUTO)],
-  ['anulado por otro', () => recibirSecreto()],
 ])('un enlace %s no vale ni al comprobarlo ni al guardar', async (_, estropear) => {
   const secreto = await recibirSecreto();
   await estropear(secreto);

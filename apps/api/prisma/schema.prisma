@@ -122,6 +122,7 @@ model EnlaceUnUso {
   usuaria           Usuaria           @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
   accesosPendientes AccesoPendiente[]
 
+  @@index([usuariaId])
   @@index([caducaEn])
   @@map("enlaces_un_uso")
 }
@@ -168,6 +169,8 @@ enum TipoDeIntento {
   identificacion
   restablecer
   aviso_de_fallos
+  recuperacion_cuenta_origen
+  recuperacion_conocido
 
   @@map("tipo_intento")
 }

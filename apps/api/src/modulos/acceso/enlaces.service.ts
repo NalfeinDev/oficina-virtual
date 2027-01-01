@@ -36,7 +36,9 @@ export class EnlacesService {
   ): Promise<string> {
     const secreto = crearIdentificador();
     const ahora = this.reloj.ahora();
-    await this.enlaces.sustituir(
+    if (tipo === 'alta') await this.enlaces.borrarTodos(usuariaId, tipo, transaccion);
+    else await this.enlaces.borrarCaducados(usuariaId, tipo, ahora, transaccion);
+    await this.enlaces.guardar(
       usuariaId,
       {
         tipo,

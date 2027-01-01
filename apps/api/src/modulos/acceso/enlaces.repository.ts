@@ -21,8 +21,26 @@ export class EnlacesRepository {
     });
   }
 
-  async sustituir(usuariaId: string, enlace: EnlaceNuevo, transaccion: Transaccion): Promise<void> {
-    await transaccion.enlaceUnUso.deleteMany({ where: { usuariaId, tipo: enlace.tipo } });
+  async borrarTodos(
+    usuariaId: string,
+    tipo: TipoDeEnlace,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.enlaceUnUso.deleteMany({ where: { usuariaId, tipo } });
+  }
+
+  async borrarCaducados(
+    usuariaId: string,
+    tipo: TipoDeEnlace,
+    ahora: Date,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.enlaceUnUso.deleteMany({
+      where: { usuariaId, tipo, caducaEn: { lte: ahora } },
+    });
+  }
+
+  async guardar(usuariaId: string, enlace: EnlaceNuevo, transaccion: Transaccion): Promise<void> {
     await transaccion.enlaceUnUso.create({
       data: { usuariaId, ...enlace },
       select: { id: true },

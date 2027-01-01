@@ -8,6 +8,7 @@ import {
 import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { ConocidosRepository } from './conocidos.repository.js';
 import { MS_SIN_VER_UN_CONOCIDO, sumarMs } from './duraciones.js';
+import { NADIE } from './reglas/nadie.js';
 
 interface Conocido {
   id: string;
@@ -23,12 +24,12 @@ export class ConocidosService {
   ) {}
 
   async reconocer(
-    usuariaId: string,
+    usuariaId: string | undefined,
     identificador: string | undefined,
   ): Promise<string | undefined> {
     if (!identificador) return undefined;
     const conocido = await this.conocidos.buscarVigente(
-      usuariaId,
+      usuariaId ?? NADIE,
       resumirIdentificador(identificador),
       this.reloj.ahora(),
     );

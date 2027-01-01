@@ -19,8 +19,6 @@ import { UsuariasRepository } from './usuarias.repository.js';
 
 type Entrada = { siguiente: 'codigo'; paso: string } | { siguiente: 'oficina'; sesion: string };
 
-const NADIE = '00000000-0000-0000-0000-000000000000';
-
 @Injectable()
 export class EntrarService {
   constructor(
@@ -42,12 +40,7 @@ export class EntrarService {
     anteriores: CookiesAnteriores,
   ): Promise<Entrada> {
     const cuenta = await this.usuarias.buscarActiva(correo);
-    const contadores = await this.#elegirContadores(
-      correo,
-      cuenta?.usuariaId ?? NADIE,
-      origen,
-      anteriores,
-    );
+    const contadores = await this.#elegirContadores(correo, cuenta?.usuariaId, origen, anteriores);
 
     const reconocida = await this.intentos.intentar(
       contadores,
@@ -63,7 +56,7 @@ export class EntrarService {
 
   async #elegirContadores(
     correo: string,
-    usuariaId: string,
+    usuariaId: string | undefined,
     { ip }: OrigenDeLaPeticion,
     { dispositivo, conocido }: CookiesAnteriores,
   ): Promise<Contador[]> {

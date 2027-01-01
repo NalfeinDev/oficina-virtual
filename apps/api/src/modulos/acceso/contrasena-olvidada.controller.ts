@@ -14,6 +14,7 @@ import { Publica } from '../../comun/decoradores/publica.js';
 import { LimiteEstricto } from '../../comun/guards/limite-de-peticiones.js';
 import { ContrasenaOlvidadaService } from './contrasena-olvidada.service.js';
 import { ponerCookie, quitarCookie } from './cookies.js';
+import { Cookie } from './decoradores/cookie.js';
 
 @Controller('acceso/contrasena')
 export class ContrasenaOlvidadaController {
@@ -26,8 +27,9 @@ export class ContrasenaOlvidadaController {
   pedirEnlace(
     @Body({ schema: esquemaContrasenaOlvidada }) { correo }: ContrasenaOlvidada,
     @Origen() origen: OrigenDeLaPeticion,
+    @Cookie('conocido') conocido: string | undefined,
   ): Promise<void> {
-    return this.olvidada.pedirEnlace(correo, origen);
+    return this.olvidada.pedirEnlace(correo, origen, conocido);
   }
 
   @Publica()

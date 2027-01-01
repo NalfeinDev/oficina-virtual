@@ -13,6 +13,7 @@ import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import { CierreService } from './cierre.service.js';
+import { ConocidosService } from './conocidos.service.js';
 import { ContrasenaNuevaService } from './contrasena-nueva.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
 import { CuposService } from './cupos.service.js';
@@ -43,6 +44,7 @@ export class ContrasenaOlvidadaService {
     private readonly cupos: CuposService,
     private readonly intentos: IntentosService,
     private readonly usuarias: UsuariasRepository,
+    private readonly conocidos: ConocidosService,
     private readonly enlaces: EnlacesService,
     private readonly contrasenas: ContrasenasService,
     private readonly contrasenaNueva: ContrasenaNuevaService,
@@ -57,9 +59,14 @@ export class ContrasenaOlvidadaService {
     @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
-  async pedirEnlace(correo: string, { ip, peticionId }: OrigenDeLaPeticion): Promise<void> {
-    await this.cupos.gastarDeRecuperacion(correo, ip);
+  async pedirEnlace(
+    correo: string,
+    { ip, peticionId }: OrigenDeLaPeticion,
+    conocido: string | undefined,
+  ): Promise<void> {
     const cuenta = await this.usuarias.buscarActiva(correo);
+    const conocidoId = await this.conocidos.reconocer(cuenta?.usuariaId, conocido);
+    await this.cupos.gastarDeRecuperacion({ correo, ip, conocidoId });
     const anotar = (resultado: 'correcto' | 'fallido') =>
       this.auditoria.anotar(cuenta?.usuariaId, {
         accion: 'recuperar_contrasena',

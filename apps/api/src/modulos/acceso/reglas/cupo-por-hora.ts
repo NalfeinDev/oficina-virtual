@@ -1,6 +1,11 @@
 import type { Recuento } from './contar-intentos.js';
 
-const PETICIONES_POR_HORA = { recuperacion_cuenta: 3, recuperacion_ip: 10 } as const;
+const PETICIONES_POR_HORA = {
+  recuperacion_ip: 10,
+  recuperacion_cuenta_origen: 3,
+  recuperacion_cuenta: 6,
+  recuperacion_conocido: 3,
+} as const;
 
 export type TipoDeCupo = keyof typeof PETICIONES_POR_HORA;
 

@@ -14,6 +14,7 @@ import { DispositivosRepository } from './dispositivos.repository.js';
 import { MS_DE_LA_CONFIANZA, sumarMs } from './duraciones.js';
 import { describirDispositivo } from './reglas/describir-dispositivo.js';
 import { UsuariasRepository } from './usuarias.repository.js';
+import { NADIE } from './reglas/nadie.js';
 
 interface NavegadorDeConfianza {
   navegador: string;
@@ -33,13 +34,13 @@ export class DispositivosService {
   ) {}
 
   async reconocer(
-    usuariaId: string,
+    usuariaId: string | undefined,
     identificador: string | undefined,
     transaccion?: Transaccion,
   ): Promise<string | undefined> {
     if (!identificador) return undefined;
     const dispositivo = await this.dispositivos.buscarVigente(
-      usuariaId,
+      usuariaId ?? NADIE,
       resumirIdentificador(identificador),
       this.reloj.ahora(),
       transaccion,
