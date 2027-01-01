@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import type { Acceso } from '@oficina/contratos/acceso/accesos-abiertos';
 import { expect, it } from 'vitest';
 
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
@@ -10,8 +11,10 @@ const DIA = 24 * 60 * 60_000;
 
 const api = prepararApiConBase();
 
-const listar = async (navegador: Navegador, que: string) =>
-  (await navegador.leer(`/${que}`)).body.elementos;
+const listar = async (navegador: Navegador): Promise<Acceso[]> =>
+  (await navegador.leer('/accesos')).body.elementos;
+const listarDeConfianza = async (navegador: Navegador) =>
+  (await listar(navegador)).flatMap(({ confianza }) => confianza ?? []);
 
 async function entrarComoOtra(): Promise<Navegador> {
   const propia = api.usuaria;
@@ -26,33 +29,36 @@ it('la lista enseña solo las suyas y marca la actual', async () => {
   await api.entrarDelTodo();
   const este = await api.entrarOtraVez();
 
-  const sesiones = await listar(este, 'sesiones');
+  const accesos = await listar(este);
 
-  expect(sesiones).toHaveLength(2);
-  expect(sesiones[0]).toEqual({
+  expect(accesos).toHaveLength(2);
+  expect(accesos[0]).toEqual({
     id: expect.any(String),
     dispositivo: 'Safari en iPhone',
-    sitio: null,
-    creadaEn: api.ahora.toISOString(),
-    ultimoUsoEn: api.ahora.toISOString(),
-    esLaActual: true,
+    sesion: {
+      creadaEn: api.ahora.toISOString(),
+      ultimoUsoEn: api.ahora.toISOString(),
+      sitio: null,
+    },
+    confianza: null,
+    esElActual: true,
     esDeEsteDispositivo: true,
     otrasDelDispositivo: 0,
   });
-  expect(sesiones[1].esLaActual).toBe(false);
+  expect(accesos[1]?.esElActual).toBe(false);
 });
 
 it('una sesión de 7 días sin usar ya no sale', async () => {
   await api.entrarDelTodo();
   api.pasar(7 * DIA);
 
-  expect(await listar(await api.entrarDelTodo(), 'sesiones')).toHaveLength(1);
+  expect(await listar(await api.entrarDelTodo())).toHaveLength(1);
 });
 
 it('cierra otra, que cae en su siguiente petición, y repetirlo responde 404', async () => {
   const otra = await api.entrarDelTodo();
   const este = await api.entrarOtraVez();
-  const [, { id }] = await listar(este, 'sesiones');
+  const id = (await listar(este))[1]?.id;
 
   expect((await este.borrar(`/sesiones/${id}`)).status).toBe(204);
 
@@ -71,11 +77,11 @@ async function abrirOtraEnElMismo(navegador: Navegador): Promise<Navegador> {
   return copia;
 }
 
-const buscarLaDe = async (quien: Navegador, desde: Navegador) => {
-  const suya = (await listar(quien, 'sesiones')).find(
-    ({ esLaActual }: { esLaActual: boolean }) => esLaActual,
-  );
-  return (await listar(desde, 'sesiones')).find(({ id }: { id: string }) => id === suya.id);
+const buscarLaDe = async (quien: Navegador, desde: Navegador): Promise<Acceso> => {
+  const [suya] = await listar(quien);
+  const acceso = (await listar(desde)).find(({ id }) => id === suya?.id);
+  if (!acceso) throw new Error('No sale en la lista.');
+  return acceso;
 };
 
 const volverAEntrar = async (navegador: Navegador) =>
@@ -92,7 +98,7 @@ it('cerrar otra olvida su dispositivo y cierra las que quedaban en él', async (
 
   expect((await suVecina.leer('/sesion')).status).toBe(401);
   expect(await volverAEntrar(otra)).toEqual({ siguiente: 'codigo' });
-  expect(await listar(este, 'sesiones')).toHaveLength(1);
+  expect(await listar(este)).toHaveLength(1);
   expect(await volverAEntrar(este)).toEqual({ siguiente: 'oficina' });
 });
 
@@ -126,7 +132,7 @@ it.each([true, false])(
 
     await este.borrar('/sesiones');
 
-    expect(await listar(este, 'dispositivos')).toHaveLength(confiar ? 1 : 0);
+    expect(await listarDeConfianza(este)).toHaveLength(confiar ? 1 : 0);
     expect(await volverAEntrar(otra)).toEqual({ siguiente: 'codigo' });
     expect(await volverAEntrar(este)).toEqual({ siguiente: confiar ? 'oficina' : 'codigo' });
   },
@@ -155,24 +161,89 @@ it('salir no olvida el dispositivo', async () => {
   expect(await volverAEntrar(este)).toEqual({ siguiente: 'oficina' });
 });
 
-it('la lista de dispositivos marca este y cuenta las otras sesiones de cada uno', async () => {
-  const otra = await api.entrarDelTodo({ confiar: true });
-  await abrirOtraEnElMismo(otra);
+it('un dispositivo de confianza sale una vez, con su sesión o sin abrir', async () => {
+  const cerrado = await api.entrarDelTodo({ confiar: true });
+  await cerrado.enviar('/salir');
+  const otra = await api.entrarOtraVez({ confiar: true });
+  const sinConfianza = await api.entrarOtraVez();
   const este = await api.entrarOtraVez({ confiar: true });
+  const caducaEn = new Date(api.ahora.getTime() + 30 * DIA).toISOString();
+  const confianza = { id: expect.any(String), caducaEn: expect.any(String) };
 
-  expect(await listar(este, 'dispositivos')).toMatchObject([
-    { esEste: true, otrasSesiones: 0 },
-    { esEste: false, otrasSesiones: 2 },
-  ]);
+  const accesos = await listar(este);
+
+  expect(accesos).toHaveLength(4);
+  expect(accesos[0]).toMatchObject({
+    esElActual: true,
+    confianza: { ...confianza, caducaEn },
+  });
+  expect(await buscarLaDe(otra, este)).toMatchObject({ confianza, esDeEsteDispositivo: false });
+  expect(await buscarLaDe(sinConfianza, este)).toMatchObject({ confianza: null });
+  expect(accesos[3]).toEqual({
+    id: accesos[3]?.confianza?.id,
+    dispositivo: 'Safari en iPhone',
+    sesion: null,
+    confianza,
+    esElActual: false,
+    esDeEsteDispositivo: false,
+    otrasDelDispositivo: 0,
+  });
+});
+
+it('al acabar la confianza deja de decirse, y el que estaba sin abrir desaparece', async () => {
+  const cerrado = await api.entrarDelTodo({ confiar: true });
+  await cerrado.enviar('/salir');
+  const este = await api.entrarOtraVez({ confiar: true });
+  await api.base.query(
+    "UPDATE dispositivos_confianza SET creado_en = $1::timestamptz - interval '30 days', caduca_en = $1",
+    [api.ahora],
+  );
+
+  expect(await listar(este)).toMatchObject([{ esElActual: true, confianza: null }]);
+});
+
+it('cada acceso se puede leer solo, igual que en la lista', async () => {
+  const cerrado = await api.entrarDelTodo({ confiar: true });
+  await cerrado.enviar('/salir');
+  await api.entrarOtraVez({ confiar: true });
+  const este = await api.entrarOtraVez();
+
+  const accesos = await listar(este);
+
+  expect(accesos).toHaveLength(3);
+  for (const acceso of accesos) {
+    expect((await este.leer(`/accesos/${acceso.id}`)).body).toEqual(acceso);
+  }
+});
+
+it('leer uno ajeno responde 404 igual que uno que no existe, y un id mal escrito 400', async () => {
+  const otra = await entrarComoOtra();
+  const [suyo] = await listar(otra);
+  const este = await api.entrarDelTodo({ confiar: true });
+  const [propio] = await listar(este);
+
+  const ajenos = [suyo?.id, suyo?.confianza?.id, randomUUID(), propio?.confianza?.id];
+  for (const id of ajenos) {
+    const { status, body } = await este.leer(`/accesos/${id}`);
+    expect([status, body.codigo]).toEqual([404, 'NO_ENCONTRADO']);
+  }
+  expect((await este.leer('/accesos/1')).status).toBe(400);
+});
+
+it('sin sesión no se lee ni la lista ni uno solo', async () => {
+  const fuera = api.navegador();
+
+  expect((await fuera.leer('/accesos')).status).toBe(401);
+  expect((await fuera.leer(`/accesos/${randomUUID()}`)).status).toBe(401);
 });
 
 it('olvidar este dispositivo cierra sus otras sesiones y deja abierta la actual', async () => {
   const vieja = await api.entrarDelTodo({ confiar: true });
   const este = await abrirOtraEnElMismo(vieja);
-  const [{ id, otrasSesiones }] = await listar(este, 'dispositivos');
-  expect(otrasSesiones).toBe(1);
+  const [actual] = await listar(este);
+  expect(actual?.otrasDelDispositivo).toBe(1);
 
-  await este.borrar(`/dispositivos/${id}`);
+  await este.borrar(`/dispositivos/${actual?.confianza?.id}`);
 
   expect((await vieja.leer('/sesion')).status).toBe(401);
   expect((await este.leer('/sesion')).status).toBe(200);
@@ -181,9 +252,9 @@ it('olvidar este dispositivo cierra sus otras sesiones y deja abierta la actual'
 
 it('puede cerrar la propia, y se quita la cookie', async () => {
   const este = await api.entrarDelTodo();
-  const [{ id }] = await listar(este, 'sesiones');
+  const [actual] = await listar(este);
 
-  await este.borrar(`/sesiones/${id}`);
+  await este.borrar(`/sesiones/${actual?.id}`);
 
   expect(este.cookies['__Host-sesion']).toBe('');
 });
@@ -196,31 +267,33 @@ it('cierra todas las demás, también si se pide dos veces a la vez', async () =
 
   expect(respuestas.map(({ status }) => status)).toEqual([204, 204]);
   expect((await otra.leer('/sesion')).status).toBe(401);
-  expect(await listar(este, 'sesiones')).toHaveLength(1);
+  expect(await listar(este)).toHaveLength(1);
 });
 
-it.each(['sesiones', 'dispositivos'])(
+it.each([
+  ['sesiones', async (quien: Navegador) => (await listar(quien))[0]?.id],
+  ['dispositivos', async (quien: Navegador) => (await listarDeConfianza(quien))[0]?.id],
+] as const)(
   'en %s, lo ajeno responde 404 igual que lo que no existe, y un id mal escrito 400',
-  async (que) => {
+  async (que, buscarId) => {
     const otra = await entrarComoOtra();
-    const [{ id }] = await listar(otra, que);
+    const id = await buscarId(otra);
     const este = await api.entrarDelTodo();
 
     expect((await este.borrar(`/${que}/${id}`)).status).toBe(404);
     expect((await este.borrar(`/${que}/${randomUUID()}`)).status).toBe(404);
     expect((await este.borrar(`/${que}/1`)).status).toBe(400);
-    expect(await listar(otra, que)).toHaveLength(1);
+    expect(await buscarId(otra)).toBe(id);
   },
 );
 
 it('olvidar un dispositivo hace que vuelva a pedir el código', async () => {
   const este = await api.entrarDelTodo({ confiar: true });
-  const [{ id, nombre }] = await listar(este, 'dispositivos');
-  expect(nombre).toBe('Safari en iPhone');
+  const [confianza] = await listarDeConfianza(este);
 
-  expect((await este.borrar(`/dispositivos/${id}`)).status).toBe(204);
+  expect((await este.borrar(`/dispositivos/${confianza?.id}`)).status).toBe(204);
 
-  expect(await listar(este, 'dispositivos')).toEqual([]);
+  expect(await listarDeConfianza(este)).toEqual([]);
   const datos = { correo: api.usuaria.correo, contrasena: 'cuatro patos en bicicleta' };
   expect((await este.enviar('/entrar', datos)).body).toEqual({ siguiente: 'codigo' });
 });
@@ -241,8 +314,8 @@ it('salir cierra la sesión en el servidor, y salir otra vez no rompe nada', asy
 
 it('cada cierre queda en la auditoría', async () => {
   const este = await api.entrarDelTodo({ confiar: true });
-  const [{ id }] = await listar(este, 'dispositivos');
-  await este.borrar(`/dispositivos/${id}`);
+  const [confianza] = await listarDeConfianza(este);
+  await este.borrar(`/dispositivos/${confianza?.id}`);
   await este.borrar('/sesiones');
   await este.enviar('/salir');
 
@@ -256,30 +329,30 @@ it('cada cierre queda en la auditoría', async () => {
   ]);
 });
 
-it.each(['sesiones', 'dispositivos'])(
-  '%s: de 10 en 10, sin repetir ni perder ninguno aunque sean del mismo momento',
-  async (que) => {
-    const este = await api.entrarDelTodo({ confiar: true });
-    await api.base.query(
-      `INSERT INTO sesiones (id, usuaria_id, identificador_hash, dispositivo, creado_en, ultimo_uso_en, caduca_en)
-       SELECT gen_random_uuid(), usuaria_id, encode(sha256(n::text::bytea), 'hex'), dispositivo, creado_en, ultimo_uso_en, caduca_en
-       FROM sesiones, generate_series(1, 10) AS n`,
-    );
-    await api.base.query(
-      `INSERT INTO dispositivos_confianza (id, usuaria_id, identificador_hash, nombre, creado_en, caduca_en)
-       SELECT gen_random_uuid(), usuaria_id, encode(sha256(n::text::bytea), 'hex'), nombre, creado_en, caduca_en
-       FROM dispositivos_confianza, generate_series(1, 10) AS n`,
-    );
+it('de 10 en 10, la actual la primera y los sin abrir al final, sin repetir ni perder ninguno aunque sean del mismo momento', async () => {
+  const este = await api.entrarDelTodo({ confiar: true });
+  await api.base.query(
+    `INSERT INTO sesiones (id, usuaria_id, identificador_hash, dispositivo, creado_en, ultimo_uso_en, caduca_en)
+     SELECT gen_random_uuid(), usuaria_id, encode(sha256(n::text::bytea), 'hex'), dispositivo, creado_en, ultimo_uso_en, caduca_en
+     FROM sesiones, generate_series(1, 12) AS n`,
+  );
+  await api.base.query(
+    `INSERT INTO dispositivos_confianza (id, usuaria_id, identificador_hash, nombre, creado_en, caduca_en)
+     SELECT gen_random_uuid(), usuaria_id, encode(sha256(n::text::bytea), 'hex'), nombre, creado_en, caduca_en
+     FROM dispositivos_confianza, generate_series(1, 9) AS n`,
+  );
 
-    const paginas = [];
-    for (const pagina of [1, 2, 3]) {
-      paginas.push((await este.leer(`/${que}?pagina=${pagina}`)).body);
-    }
+  const paginas = [];
+  for (const pagina of [1, 2, 3, 4]) {
+    paginas.push((await este.leer(`/accesos?pagina=${pagina}`)).body);
+  }
 
-    expect(paginas.map(({ elementos }) => elementos.length)).toEqual([10, 1, 0]);
-    expect(paginas[2]).toMatchObject({ pagina: 3, totalElementos: 11, totalPaginas: 2 });
-    const ids = paginas.flatMap(({ elementos }) => elementos.map(({ id }: { id: string }) => id));
-    expect(new Set(ids).size).toBe(11);
-    expect((await este.leer(`/${que}?pagina=0`)).status).toBe(400);
-  },
-);
+  expect(paginas.map(({ elementos }) => elementos.length)).toEqual([10, 10, 2, 0]);
+  expect(paginas[3]).toMatchObject({ pagina: 4, totalElementos: 22, totalPaginas: 3 });
+  const accesos: Acceso[] = paginas.flatMap(({ elementos }) => elementos);
+  expect(new Set(accesos.map(({ id }) => id)).size).toBe(22);
+  expect(accesos.findIndex(({ esElActual }) => esElActual)).toBe(0);
+  expect(accesos.findIndex(({ sesion }) => sesion === null)).toBe(13);
+  expect(accesos.findLastIndex(({ sesion }) => sesion !== null)).toBe(12);
+  expect((await este.leer('/accesos?pagina=0')).status).toBe(400);
+});

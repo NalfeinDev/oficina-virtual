@@ -83,13 +83,12 @@ it('al identificarse, lo sensible sigue cerrado y el código no se gasta', async
 it('al cerrar sesiones u olvidar un dispositivo, siguen como estaban', async () => {
   const otro = await api.entrarDelTodo({ confiar: true });
   const este = await api.entrarOtraVez();
-  const [, sesion] = (await este.leer('/sesiones')).body.elementos;
-  const [dispositivo] = (await este.leer('/dispositivos')).body.elementos;
+  const [, suyo] = (await este.leer('/accesos')).body.elementos;
 
   for (const cerrar of [
-    () => este.borrar(`/sesiones/${sesion.id}`),
+    () => este.borrar(`/sesiones/${suyo.id}`),
     () => este.borrar('/sesiones'),
-    () => este.borrar(`/dispositivos/${dispositivo.id}`),
+    () => este.borrar(`/dispositivos/${suyo.confianza.id}`),
     () => este.enviar('/salir'),
   ]) {
     fallarAlAuditar();
@@ -104,11 +103,10 @@ it('al cerrar sesiones u olvidar un dispositivo, siguen como estaban', async () 
 it('si falla a mitad, ni la sesión se cierra, ni el dispositivo ni el navegador se olvidan', async () => {
   const otro = await api.entrarDelTodo({ confiar: true });
   const este = await api.entrarOtraVez({ confiar: true });
-  const [, sesion] = (await este.leer('/sesiones')).body.elementos;
-  const [, dispositivo] = (await este.leer('/dispositivos')).body.elementos;
+  const [, suyo] = (await este.leer('/accesos')).body.elementos;
   const conocidos = api.aplicacion.get(ConocidosRepository, { strict: false });
 
-  for (const ruta of [`/sesiones/${sesion.id}`, '/sesiones', `/dispositivos/${dispositivo.id}`]) {
+  for (const ruta of [`/sesiones/${suyo.id}`, '/sesiones', `/dispositivos/${suyo.confianza.id}`]) {
     vi.spyOn(conocidos, 'borrarLosQueSobran').mockRejectedValueOnce(new Error('Sin conexión'));
     expect((await este.borrar(ruta)).status).toBe(500);
   }

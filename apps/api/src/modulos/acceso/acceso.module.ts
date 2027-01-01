@@ -30,6 +30,7 @@ import { SesionesService } from './sesiones.service.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 import { UsuariasService } from './usuarias.service.js';
 import { AccesosAbiertosController } from './accesos-abiertos.controller.js';
+import { AccesosAbiertosService } from './accesos-abiertos.service.js';
 import { ContrasenaOlvidadaController } from './contrasena-olvidada.controller.js';
 import { CuentaController } from './cuenta.controller.js';
 import { CambiarContrasenaService } from './cambiar-contrasena.service.js';
@@ -53,6 +54,7 @@ import { SitiosDeLosFallosService } from './sitios-de-los-fallos.service.js';
     CuentaController,
   ],
   providers: [
+    AccesosAbiertosService,
     ConocidosRepository,
     ConocidosService,
     FallosAlEntrarService,

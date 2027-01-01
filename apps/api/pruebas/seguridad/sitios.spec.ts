@@ -58,8 +58,8 @@ it('el aviso y la sesión dicen el sitio, y de la IP no queda nada guardado', as
 
   const [aviso] = await api.leerCartas();
   expect(aviso?.texto.split('\n')).toContain(`Dónde: ${OVIEDO}`);
-  const [sesion] = (await navegador.leer('/sesiones')).body.elementos;
-  expect(sesion.sitio).toBe(OVIEDO);
+  const [acceso] = (await navegador.leer('/accesos')).body.elementos;
+  expect(acceso.sesion.sitio).toBe(OVIEDO);
   const { rows } = await api.base.query('SELECT * FROM sesiones WHERE usuaria_id = $1', [
     api.usuaria.id,
   ]);
@@ -85,14 +85,14 @@ it('si no se sabe el sitio, se entra igual y la línea no sale', async () => {
   const navegador = await entrar(api.navegador(IP_SIN_SITIO), api.usuaria, api.ahora);
 
   expect((await api.leerCartas())[0]?.texto).not.toMatch(/Dónde|DB-IP/);
-  expect((await navegador.leer('/sesiones')).body.elementos[0].sitio).toBeNull();
+  expect((await navegador.leer('/accesos')).body.elementos[0].sesion.sitio).toBeNull();
 });
 
 it('una IP escrita por quien entra, sin proxy de confianza o delante de la buena, no cuenta', async () => {
   api.pasar(MEDIO_MINUTO);
   const inventada = api.navegador(`${IP_DE_OVIEDO}, ${IP_SIN_SITIO}`);
   await entrar(inventada, api.usuaria, api.ahora);
-  expect((await inventada.leer('/sesiones')).body.elementos[0].sitio).toBeNull();
+  expect((await inventada.leer('/accesos')).body.elementos[0].sesion.sitio).toBeNull();
 
   const { aplicacion } = await crearAplicacion({
     prisma: new BaseEnMemoria(),

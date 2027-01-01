@@ -14,7 +14,7 @@ interface SesionNueva extends Partial<Sitio> {
   caducaEn: Date;
 }
 
-interface Vigencia {
+export interface Vigencia {
   ahora: Date;
   usadasDesde: Date;
 }
@@ -22,6 +22,17 @@ interface Vigencia {
 interface Seleccion extends Vigencia {
   tramo: Tramo;
 }
+
+const DATOS_PARA_ENSENAR = {
+  id: true,
+  dispositivo: true,
+  dispositivoId: true,
+  ciudad: true,
+  region: true,
+  pais: true,
+  creadoEn: true,
+  ultimoUsoEn: true,
+} as const;
 
 @Injectable()
 export class SesionesRepository {
@@ -51,16 +62,7 @@ export class SesionesRepository {
     return Promise.all([
       this.prisma.sesion.findMany({
         where,
-        select: {
-          id: true,
-          dispositivo: true,
-          dispositivoId: true,
-          ciudad: true,
-          region: true,
-          pais: true,
-          creadoEn: true,
-          ultimoUsoEn: true,
-        },
+        select: DATOS_PARA_ENSENAR,
         orderBy: [{ ultimoUsoEn: 'desc' }, { id: 'desc' }],
         ...tramo,
       }),
@@ -76,6 +78,40 @@ export class SesionesRepository {
     const grupos = await this.prisma.sesion.groupBy({
       by: ['dispositivoId'],
       where: { usuariaId, dispositivoId: { in: dispositivos }, ...estarVigente(vigencia) },
+      _count: true,
+    });
+    return new Map(grupos.map(({ dispositivoId, _count }) => [dispositivoId, _count]));
+  }
+
+  buscarVigente(usuariaId: string, id: string, vigencia: Vigencia) {
+    return this.prisma.sesion.findUnique({
+      where: { id, usuariaId, ...estarVigente(vigencia) },
+      select: DATOS_PARA_ENSENAR,
+    });
+  }
+
+  listarLasDemas(usuariaId: string, id: string, { tramo, ...vigencia }: Seleccion) {
+    return this.prisma.sesion.findMany({
+      where: { usuariaId, id: { not: id }, ...estarVigente(vigencia) },
+      select: DATOS_PARA_ENSENAR,
+      orderBy: [{ ultimoUsoEn: 'desc' }, { id: 'desc' }],
+      ...tramo,
+    });
+  }
+
+  contarLasDemas(usuariaId: string, id: string, vigencia: Vigencia): Promise<number> {
+    return this.prisma.sesion.count({
+      where: { usuariaId, id: { not: id }, ...estarVigente(vigencia) },
+    });
+  }
+
+  async contarEnCadaDispositivo(
+    usuariaId: string,
+    vigencia: Vigencia,
+  ): Promise<Map<string | null, number>> {
+    const grupos = await this.prisma.sesion.groupBy({
+      by: ['dispositivoId'],
+      where: { usuariaId, dispositivoId: { not: null }, ...estarVigente(vigencia) },
       _count: true,
     });
     return new Map(grupos.map(({ dispositivoId, _count }) => [dispositivoId, _count]));

@@ -155,6 +155,7 @@ function cumple(fila: Fila, where: Condicion): boolean {
     if (campo === 'tipo_claveHash' && esObjeto(esperado)) return cumple(fila, esperado);
     if (!esObjeto(esperado)) return Object.is(fila[campo], esperado);
     if (Array.isArray(esperado['in'])) return esperado['in'].includes(fila[campo]);
+    if (Array.isArray(esperado['notIn'])) return !esperado['notIn'].includes(fila[campo]);
     if ('not' in esperado) return !Object.is(fila[campo], esperado['not']);
     return Object.entries(esperado).every(
       ([comparacion, limite]) =>

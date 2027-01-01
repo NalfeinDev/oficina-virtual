@@ -1,3 +1,4 @@
+import type { Acceso } from '@oficina/contratos/acceso/accesos-abiertos';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { ContrasenasFiltradasService } from '../../src/infraestructura/contrasenas-filtradas/contrasenas-filtradas.service.js';
@@ -136,10 +137,10 @@ it('al olvidar un dispositivo se olvida solo ese navegador', async () => {
   const otro = await api.entrarDelTodo({ confiar: true });
   const sinConfianza = await api.entrarOtraVez();
   const este = await api.entrarOtraVez({ confiar: true });
-  const dispositivos = (await este.leer('/dispositivos')).body.elementos;
-  const { id } = dispositivos.find(({ esEste }: { esEste: boolean }) => !esEste);
+  const accesos: Acceso[] = (await este.leer('/accesos')).body.elementos;
+  const suyo = accesos.find(({ esElActual, confianza }) => !esElActual && confianza);
 
-  await este.borrar(`/dispositivos/${id}`);
+  await este.borrar(`/dispositivos/${suyo?.confianza?.id}`);
 
   expect(await volverAEntrar(soloConocido(este))).toEqual([]);
   expect(await volverAEntrar(sinConfianza)).toEqual([]);
@@ -148,7 +149,7 @@ it('al olvidar un dispositivo se olvida solo ese navegador', async () => {
 
 it('un navegador que confió dos veces se sigue conociendo al olvidar la primera', async () => {
   const navegador = await api.entrarDelTodo({ confiar: true });
-  const [{ id }] = (await navegador.leer('/dispositivos')).body.elementos;
+  const { id } = (await navegador.leer('/accesos')).body.elementos[0].confianza;
   const este = soloConocido(navegador);
   api.pasar(MEDIO_MINUTO);
   await este.enviar('/entrar', { correo: api.usuaria.correo, contrasena: CONTRASENA });

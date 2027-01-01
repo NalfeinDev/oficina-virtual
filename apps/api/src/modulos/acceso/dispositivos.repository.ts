@@ -11,6 +11,13 @@ interface DispositivoNuevo {
   caducaEn: Date;
 }
 
+interface SinAbrir {
+  ahora: Date;
+  abiertos: string[];
+}
+
+const DATOS_PARA_ENSENAR = { id: true, nombre: true, caducaEn: true } as const;
+
 @Injectable()
 export class DispositivosRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -38,6 +45,28 @@ export class DispositivosRepository {
       }),
       this.prisma.dispositivoConfianza.count({ where }),
     ]);
+  }
+
+  buscarVigentes(usuariaId: string, ids: string[], ahora: Date) {
+    return this.prisma.dispositivoConfianza.findMany({
+      where: { usuariaId, id: { in: ids }, caducaEn: { gt: ahora } },
+      select: DATOS_PARA_ENSENAR,
+    });
+  }
+
+  listarSinAbrir(usuariaId: string, { ahora, abiertos }: SinAbrir, tramo: Tramo) {
+    return this.prisma.dispositivoConfianza.findMany({
+      where: { usuariaId, id: { notIn: abiertos }, caducaEn: { gt: ahora } },
+      select: DATOS_PARA_ENSENAR,
+      orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
+      ...tramo,
+    });
+  }
+
+  contarSinAbrir(usuariaId: string, { ahora, abiertos }: SinAbrir): Promise<number> {
+    return this.prisma.dispositivoConfianza.count({
+      where: { usuariaId, id: { notIn: abiertos }, caducaEn: { gt: ahora } },
+    });
   }
 
   buscarVarios(usuariaId: string, ids: string[], transaccion: Transaccion) {
