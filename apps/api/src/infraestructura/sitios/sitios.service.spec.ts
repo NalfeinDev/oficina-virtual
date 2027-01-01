@@ -55,6 +55,14 @@ it('sin la base no dice nada, ni se queja', async () => {
   expect(avisar).not.toHaveBeenCalled();
 });
 
+it('si existe pero no se puede leer, lo apunta en el registro y sigue sin sitios', async () => {
+  await writeFile(archivo, '');
+  await sitios.releer(new URL(`${archivo.href}/dentro`));
+
+  expect(sitios.localizar('203.0.113.9')).toBeUndefined();
+  expect(avisar).toHaveBeenCalledOnce();
+});
+
 it('una IP imposible o una base estropeada no hacen fallar nada', async () => {
   await writeFile(archivo, crearBaseDeSitios({ '203.0.113.9': OVIEDO }));
   await sitios.releer(archivo);

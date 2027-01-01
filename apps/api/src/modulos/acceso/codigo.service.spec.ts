@@ -105,6 +105,18 @@ it('un código malo se rechaza, se cuenta y se audita', async () => {
   expect(base.auditoria.filas).toMatchObject([{ accion: 'entrar', resultado: 'fallido' }]);
 });
 
+it('repetir el código que acaba de abrir otra sesión dice que ya se ha usado', async () => {
+  await entrar();
+  await escribirCodigo();
+  cookies = {};
+  await entrar();
+
+  const respuesta = await escribirCodigo();
+
+  expect(respuesta.status).toBe(401);
+  expect(respuesta.body.codigo).toBe('CODIGO_YA_USADO');
+});
+
 it('tras cinco códigos malos con la contraseña buena, un solo aviso de que alguien la sabe', async () => {
   await entrar();
   const malo = otroCodigo(codigoDe(vera, ahora));

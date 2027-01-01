@@ -48,6 +48,10 @@ const ACLARACIONES: Record<string, string> = {
     ': es la IP del proxy, y sin ella todas las visitas contarían como una sola',
 };
 
+const SOLO_EN_DESARROLLO: Record<string, string> = {
+  IP_DE_PRUEBA: ': tiene que ser una IP, y solo sirve en desarrollo. En producción, quítala',
+};
+
 const PUERTO_CON_TLS = 465;
 const PUERTO_CON_STARTTLS = 587;
 const ESTE_EQUIPO = ['localhost', '127.0.0.1'];
@@ -70,6 +74,7 @@ const esquemaServidorDeCorreo = z
 
 interface Publicacion {
   ORIGEN_PUBLICO?: string;
+  IP_DE_PRUEBA?: string | undefined;
   PROXIES_DE_CONFIANZA?: string[];
 }
 
@@ -91,8 +96,12 @@ const esquemaEntorno = z
       .default('')
       .transform((lista) => lista.split(SEPARADOR).filter(Boolean))
       .pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]))),
+    IP_DE_PRUEBA: z
+      .union([z.ipv4(), z.ipv6(), z.literal('').transform(() => undefined)])
+      .optional(),
   })
-  .refine(diceCualEsSuProxy, { path: ['PROXIES_DE_CONFIANZA'], when: () => true });
+  .refine(diceCualEsSuProxy, { path: ['PROXIES_DE_CONFIANZA'], when: () => true })
+  .refine(soloFingeLaIpEnEsteEquipo, { path: ['IP_DE_PRUEBA'], when: () => true });
 
 export type Entorno = z.infer<typeof esquemaEntorno>;
 
@@ -112,6 +121,10 @@ export function leerEntorno(variables: Record<string, string | undefined>): Ento
 function diceCualEsSuProxy({ ORIGEN_PUBLICO, PROXIES_DE_CONFIANZA }: Publicacion): boolean {
   if (!ORIGEN_PUBLICO?.startsWith('https:')) return true;
   return Boolean(PROXIES_DE_CONFIANZA?.length);
+}
+
+function soloFingeLaIpEnEsteEquipo({ ORIGEN_PUBLICO, IP_DE_PRUEBA }: Publicacion): boolean {
+  return !IP_DE_PRUEBA || Boolean(ORIGEN_PUBLICO?.startsWith('http://localhost'));
 }
 
 function sonDistintas(valores: unknown[]): boolean {
@@ -148,6 +161,6 @@ function describirServidorDeCorreo(direccion: URL): ServidorDeCorreo {
 }
 
 function describirProblema(nombre: string, valor: string | undefined): string {
-  if (valor) return `${nombre} no es válida.`;
+  if (valor) return `${nombre} no es válida${SOLO_EN_DESARROLLO[nombre] ?? ''}.`;
   return `Falta ${nombre}${ACLARACIONES[nombre] ?? ''}.`;
 }

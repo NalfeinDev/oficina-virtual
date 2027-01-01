@@ -180,6 +180,29 @@ describe('leerEntorno', () => {
     );
   });
 
+  it.each(['81.2.69.142', '2001:db8::1'])('en desarrollo se puede fingir la IP %s', (ip) => {
+    const local = { ORIGEN_PUBLICO: 'http://localhost:5173', IP_DE_PRUEBA: ip };
+
+    expect(leerEntorno({ ...ENTORNO_VALIDO, ...local }).IP_DE_PRUEBA).toBe(ip);
+  });
+
+  it('vacía es como no ponerla, también en producción', () => {
+    expect(leerEntorno({ ...ENTORNO_VALIDO, IP_DE_PRUEBA: '' }).IP_DE_PRUEBA).toBeUndefined();
+  });
+
+  it.each([
+    ['https://oficina.test', '81.2.69.142'],
+    ['https://localhost:5173', '81.2.69.142'],
+    ['http://localhost:5173', 'valor-secreto'],
+  ])('con el origen %s no arranca con la IP de prueba "%s"', (origen, ip) => {
+    const variables = { ...ENTORNO_VALIDO, ORIGEN_PUBLICO: origen, IP_DE_PRUEBA: ip };
+
+    expect(mensajeDeError(variables)).toBe(
+      'Revisa las variables de entorno. IP_DE_PRUEBA no es válida: ' +
+        'tiene que ser una IP, y solo sirve en desarrollo. En producción, quítala.',
+    );
+  });
+
   it('en local no hace falta ningún proxy', () => {
     const local = { ORIGEN_PUBLICO: 'http://localhost:5173', PROXIES_DE_CONFIANZA: '' };
 

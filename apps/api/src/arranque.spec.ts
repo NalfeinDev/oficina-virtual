@@ -59,6 +59,23 @@ it('si falta una variable lo explica sin traza y termina con error', async () =>
   expect(process.exitCode).toBe(1);
 });
 
+it('publicada, no arranca si finge la IP, y dice qué quitar', async () => {
+  const registrar = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+  aplicacion = await arrancar({
+    ...ENTORNO,
+    PUERTO: puerto,
+    ORIGEN_PUBLICO: 'https://oficina.test',
+    PROXIES_DE_CONFIANZA: '10.0.0.1',
+    IP_DE_PRUEBA: '81.2.69.142',
+  });
+
+  expect(aplicacion).toBeUndefined();
+  expect(registrar).toHaveBeenCalledExactlyOnceWith(
+    expect.stringMatching(/IP_DE_PRUEBA.*En producción, quítala/),
+  );
+  expect(process.exitCode).toBe(1);
+});
+
 it('no esconde los demás errores, como un puerto ocupado', async () => {
   await expect(arrancar({ ...ENTORNO, PUERTO: puerto })).rejects.toThrow('EADDRINUSE');
 });
