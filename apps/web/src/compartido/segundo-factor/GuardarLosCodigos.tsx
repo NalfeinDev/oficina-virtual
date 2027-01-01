@@ -32,8 +32,12 @@ export function GuardarLosCodigos({
   const idDelMotivo = useId();
 
   return (
-    <MarcoDeAcceso titulo={titulo} frase={frase} enfocaElTitulo={enfocaElTitulo}>
-      {encabezado}
+    <MarcoDeAcceso
+      encabezado={encabezado}
+      titulo={titulo}
+      frase={frase}
+      enfocaElTitulo={enfocaElTitulo}
+    >
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-6 gap-y-2 font-mono text-base">
         {codigos.map((codigo) => (
           <li key={codigo} className="select-all">

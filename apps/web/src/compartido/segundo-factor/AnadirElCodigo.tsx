@@ -1,48 +1,33 @@
-import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
-import type { ReactNode } from 'react';
-
-import { redactarError } from '../api/contar-fallos';
+import { CabeceraDeAcceso } from '../composicion/CabeceraDeAcceso';
 import { SobreLaOficina } from '../composicion/SobreLaOficina';
 import { Tarjeta } from '../composicion/Tarjeta';
-import { CampoConAviso } from '../formularios/CampoConAviso';
 import { Button } from '../interfaz/button';
-import { CabeceraDeAcceso } from '../composicion/CabeceraDeAcceso';
-import { CampoDelCodigo } from '../formularios/CampoDelCodigo';
-import { AnadirAlMovil } from './AnadirAlMovil';
+import { AnadirEnElMovil, type PropiedadesAnadirEnElMovil } from './AnadirEnElMovil';
 import { ApartadoDelPaso } from './ApartadoDelPaso';
 import { reconocerDispositivo } from './dispositivo';
-import type { useFormularioDelPrimerCodigo } from './useFormularioDelPrimerCodigo';
+import { EscanearElCodigo } from './EscanearElCodigo';
+import { FormularioDelPrimerCodigo } from './FormularioDelPrimerCodigo';
 
-interface PropiedadesAnadirElCodigo {
-  titulo: string;
-  frase: string;
-  encabezado?: ReactNode;
-  enfocaElTitulo?: boolean | undefined;
-  textoDeVolver: string;
-  secretoNuevo: SecretoNuevo;
-  formulario: ReturnType<typeof useFormularioDelPrimerCodigo>;
-  alVolver: () => void;
-}
+type PropiedadesAnadirElCodigo = Omit<PropiedadesAnadirEnElMovil, 'movil'>;
 
-export function AnadirElCodigo({
-  titulo,
-  frase,
-  encabezado,
-  enfocaElTitulo,
-  textoDeVolver,
-  secretoNuevo,
-  formulario,
-  alVolver,
-}: PropiedadesAnadirElCodigo) {
+export function AnadirElCodigo(propiedades: PropiedadesAnadirElCodigo) {
   const dispositivo = reconocerDispositivo(navigator);
+  if (dispositivo !== 'ordenador') return <AnadirEnElMovil {...propiedades} movil={dispositivo} />;
+
+  const { encabezado, secretoNuevo, formulario, textoDeVolver, alVolver, ...cabecera } =
+    propiedades;
 
   return (
     <SobreLaOficina>
       <Tarjeta esAncha>
         {encabezado}
-        <CabeceraDeAcceso titulo={titulo} frase={frase} enfocaElTitulo={enfocaElTitulo} />
+        <CabeceraDeAcceso
+          titulo={cabecera.titulo}
+          frase={cabecera.frase}
+          enfocaElTitulo={cabecera.enfocaElTitulo}
+        />
         <div className="grid gap-x-8 gap-y-2 lateral:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
-          <AnadirAlMovil secretoNuevo={secretoNuevo} dispositivo={dispositivo} />
+          <EscanearElCodigo {...secretoNuevo} />
           <div
             aria-hidden
             className="hidden bg-tinta/15 lateral:col-start-2 lateral:row-span-2 lateral:row-start-1 lateral:block"
@@ -60,28 +45,5 @@ export function AnadirElCodigo({
         </div>
       </Tarjeta>
     </SobreLaOficina>
-  );
-}
-
-function FormularioDelPrimerCodigo({ formulario }: Pick<PropiedadesAnadirElCodigo, 'formulario'>) {
-  const { control, enviar, estaEnviando, haFallado, errorDelCodigo, errorGeneral } = formulario;
-
-  return (
-    <form noValidate onSubmit={enviar} className="flex flex-col gap-4">
-      <CampoConAviso aviso={errorGeneral ? redactarError(errorGeneral) : undefined}>
-        <CampoDelCodigo
-          control={control}
-          name="codigo"
-          etiquetaOculta
-          error={errorDelCodigo}
-          estaComprobando={estaEnviando}
-          haFallado={haFallado}
-          alCompletar={() => enviar()}
-        />
-      </CampoConAviso>
-      <Button type="submit" estaCargando={estaEnviando}>
-        {estaEnviando ? 'Comprobando…' : 'Comprobar el código'}
-      </Button>
-    </form>
   );
 }

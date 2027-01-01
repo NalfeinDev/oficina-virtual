@@ -1,4 +1,5 @@
-export type Dispositivo = 'apple' | 'android' | 'ordenador';
+export type Movil = 'apple' | 'android';
+export type Dispositivo = Movil | 'ordenador';
 
 interface Navegador {
   userAgent: string;

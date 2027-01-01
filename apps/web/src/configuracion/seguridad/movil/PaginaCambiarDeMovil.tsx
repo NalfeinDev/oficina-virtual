@@ -5,6 +5,7 @@ import { tieneCodigo } from '../../../compartido/api/error-de-api';
 import { PaginaDeError } from '../../../compartido/errores/PaginaDeError';
 import { AnadirElCodigo } from '../../../compartido/segundo-factor/AnadirElCodigo';
 import { useFormularioDelPrimerCodigo } from '../../../compartido/segundo-factor/useFormularioDelPrimerCodigo';
+import { usePantallasDelMovil } from '../../../compartido/segundo-factor/usePantallasDelMovil';
 import { redactarFallo } from '../../redactar-fallo';
 import { AntesDelCambio } from '../AntesDelCambio';
 import { CAMBIOS, CODIGOS_YA_ENSENADOS } from '../direcciones';
@@ -18,10 +19,10 @@ export function PaginaCambiarDeMovil() {
   const { cancelar, contarQueEstaHecho } = useVolverAConfiguracion();
   const empezar = useEmpezarCambioDeMovil();
   const confirmar = useConfirmarMovil();
-  const formulario = useFormularioDelPrimerCodigo(
-    confirmar,
+  const pantallas = usePantallasDelMovil(
     () => void irA(CAMBIOS.movil, { replace: true, state: CODIGOS_YA_ENSENADOS }),
   );
+  const formulario = useFormularioDelPrimerCodigo(confirmar, pantallas.terminar);
 
   if (confirmar.data) {
     return (
@@ -49,6 +50,7 @@ export function PaginaCambiarDeMovil() {
         textoDeVolver="Cancelar"
         secretoNuevo={empezar.data.resultado}
         formulario={formulario}
+        pantallas={pantallas}
         alVolver={cancelar}
       />
     );
@@ -57,6 +59,7 @@ export function PaginaCambiarDeMovil() {
   function empezarDeNuevo() {
     confirmar.reset();
     formulario.vaciar();
+    pantallas.volver();
     empezar.mutate();
   }
 

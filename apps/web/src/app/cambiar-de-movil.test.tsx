@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   fallarCon,
@@ -38,6 +38,8 @@ beforeEach(() => {
     http.get('*/api/acceso/dispositivos', responderCon(VACIA)),
   );
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 const pulsar = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
 const titulo = (name: string) => screen.findByRole('heading', { level: 1, name });
@@ -147,6 +149,24 @@ describe('cambiar de móvil', () => {
     await pulsar('Empezar');
 
     expect(await campoDelCodigo()).toBeVisible();
+  });
+
+  it('en el móvil va en dos pantallas, y al caducar empieza por la clave nueva', async () => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Android');
+    simularEnvio('/segundo-factor', DA_LA_CLAVE);
+    simularEnvio('/segundo-factor/confirmar', fallarCon('CAMBIO_CADUCADO'), DA_LOS_CODIGOS);
+    const { enrutador } = await llegarAlCodigo();
+    await pulsar('Ya la he añadido');
+    await userEvent.type(await campoDelCodigo(), '654321');
+    await pulsar('Empezar');
+
+    expect(await titulo('Añade el código al móvil nuevo')).toBeVisible();
+    await pulsar('Ya la he añadido');
+    expect(await campoDelCodigo()).toHaveValue('');
+    await userEvent.type(await campoDelCodigo(), '654321');
+
+    expect(await titulo('Guarda tus códigos nuevos')).toBeVisible();
+    await waitFor(() => expect(enrutador.state.location.state).toBe('codigos-ya-ensenados'));
   });
 
   it('cancelar vuelve a Configuración sin cambiar nada', async () => {

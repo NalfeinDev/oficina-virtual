@@ -26,6 +26,7 @@ export function PasoElegirContrasena({ cuenta, formulario }: PropiedadesPasoEleg
 
   return (
     <MarcoDeAcceso
+      encabezado={<NumeroDePaso paso={1} />}
       titulo="Elige tu contraseña"
       frase={`¡Qué alegría verte${cuenta ? `, ${cuenta.nombre}` : ''}! Son tres pasos.`}
       asomado={
@@ -36,7 +37,6 @@ export function PasoElegirContrasena({ cuenta, formulario }: PropiedadesPasoEleg
         />
       }
     >
-      <NumeroDePaso paso={1} />
       <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-6">
         <div className="flex flex-col gap-4">
           {cuenta && <TuCuenta correo={cuenta.correo} />}

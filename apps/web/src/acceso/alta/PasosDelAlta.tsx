@@ -11,6 +11,7 @@ import { useFormularioDeContrasenaNueva } from '../../compartido/formularios/use
 import { AnadirElCodigo } from '../../compartido/segundo-factor/AnadirElCodigo';
 import { GuardarLosCodigos } from '../../compartido/segundo-factor/GuardarLosCodigos';
 import { useFormularioDelPrimerCodigo } from '../../compartido/segundo-factor/useFormularioDelPrimerCodigo';
+import { usePantallasDelMovil } from '../../compartido/segundo-factor/usePantallasDelMovil';
 
 interface PropiedadesPasosDelAlta {
   cuenta: AltaAbierta | undefined;
@@ -24,7 +25,8 @@ export function PasosDelAlta({ cuenta, yaHabiaTerminado, alTerminar }: Propiedad
   const elegir = useElegirContrasena();
   const terminar = useTerminarAlta();
   const contrasena = useFormularioDeContrasenaNueva(elegir);
-  const codigo = useFormularioDelPrimerCodigo(terminar, alTerminar);
+  const pantallas = usePantallasDelMovil(alTerminar);
+  const codigo = useFormularioDelPrimerCodigo(terminar, pantallas.terminar);
 
   if (terminar.data) {
     return (
@@ -53,6 +55,7 @@ export function PasosDelAlta({ cuenta, yaHabiaTerminado, alTerminar }: Propiedad
         textoDeVolver="Elegir otra contraseña"
         secretoNuevo={elegir.data}
         formulario={codigo}
+        pantallas={pantallas}
         alVolver={elegir.reset}
       />
     );

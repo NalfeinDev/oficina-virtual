@@ -1,83 +1,46 @@
 import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
 
-import { BotonDeCopiar } from '../copiar/BotonDeCopiar';
 import { Button } from '../interfaz/button';
 import { Desplegable } from '../interfaz/Desplegable';
-import { ApartadoDelPaso } from './ApartadoDelPaso';
-import { prepararEnlaceDeApple, separarEnGrupos } from './clave-del-codigo';
+import { prepararEnlaceDeApple } from './clave-del-codigo';
+import { ClaveParaCopiar } from './ClaveParaCopiar';
 import { CodigoQr } from './CodigoQr';
-import type { Dispositivo } from './dispositivo';
+import type { Movil } from './dispositivo';
 
 const EN_EL_MOVIL = {
   apple: {
     linea: 'Toca el botón y elige la contraseña que acabas de guardar.',
     boton: 'Añadir a Contraseñas',
+    prepararEnlace: prepararEnlaceDeApple,
   },
   android: {
     linea: 'Con Google Authenticator u otra. Si no se abre nada, copia la clave.',
     boton: 'Abrir mi aplicación de códigos',
+    prepararEnlace: (direccion: string) => direccion,
   },
 } as const;
 
 interface PropiedadesAnadirAlMovil {
   secretoNuevo: SecretoNuevo;
-  dispositivo: Dispositivo;
+  movil: Movil;
 }
 
-export function AnadirAlMovil({ secretoNuevo, dispositivo }: PropiedadesAnadirAlMovil) {
+export function AnadirAlMovil({ secretoNuevo, movil }: PropiedadesAnadirAlMovil) {
   const { secreto, direccion } = secretoNuevo;
-
-  if (dispositivo === 'ordenador') {
-    return (
-      <>
-        <ApartadoDelPaso
-          titulo="1. Escanéalo"
-          linea="Con Contraseñas en el iPhone o Google Authenticator."
-          className="lateral:col-start-1 lateral:row-start-1"
-        >
-          <CodigoQr direccion={direccion} />
-        </ApartadoDelPaso>
-        <div className="lateral:col-start-1 lateral:row-start-2">
-          <Desplegable etiqueta="No puedo escanearlo">
-            <ClaveParaCopiar secreto={secreto} />
-          </Desplegable>
-        </div>
-      </>
-    );
-  }
-
-  const { linea, boton } = EN_EL_MOVIL[dispositivo];
+  const { linea, boton, prepararEnlace } = EN_EL_MOVIL[movil];
 
   return (
-    <ApartadoDelPaso
-      titulo="1. Ábrelo en tu aplicación"
-      linea={linea}
-      className="lateral:col-start-1 lateral:row-start-1"
-    >
+    <>
+      <p className="text-base leading-6 text-tinta-suave">{linea}</p>
       <Button
         variant="flotante"
         nativeButton={false}
-        render={
-          <a href={dispositivo === 'apple' ? prepararEnlaceDeApple(direccion) : direccion}>
-            {boton}
-          </a>
-        }
+        render={<a href={prepararEnlace(direccion)}>{boton}</a>}
       />
       <ClaveParaCopiar secreto={secreto} />
       <Desplegable etiqueta="Ver el QR para otro móvil">
         <CodigoQr direccion={direccion} />
       </Desplegable>
-    </ApartadoDelPaso>
-  );
-}
-
-function ClaveParaCopiar({ secreto }: { secreto: string }) {
-  return (
-    <div className="flex flex-col items-center text-center">
-      <code className="block text-lg text-balance break-words select-all">
-        {separarEnGrupos(secreto)}
-      </code>
-      <BotonDeCopiar texto={secreto} etiqueta="Copiar la clave" />
-    </div>
+    </>
   );
 }

@@ -28,6 +28,7 @@ const DA_LOS_CODIGOS = responderCon({ codigos: CODIGOS });
 
 const campoContrasena = () => screen.findByLabelText('Contraseña');
 const campoCodigo = () => screen.findByLabelText('Código de 6 cifras');
+const tituloDeLaPantalla = (name: string) => screen.findByRole('heading', { level: 1, name });
 const pulsar = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
 function intentarSalir(): boolean {
@@ -40,12 +41,24 @@ function abrirElEnlace() {
   return pintarRutas(`/alta#${SECRETO_DEL_ENLACE}`);
 }
 
-async function llegarAlCodigo() {
+async function ponerLaContrasena() {
   simularEnvio('/alta/abrir', ABRE);
   simularEnvio('/alta/contrasena', DA_LA_CLAVE);
   const pintado = abrirElEnlace();
   await userEvent.type(await campoContrasena(), `${CONTRASENA}{Enter}`);
+  return pintado;
+}
+
+async function llegarAlCodigo() {
+  const pintado = await ponerLaContrasena();
   await campoCodigo();
+  return pintado;
+}
+
+async function llegarALaClaveEnElMovil(userAgent: string) {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+  const pintado = await ponerLaContrasena();
+  await tituloDeLaPantalla('Añade el código a tu móvil');
   return pintado;
 }
 
@@ -237,8 +250,7 @@ describe('paso 2, el código', () => {
     ['iPhone', 'Añadir a Contraseñas', DIRECCION.replace('otpauth:', 'apple-otpauth:')],
     ['Android', 'Abrir mi aplicación de códigos', DIRECCION],
   ])('en %s ofrece «%s», y la clave para copiar', async (userAgent, boton, destino) => {
-    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
-    await llegarAlCodigo();
+    await llegarALaClaveEnElMovil(userAgent);
 
     expect(screen.getByText(boton)).toHaveAttribute('href', destino);
     expect(screen.getByRole('button', { name: 'Copiar la clave' })).toBeVisible();
@@ -313,6 +325,66 @@ describe('paso 2, el código', () => {
     await pulsar('Elegir otra contraseña');
 
     expect(await campoContrasena()).toBeVisible();
+  });
+});
+
+it.each([
+  ['Elige tu contraseña', 1],
+  ['Añade el código a tu móvil', 2],
+  ['Guarda tus códigos de recuperación', 3],
+])('en «%s», el paso %i va encima del título', async (titulo, paso) => {
+  if (paso === 3) await llegarALosCodigos();
+  else if (paso === 2) await llegarAlCodigo();
+  else {
+    simularEnvio('/alta/abrir', ABRE);
+    abrirElEnlace();
+  }
+
+  const cabecera = await tituloDeLaPantalla(titulo);
+  const numero = screen.getByText(`Paso ${paso} de 3`);
+  expect(numero.compareDocumentPosition(cabecera)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+describe('paso 2 en el móvil, en dos pantallas', () => {
+  it('primero la clave y después el código, sin salir del paso 2', async () => {
+    await llegarALaClaveEnElMovil('Android');
+    expect(screen.getByText('Paso 2 de 3')).toBeVisible();
+    expect(screen.queryByLabelText('Código de 6 cifras')).not.toBeInTheDocument();
+
+    await pulsar('Ya la he añadido');
+
+    expect(await tituloDeLaPantalla('Escribe el código')).toHaveFocus();
+    expect(screen.getByText('Paso 2 de 3')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Copiar la clave' })).not.toBeInTheDocument();
+  });
+
+  it.each(['el botón', 'el navegador'])(
+    'volver con %s conserva la clave y las cifras escritas',
+    async (medio) => {
+      const { enrutador } = await llegarALaClaveEnElMovil('iPhone');
+      await pulsar('Ya la he añadido');
+      await userEvent.type(await campoCodigo(), '123');
+
+      if (medio === 'el botón') await pulsar('Volver a la clave');
+      else await act(() => enrutador.navigate(-1));
+
+      expect(await tituloDeLaPantalla('Añade el código a tu móvil')).toHaveFocus();
+      expect(screen.getByText('ABCD EFGH JKLM NPQR STUV WXYZ 2345 67AB')).toBeVisible();
+      await pulsar('Ya la he añadido');
+      expect(await campoCodigo()).toHaveValue('123');
+    },
+  );
+
+  it('al terminar, volver atrás no lleva otra vez al código', async () => {
+    simularEnvio('/alta/terminar', DA_LOS_CODIGOS);
+    const { enrutador } = await llegarALaClaveEnElMovil('iPhone');
+    const entrada = enrutador.state.location.key;
+    await pulsar('Ya la he añadido');
+    expect(enrutador.state.location.key).not.toBe(entrada);
+    await userEvent.type(await campoCodigo(), '123456');
+
+    await tituloDeLaPantalla('Guarda tus códigos de recuperación');
+    await waitFor(() => expect(enrutador.state.location.state).toEqual({ alta: 'terminada' }));
   });
 });
 
