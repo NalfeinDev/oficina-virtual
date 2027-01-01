@@ -5,13 +5,9 @@ import { describirSitio } from '../../infraestructura/sitios/sitio.js';
 import { SitiosService } from '../../infraestructura/sitios/sitios.service.js';
 
 export const MAXIMO_DE_SITIOS = 200;
-const MS_POR_HORA = 60 * 60 * 1000;
-const MS_QUE_CUENTAN = {
-  varios_fallos: 24 * MS_POR_HORA,
-  contrasena_conocida: MS_POR_HORA,
-} as const;
+const MS_QUE_CUENTAN = 24 * 60 * 60 * 1000;
 
-type AvisoDeFallos = keyof typeof MS_QUE_CUENTAN;
+type AvisoDeFallos = 'varios_fallos' | 'contrasena_conocida';
 
 interface FalloConSitio {
   usuariaId: string;
@@ -52,7 +48,7 @@ export class SitiosDeLosFallosService {
 
   olvidarLosAntiguos(): void {
     const ahora = this.reloj.ahora().getTime();
-    this.#quitar(({ aviso, en }) => ahora - en.getTime() >= MS_QUE_CUENTAN[aviso]);
+    this.#quitar(({ en }) => ahora - en.getTime() >= MS_QUE_CUENTAN);
   }
 
   #quitar(sobra: (fallo: FalloConSitio) => boolean): void {

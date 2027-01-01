@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { contarFalloAlEntrar } from './avisar-de-fallos.js';
+import { contarFalloAlEntrar, resumirLosPendientes } from './avisar-de-fallos.js';
 import type { Recuento } from './contar-intentos.js';
 
 const INICIO = new Date('2026-12-01T10:00:00Z');
@@ -43,4 +43,23 @@ it.each([
   ['tras un día entero sin fallos se empieza de nuevo', [...CINCO, 24, 24, 24, 24], [PRIMERO]],
 ])('%s', (_caso, horas, avisos) => {
   expect(fallarA(horas)).toEqual(avisos);
+});
+
+it.each([
+  ['sin aviso anterior', 9, null, false],
+  ['antes de que pase un día del último', 9, HORA, false],
+  ['con cuatro fallos sueltos', 4, 0, false],
+  ['cumplido el día, con cinco', 5, 0, true],
+])('lo que queda pendiente, %s', (_caso, fallos, faltan, hayQueAvisar) => {
+  const siguienteIntentoEn = faltan === null ? null : new Date(INICIO.getTime() + faltan);
+
+  expect(resumirLosPendientes({ ...VACIO, fallos, siguienteIntentoEn }, INICIO)).toEqual(
+    hayQueAvisar
+      ? {
+          fallos: 0,
+          siguienteIntentoEn: new Date(INICIO.getTime() + 24 * HORA),
+          actualizadoEn: INICIO,
+        }
+      : undefined,
+  );
 });

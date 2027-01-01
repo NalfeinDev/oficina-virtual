@@ -29,3 +29,10 @@ export function contarFalloAlEntrar(anterior: Recuento, ahora: Date): FalloConta
     recuento: { fallos: 0, siguienteIntentoEn, actualizadoEn: ahora },
   };
 }
+
+export function resumirLosPendientes(anterior: Recuento, ahora: Date): Recuento | undefined {
+  const { fallos, siguienteIntentoEn: sinAvisarHasta } = anterior;
+  if (!sinAvisarHasta || ahora < sinAvisarHasta || fallos < FALLOS_PARA_AVISAR) return undefined;
+  const siguienteIntentoEn = new Date(ahora.getTime() + MS_ENTRE_AVISOS);
+  return { fallos: 0, siguienteIntentoEn, actualizadoEn: ahora };
+}

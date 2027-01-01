@@ -153,6 +153,26 @@ it('los de confirmar quién es cuentan en los mismos diez', async () => {
   expect((await identificar(ella, bueno())).body.codigo).toBe(CERRADO);
 });
 
+it('cerrados los códigos, seguir probando a confirmar quién es cierra esa sesión', async () => {
+  const intruso = await api.entrarDelTodo();
+  await fallarVeces(10);
+
+  const codigos = [];
+  for (let i = 0; i < 5; i += 1)
+    codigos.push((await identificar(intruso, bueno(), 'mala')).body.codigo);
+
+  expect(codigos).toEqual([...Array(4).fill(CERRADO), 'SESION_CERRADA']);
+});
+
+it('un código cada varias horas también avisa de que saben la contraseña', async () => {
+  const ip = otraIp();
+  await fallarDesde(ip);
+  api.pasar(3 * HORA);
+  await fallarDesde(ip);
+
+  expect(await contarAvisos()).toBe(1);
+});
+
 it('acertar entre medias no borra los fallos del día', async () => {
   await fallarVeces(9);
   await api.entrarDelTodo();

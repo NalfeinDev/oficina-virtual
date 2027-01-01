@@ -114,7 +114,7 @@ export class IdentificarseService {
   ): Promise<MedioDelSegundoFactor | undefined> {
     return this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
-      await this.cierreDelCodigo.exigirAbierto(usuariaId, transaccion);
+      if (await this.cierreDelCodigo.estaCerrado(usuariaId, transaccion)) return undefined;
       const probado = esBuenaLaContrasena ? codigo : CODIGO_IMPOSIBLE.repeat(codigo.length);
       const medio = await this.segundoFactor.gastar(usuariaId, probado, peticionId, transaccion);
       if (!medio) {

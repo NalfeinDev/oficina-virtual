@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 
-import { calcularEsperaPendiente, sumarFallo } from './contar-intentos.js';
+import { calcularEsperaPendiente, type Recuento, sumarFallo } from './contar-intentos.js';
 
 const AHORA = new Date('2026-10-25T00:59:00Z');
 const DIA = 24 * 60 * 60_000;
 
-const recuento = (fallos: number, antiguedad = 0) => ({
+const recuento = (fallos: number, antiguedad = 0): Recuento => ({
   fallos,
   siguienteIntentoEn: null,
   actualizadoEn: new Date(AHORA.getTime() - antiguedad),
@@ -50,6 +50,20 @@ it.each([
   const siguiente = sumarFallo('ip', recuento(fallo - 1), AHORA);
 
   expect(calcularEsperaPendiente(siguiente, AHORA)).toBe(segundos);
+});
+
+it('al restablecer, probar sin parar un mes no da más de diez códigos al día', () => {
+  let anterior = recuento(0);
+  let ahora = AHORA;
+  let probados = 0;
+  const fin = AHORA.getTime() + 30 * DIA;
+  while (ahora.getTime() < fin) {
+    anterior = sumarFallo('restablecer', anterior, ahora);
+    probados += 1;
+    ahora = new Date(ahora.getTime() + calcularEsperaPendiente(anterior, ahora) * 1000);
+  }
+
+  expect(probados / 30).toBeLessThan(10);
 });
 
 it('tras 24 horas sin fallos se empieza de cero, no antes', () => {

@@ -10,6 +10,7 @@ import { RecuperacionRepository } from './recuperacion.repository.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
 interface Desde {
+  cuando?: Date;
   ip?: string;
   navegador?: string;
   cuantosSitios?: number;
@@ -30,11 +31,10 @@ export class AvisosDeSeguridadService {
   avisar(
     usuariaId: string,
     tipo: TipoDeAviso,
-    { ip, navegador, cuantosSitios, cuantosFallos }: Desde = {},
+    { cuando = this.reloj.ahora(), ip, navegador, cuantosSitios, cuantosFallos }: Desde = {},
   ): void {
     const { ORIGEN_PUBLICO: oficina, CORREO_DE_CONTACTO, NOMBRE_DE_CONTACTO } = this.entorno;
     const contacto = `${NOMBRE_DE_CONTACTO}: ${CORREO_DE_CONTACTO}`;
-    const cuando = this.reloj.ahora();
     const sitio = ip === undefined ? undefined : this.sitios.localizar(ip);
     this.envios.encargar(async () => {
       const [{ correo }, quedanCodigos] = await Promise.all([

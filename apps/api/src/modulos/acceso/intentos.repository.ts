@@ -29,6 +29,25 @@ export class IntentosRepository {
     });
   }
 
+  leer({ tipo, claveHash }: Contador<TipoGuardado>): Promise<Recuento | null> {
+    return this.prisma.intentoDeAcceso.findUnique({
+      where: { tipo_claveHash: { tipo, claveHash } },
+      select: { fallos: true, siguienteIntentoEn: true, actualizadoEn: true },
+    });
+  }
+
+  async sustituir(
+    contador: Contador<TipoGuardado>,
+    { fallos, siguienteIntentoEn }: Recuento,
+    nuevo: Recuento,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.intentoDeAcceso.updateMany({
+      where: { ...contador, fallos, siguienteIntentoEn },
+      data: nuevo,
+    });
+    return count === 1;
+  }
+
   async guardar(
     contador: Contador<TipoGuardado>,
     recuento: Recuento,

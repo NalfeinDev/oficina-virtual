@@ -134,15 +134,28 @@ it('quien pide enlaces desde otro sitio se gasta los suyos, y ella recibe el que
   expect((await restablecer(await recibirSecreto())).status).toBe(204);
 });
 
-it('desde muchas IP no le llenan el buzón: seis por hora, exista o no la cuenta', async () => {
+it('desde muchas IP no le llenan el buzón, exista o no la cuenta', async () => {
   for (const correo of [api.usuaria.correo, 'nadie@ejemplo.test']) {
     const estados = [];
     for (let i = 0; i < 12; i += 1) {
       estados.push((await pedir(correo, `203.0.113.${i + 1}`)).status);
     }
-    expect(estados).toEqual([...Array(6).fill(204), ...Array(6).fill(429)]);
+    expect(estados).toEqual([...Array(5).fill(204), ...Array(7).fill(429)]);
   }
-  expect(await api.leerCartas()).toHaveLength(6);
+  expect(await api.leerCartas()).toHaveLength(5);
+});
+
+it('mientras dura ese ataque, siempre tiene en el buzón un enlace que sirve', async () => {
+  for (let minuto = 0; minuto < 120; minuto += 5) {
+    for (const sitio of [1, 2, 3]) await pedir(undefined, `198.51.${sitio}.${minuto + 1}`);
+    const secreto = ENLACE.exec((await api.leerCartas()).at(-1)?.texto ?? '')?.[1] ?? '';
+    const datos = { secreto };
+    const ip = `192.0.2.${minuto + 1}`;
+    const { status } = await api.enviar('/acceso/contrasena/comprobar-enlace', datos, { ip });
+    expect(status).toBe(204);
+    api.pasar(5 * MINUTO);
+  }
+  expect((await api.leerCartas()).length).toBeLessThanOrEqual(17);
 });
 
 it('en un navegador donde ya ha entrado, ese ataque no le impide recibir el suyo', async () => {
@@ -154,7 +167,7 @@ it('en un navegador donde ya ha entrado, ese ataque no le impide recibir el suyo
     expect((await ella.enviar('/contrasena/olvidada', datos)).status).toBe(204);
   }
   expect((await ella.enviar('/contrasena/olvidada', datos)).status).toBe(429);
-  expect((await api.leerCartas()).filter(({ texto }) => ENLACE.test(texto))).toHaveLength(9);
+  expect((await api.leerCartas()).filter(({ texto }) => ENLACE.test(texto))).toHaveLength(8);
 });
 
 it('si el correo de la cuenta real tarda, la respuesta no espera', async () => {

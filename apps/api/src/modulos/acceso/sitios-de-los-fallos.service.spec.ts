@@ -43,12 +43,9 @@ it('cuenta los sitios distintos, no las conexiones, y calla los que no conoce', 
   expect(fallos.contar(VERA, 'contrasena_conocida')).toBe(0);
 });
 
-it.each([
-  ['varios_fallos', 24 * HORA],
-  ['contrasena_conocida', HORA],
-] as const)('en %s deja de contar los de hace %i ms', (aviso, duracion) => {
+it.each(['varios_fallos', 'contrasena_conocida'] as const)('en %s cuentan un día', (aviso) => {
   fallos.apuntar(VERA, aviso, '203.0.113.1');
-  pasar(duracion - 1);
+  pasar(24 * HORA - 1);
   expect(fallos.contar(VERA, aviso)).toBe(1);
 
   pasar(1);

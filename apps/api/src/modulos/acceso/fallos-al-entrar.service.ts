@@ -8,8 +8,9 @@ import { firmarConPimienta } from '../../infraestructura/cifrado/firmar.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { type Contador, IntentosRepository } from './intentos.repository.js';
-import { contarFalloAlEntrar } from './reglas/avisar-de-fallos.js';
+import { contarFalloAlEntrar, resumirLosPendientes } from './reglas/avisar-de-fallos.js';
 import { SitiosDeLosFallosService } from './sitios-de-los-fallos.service.js';
+import { UsuariasRepository } from './usuarias.repository.js';
 
 const TIPO = 'aviso_de_fallos';
 const AVISO = 'varios_fallos';
@@ -25,6 +26,7 @@ export class FallosAlEntrarService {
     private readonly intentos: IntentosRepository,
     private readonly sitios: SitiosDeLosFallosService,
     private readonly avisos: AvisosDeSeguridadService,
+    private readonly usuarias: UsuariasRepository,
     private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
     @Inject(ENTORNO) private readonly entorno: Entorno,
@@ -44,6 +46,20 @@ export class FallosAlEntrarService {
     if (!aviso) return;
     const cuantosSitios = this.sitios.contar(usuariaId, AVISO);
     this.avisos.avisar(usuariaId, aviso, { ...origen, cuantosSitios, cuantosFallos });
+  }
+
+  async avisarDeLosPendientes(): Promise<void> {
+    const usuaria = await this.usuarias.buscarUnica();
+    if (!usuaria?.totpActivadoEn) return;
+    const contador = this.#crearContador(usuaria.correo);
+    const anterior = await this.intentos.leer(contador);
+    const resumido = anterior && resumirLosPendientes(anterior, this.reloj.ahora());
+    if (!resumido || !(await this.intentos.sustituir(contador, anterior, resumido))) return;
+    this.avisos.avisar(usuaria.id, 'siguen_los_fallos', {
+      cuando: anterior.actualizadoEn,
+      cuantosSitios: this.sitios.contar(usuaria.id, AVISO),
+      cuantosFallos: anterior.fallos,
+    });
   }
 
   async olvidarLosDespistes(correo: string, transaccion: Transaccion): Promise<void> {

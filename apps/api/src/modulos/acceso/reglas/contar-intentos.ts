@@ -1,5 +1,6 @@
 const UN_MINUTO = 60;
 const QUINCE_MINUTOS = 15 * 60;
+const UN_DIA = 24 * 60 * 60;
 
 export const LIMITES = {
   cuenta: { fallosLibres: 50, esperaMaxima: UN_MINUTO },
@@ -7,7 +8,7 @@ export const LIMITES = {
   conocido: { fallosLibres: 5, esperaMaxima: QUINCE_MINUTOS },
   dispositivo: { fallosLibres: 5, esperaMaxima: QUINCE_MINUTOS },
   identificacion: { fallosLibres: 5, esperaMaxima: QUINCE_MINUTOS },
-  restablecer: { fallosLibres: 5, esperaMaxima: QUINCE_MINUTOS },
+  restablecer: { fallosLibres: 5, esperaMaxima: UN_DIA },
   ip: { fallosLibres: 20, esperaMaxima: QUINCE_MINUTOS },
 } as const;
 

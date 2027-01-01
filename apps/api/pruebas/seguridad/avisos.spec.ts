@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { LimpiezaService } from '../../src/modulos/acceso/limpieza.service.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import { codigoDe, CONTRASENA, otroCodigo } from '../fabricas/usuaria.js';
 
@@ -62,6 +63,28 @@ it('si el ataque sigue, un resumen al día con cuántos intentos ha habido', asy
   const cartas = await api.leerCartas();
   expect(cartas.map(({ asunto }) => asunto)).toEqual([VARIOS_FALLOS, SIGUEN, SIGUEN]);
   for (const { texto } of cartas.slice(1)) expect(texto).toContain('Ha habido 24 intentos');
+});
+
+it('si el ataque para antes de un día, el resumen sale igual con la tarea diaria', async () => {
+  const limpieza = api.aplicacion.get(LimpiezaService, { strict: false });
+  const datos = { correo: api.usuaria.correo, contrasena: MALA };
+  for (let i = 0; i < 5; i += 1) await api.enviar('/acceso/entrar', datos);
+  for (let hora = 1; hora <= 20; hora += 1) {
+    api.pasar(60 * MINUTO);
+    await api.enviar('/acceso/entrar', datos, { ip: `203.0.113.${hora}` });
+  }
+  await limpieza.limpiar();
+  expect(await leerAsuntos()).toEqual([VARIOS_FALLOS]);
+
+  api.pasar(28 * 60 * MINUTO);
+  await limpieza.limpiar();
+  await limpieza.limpiar();
+
+  const [, resumen, ...otros] = await api.leerCartas();
+  expect(otros).toEqual([]);
+  expect(resumen?.asunto).toBe(SIGUEN);
+  expect(resumen?.texto).toContain('Ha habido 20 intentos');
+  expect(resumen?.texto).toContain('miércoles, 2 de diciembre de 2026, 7:00');
 });
 
 it('diez fallos a la vez, también uno solo', async () => {

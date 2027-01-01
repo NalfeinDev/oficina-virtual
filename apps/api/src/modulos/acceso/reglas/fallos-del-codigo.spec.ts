@@ -23,8 +23,8 @@ function fallarA(minutos: number[]): boolean[] {
 it.each([
   ['un solo fallo no avisa', [0], [false]],
   ['el segundo avisa', [0, 1], [false, true]],
-  ['a los 59 minutos todavía cuenta', [0, 59], [false, true]],
-  ['a la hora justa se empieza de nuevo', [0, 60], [false, false]],
+  ['despacio, con horas entre medias, también', [0, 1439], [false, true]],
+  ['al día justo se empieza de nuevo', [0, 1440], [false, false]],
   ['los siguientes no repiten el aviso', [0, 1, 2, 30, 60], [false, true, false, false, false]],
   ['ni en todo el día', [0, 1, 1400, 1440], [false, true, false, false]],
   ['si sigue, vuelve a avisar al día', [0, 1, 1400, 1441], [false, true, false, true]],

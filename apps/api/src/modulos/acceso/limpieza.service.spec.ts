@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BaseEnMemoria } from '../../../pruebas/apoyo/base-en-memoria.js';
 import { Reloj } from '../../comun/fechas/reloj.js';
 import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
+import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import { LimpiezaRepository } from './limpieza.repository.js';
 import { LimpiezaService } from './limpieza.service.js';
 import { LimpiezaTarea } from './limpieza.tarea.js';
@@ -17,6 +18,7 @@ const haceHoras = (horas: number) => new Date(AHORA.getTime() - horas * HORA);
 
 const olvidarSitios = vi.fn<() => void>();
 const apuntarError = vi.fn<() => void>();
+const avisar = vi.fn<() => Promise<void>>();
 const consultar = vi.fn<() => Promise<unknown[]>>();
 
 let base: BaseEnMemoria;
@@ -27,6 +29,7 @@ beforeEach(() => {
     { claveHash: 'vieja', actualizadoEn: haceHoras(25), siguienteIntentoEn: null },
   ];
   apuntarError.mockReset();
+  avisar.mockReset().mockResolvedValue();
   consultar.mockReset().mockResolvedValue([]);
   vi.spyOn(base, '$queryRaw').mockImplementation(consultar);
   vi.spyOn(Logger.prototype, 'error').mockImplementation(apuntarError);
@@ -43,6 +46,7 @@ async function preparar() {
       LimpiezaTarea,
       { provide: PrismaService, useValue: base },
       { provide: SitiosDeLosFallosService, useValue: { olvidarLosAntiguos: olvidarSitios } },
+      { provide: FallosAlEntrarService, useValue: { avisarDeLosPendientes: avisar } },
       { provide: Reloj, useValue: { ahora: () => AHORA } },
     ],
   }).compile();
@@ -77,6 +81,20 @@ it('si los intentos fallan, tampoco se cae', async () => {
 
   await expect(aplicacion.get(LimpiezaService).limpiar()).resolves.toBeUndefined();
   expect(consultar).toHaveBeenCalledOnce();
+});
+
+it('el resumen pendiente se mira antes de olvidar los intentos, y si falla lo demás sigue', async () => {
+  avisar.mockImplementation(async () => {
+    expect(base.intentoDeAcceso.filas).toHaveLength(1);
+    throw new Error('sin base');
+  });
+  const aplicacion = await preparar();
+
+  await aplicacion.get(LimpiezaTarea).limpiarCadaDia();
+
+  expect(avisar).toHaveBeenCalledOnce();
+  expect(base.intentoDeAcceso.filas).toEqual([]);
+  expect(apuntarError).toHaveBeenCalledOnce();
 });
 
 it('los sitios de los intentos fallidos se olvidan solos cada hora', async () => {
