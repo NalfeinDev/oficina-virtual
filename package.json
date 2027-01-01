@@ -16,7 +16,7 @@
     "bd:sembrar": "echo 'Todavía no hay tablas que rellenar.' >&2; exit 1",
     "clave:cambiar": "pnpm preparar && pnpm --filter @oficina/api compilar && pnpm --filter @oficina/api clave:cambiar",
     "usuaria:alta": "pnpm preparar && pnpm --filter @oficina/api compilar && node --env-file-if-exists=.env apps/api/dist/comandos/alta/main.js",
-    "correos:ejemplos": "pnpm preparar && pnpm --filter @oficina/api compilar && node --env-file-if-exists=.env apps/api/dist/comandos/correos-de-ejemplo/main.js",
+    "correos:ejemplos": "pnpm preparar && pnpm --filter @oficina/api compilar:desarrollo && node --env-file-if-exists=.env apps/api/dist-desarrollo/comandos/correos-de-ejemplo/main.js",
     "sitios:actualizar": "pnpm preparar && pnpm --filter @oficina/api compilar && node apps/api/dist/comandos/actualizar-sitios/main.js",
     "secretos": "node herramientas/src/comprobar-node.js && node herramientas/src/buscar-en-historial.ts",
     "estilos": "node herramientas/src/comprobar-node.js && node herramientas/src/comprobar-estilos.ts",

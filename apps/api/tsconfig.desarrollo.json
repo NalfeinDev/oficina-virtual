@@ -4,5 +4,6 @@
     "incremental": true,
     "outDir": "dist-desarrollo",
     "tsBuildInfoFile": "dist-desarrollo/.tsbuildinfo"
-  }
+  },
+  "exclude": ["src/**/*.spec.ts"]
 }
