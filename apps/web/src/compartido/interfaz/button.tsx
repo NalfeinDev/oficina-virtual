@@ -14,11 +14,13 @@ const buttonVariants = cva(
           'min-h-toque bg-superficie text-base text-principal shadow-superficie dark:border dark:border-filo hover:bg-principal-suave focus-visible:outline-offset-2 data-disabled:text-tinta-suave',
         suave:
           'min-h-toque text-base text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
+        fila: 'min-h-control text-base text-tinta hover:bg-principal-suave focus-visible:-outline-offset-3 data-disabled:text-tinta-suave',
       },
       size: {
         texto: 'rounded-base px-6',
         icono: 'w-toque rounded-base',
         enCampo: 'min-w-toque rounded-medio px-2',
+        fila: 'w-full shrink justify-start px-4 py-2 text-left',
         enLista: 'justify-start rounded-pequenio px-2',
       },
     },

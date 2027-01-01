@@ -119,7 +119,7 @@ prueba(
     await page.context().addCookies([prepararCookieDeSesion(cuenta)]);
     await page.goto('/configuracion');
 
-    await pulsar(page, 'Cambiar la contraseña');
+    await pulsar(page, 'Contraseña');
     const sinMovil = isMobile ? 'No tengo el móvil' : '¿Sin el móvil? Usa uno de recuperación';
     const dialogo = await escribirQuienEs(page, isMobile);
     await dialogo.getByLabel('Código de 6 cifras').fill(codigo);
@@ -194,7 +194,9 @@ prueba(
     await page.getByLabel('Los he guardado en un sitio seguro').check();
     await pulsar(page, 'Volver a Configuración');
     await expect(page.getByText(/^Ya tienes códigos nuevos/)).toBeFocused();
-    await expect(page.getByText('Te quedan 10 de 10.')).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Códigos de recuperación/ })).toContainText(
+      '10 de 10',
+    );
     await revisar(page);
     await buzon.esperarAsunto('Tienes códigos de recuperación nuevos');
 

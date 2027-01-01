@@ -1,9 +1,12 @@
+import { LogOut } from 'lucide-react';
+
 import { redactarMomentoPasado } from '../../compartido/fechas/redactar-fecha';
 import { Button } from '../../compartido/interfaz/button';
 import { usePagina } from '../../compartido/paginacion/usePagina';
 import { Acceso } from './Acceso';
-import { Bloque } from './Bloque';
 import { DialogoDeConfirmar } from './DialogoDeConfirmar';
+import { Fila } from './Fila';
+import { Grupo } from './Grupo';
 import { ListaPaginada } from './ListaPaginada';
 import { avisarAlCerrarLasDemas, avisarAlCerrarSesion, type Sesion } from './redactar-avisos';
 import { useCerrarSesiones, useSesionesAbiertas } from './seguridad.consultas';
@@ -23,7 +26,7 @@ export function SesionesAbiertas() {
   const soloEstaEsta = data?.totalElementos === 1;
 
   return (
-    <Bloque
+    <Grupo
       titulo="Sesiones abiertas"
       explicacion={
         soloEstaEsta
@@ -56,17 +59,18 @@ export function SesionesAbiertas() {
             )}
           </Acceso>
         )}
+        filaFinal={
+          data &&
+          data.totalElementos > 1 && (
+            <Fila
+              icono={LogOut}
+              titulo="Cerrar todas las demás"
+              alPulsar={() => preguntar(TODAS_LAS_DEMAS)}
+            />
+          )
+        }
       />
       {data?.elementos.some(({ sitio }) => sitio !== null) && <NotaDelSitio />}
-      {data && data.totalElementos > 1 && (
-        <Button
-          variant="suave"
-          className="-mx-4 self-start"
-          onClick={() => preguntar(TODAS_LAS_DEMAS)}
-        >
-          Cerrar todas las demás
-        </Button>
-      )}
       <DialogoDeConfirmar
         {...dialogo}
         titulo={
@@ -74,16 +78,18 @@ export function SesionesAbiertas() {
             ? `¿Cerrar la sesión de ${asunto.dispositivo}?`
             : '¿Cerrar todas las demás sesiones?'
         }
+        tituloEnMovil={esUna ? '¿Cerrar la sesión?' : '¿Cerrar las demás?'}
+        deQue={esUna ? asunto.dispositivo : undefined}
         avisos={esUna ? avisarAlCerrarSesion(asunto) : avisarAlCerrarLasDemas()}
         boton={esUna ? 'Cerrar la sesión' : 'Cerrar todas las demás'}
       />
-    </Bloque>
+    </Grupo>
   );
 }
 
 function NotaDelSitio() {
   return (
-    <p className="text-sm leading-5 text-tinta-suave">
+    <p className="px-4 text-sm leading-5 text-tinta-suave">
       El sitio se calcula por la conexión y puede fallar, sobre todo con los datos del móvil. Datos
       de{' '}
       <a

@@ -2,8 +2,8 @@ import { redactarFinal } from '../../compartido/fechas/redactar-fecha';
 import { Button } from '../../compartido/interfaz/button';
 import { usePagina } from '../../compartido/paginacion/usePagina';
 import { Acceso } from './Acceso';
-import { Bloque } from './Bloque';
 import { DialogoDeConfirmar } from './DialogoDeConfirmar';
+import { Grupo } from './Grupo';
 import { ListaPaginada } from './ListaPaginada';
 import { avisarAlOlvidar, type Dispositivo } from './redactar-avisos';
 import { useDispositivosDeConfianza, useOlvidarDispositivo } from './seguridad.consultas';
@@ -18,7 +18,7 @@ export function DispositivosDeConfianza() {
   );
 
   return (
-    <Bloque
+    <Grupo
       titulo="Dispositivos de confianza"
       explicacion={
         data?.totalElementos === 0
@@ -52,9 +52,11 @@ export function DispositivosDeConfianza() {
       <DialogoDeConfirmar
         {...dialogo}
         titulo={`¿Olvidar ${asunto?.nombre}?`}
+        tituloEnMovil="¿Olvidarlo?"
+        deQue={asunto?.nombre}
         avisos={asunto ? avisarAlOlvidar(asunto) : []}
         boton="Olvidar el dispositivo"
       />
-    </Bloque>
+    </Grupo>
   );
 }

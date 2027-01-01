@@ -1,10 +1,12 @@
+import { LogOut } from 'lucide-react';
 import { useNavigate } from 'react-router';
 
 import { esFalloDeConexion } from '../compartido/api/error-de-api';
 import { redactarError } from '../compartido/api/contar-fallos';
 import { AvisoDelFormulario } from '../compartido/formularios/AvisoDelFormulario';
-import { Button } from '../compartido/interfaz/button';
 import { useSalir } from '../funcionalidades/sesion/sesion.consultas';
+import { Fila } from './seguridad/Fila';
+import { Filas } from './seguridad/Grupo';
 
 const SIN_CONFIRMAR =
   'No hay conexión y la sesión puede seguir abierta. Mira si tienes internet y vuelve a intentarlo.';
@@ -16,9 +18,14 @@ export function BotonDeSalir() {
   return (
     <div className="flex flex-col gap-2">
       <AvisoDelFormulario mensaje={error ? redactarFalloAlSalir(error) : undefined} />
-      <Button variant="flotante" estaCargando={isPending} onClick={() => mutate()}>
-        {isPending ? 'Cerrando…' : 'Cerrar sesión'}
-      </Button>
+      <Filas>
+        <Fila
+          icono={LogOut}
+          titulo={isPending ? 'Cerrando…' : 'Cerrar sesión'}
+          estaCargando={isPending}
+          alPulsar={() => mutate()}
+        />
+      </Filas>
     </div>
   );
 }

@@ -10,7 +10,7 @@ interface PropiedadesAcceso {
 
 export function Acceso({ nombre, marca, detalles, sitio, children }: PropiedadesAcceso) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2">
+    <div className="flex items-center justify-between gap-4 px-4 py-2">
       <div className="min-w-0 text-base leading-6">
         <p className="flex flex-wrap items-center gap-x-2 font-bold">
           {nombre}

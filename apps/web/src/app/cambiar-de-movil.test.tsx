@@ -41,7 +41,8 @@ beforeEach(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
-const pulsar = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+const pulsar = async (name: string | RegExp) =>
+  userEvent.click(await screen.findByRole('button', { name }));
 const titulo = (name: string) => screen.findByRole('heading', { level: 1, name });
 const campoDelCodigo = () => screen.findByLabelText('Código de 6 cifras');
 const dialogo = () => screen.findByRole('alertdialog', { name: 'Confirma que eres tú' });
@@ -66,7 +67,7 @@ describe('cambiar de móvil', () => {
     simularEnvio('/segundo-factor', DA_LA_CLAVE);
     const enviados = simularEnvio('/segundo-factor/confirmar', DA_LOS_CODIGOS);
     const { enrutador } = pintarRutas('/configuracion');
-    await pulsar('Cambiar de móvil o de aplicación');
+    await pulsar('Código del móvil');
     expect(await titulo('Cambia de móvil')).toHaveFocus();
     expect(screen.getByText(/sigue valiendo el móvil de ahora/)).toBeVisible();
     expect(screen.getByText('los de antes dejarán de valer')).toBeVisible();
@@ -193,21 +194,24 @@ describe('cambiar de móvil', () => {
 
 describe('códigos de recuperación', () => {
   it.each([
-    [10, 'Te quedan 10 de 10.'],
-    [3, 'Te quedan solo 3 de 10. Crea otros antes de que se acaben.'],
-    [1, 'Te queda solo 1 de 10. Crea otros antes de que se acaben.'],
-    [0, /^No te queda ningún código de recuperación\. Sin ellos, si pierdes el móvil/],
-  ])('con %i lo cuenta', async (cuantos, texto) => {
+    [10, '10 de 10', undefined],
+    [4, '4 de 10', undefined],
+    [3, '3 de 10', 'Crea otros antes de que se acaben.'],
+    [1, '1 de 10', 'Crea otros antes de que se acaben.'],
+    [0, '0 de 10', 'Sin ellos, si pierdes el móvil no podrás entrar. Crea otros ahora.'],
+  ])('con %i lo cuenta en su fila', async (cuantos, estado, consejo) => {
     quedan(cuantos);
     pintarRutas('/configuracion');
 
-    expect(await screen.findByText(texto)).toBeVisible();
+    const fila = await screen.findByRole('button', { name: /^Códigos de recuperación/ });
+    await waitFor(() => expect(fila).toHaveTextContent(estado));
+    expect(within(fila).queryByText(/Crea otros/)?.textContent).toBe(consejo);
   });
 
   it('avisa antes, los enseña una vez y cuenta que los de antes no valen', async () => {
     const pedidos = simularEnvio('/codigos-recuperacion', DA_LOS_CODIGOS);
     pintarRutas('/configuracion');
-    await pulsar('Crear códigos nuevos');
+    await pulsar(/^Códigos de recuperación/);
     expect(await titulo('Crea códigos nuevos')).toBeVisible();
     expect(screen.getByText('los de antes dejarán de valer')).toBeVisible();
     expect(pedidos).toEqual([]);

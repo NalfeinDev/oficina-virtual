@@ -13,6 +13,7 @@ import {
 } from '../pruebas/api-simulada';
 import { pintarRutas } from '../pruebas/pintar-rutas';
 import { servidorSimulado } from '../pruebas/servidor-simulado';
+import { simularVentanaEstrecha } from '../pruebas/ventana-estrecha';
 
 type Respuesta = () => Response | Promise<Response>;
 
@@ -103,6 +104,7 @@ const pulsarEnElDialogo = (name: string) =>
 const leerAvisos = () =>
   within(dialogo())
     .getAllByRole('paragraph')
+    .filter((parrafo) => getComputedStyle(parrafo).display !== 'none')
     .map(({ textContent }) => textContent);
 
 describe('lo que se ve', () => {
@@ -116,7 +118,7 @@ describe('lo que se ve', () => {
     expect(await leerLista('Dispositivos de confianza')).toEqual([
       'Safari en iPhoneEsteDe confianza hasta el 9 de febreroOlvidar',
     ]);
-    expect(screen.getByRole('heading', { level: 1, name: 'Configuración' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Seguridad' })).toHaveFocus();
     expect(screen.getByRole('link', { name: 'Volver a la oficina' })).toHaveAttribute('href', '/');
   });
 
@@ -368,6 +370,27 @@ describe('olvidar un dispositivo', () => {
 
     expect(await screen.findByText(/No hay ninguno/)).toBeVisible();
     expect(pedidos).toEqual([`/api/acceso/dispositivos/${ESTE_MOVIL.id}`]);
+  });
+});
+
+describe('en el móvil', () => {
+  beforeEach(simularVentanaEstrecha);
+
+  it('las preguntas llevan un título corto y dicen de qué dispositivo son', async () => {
+    pintarRutas('/configuracion');
+
+    await pulsar('Cerrar la sesión de Firefox en Linux');
+    expect(dialogo()).toHaveAccessibleName('¿Cerrar la sesión?');
+    expect(leerAvisos()).toEqual(['Firefox en Linux', HARA_FALTA_TODO]);
+    await pulsarEnElDialogo('Cancelar');
+
+    await pulsar('Cerrar todas las demás');
+    expect(dialogo()).toHaveAccessibleName('¿Cerrar las demás?');
+    await pulsarEnElDialogo('Cancelar');
+
+    await pulsar('Olvidar Safari en iPhone');
+    expect(dialogo()).toHaveAccessibleName('¿Olvidarlo?');
+    expect(leerAvisos()[0]).toBe('Safari en iPhone');
   });
 });
 

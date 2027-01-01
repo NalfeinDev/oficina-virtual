@@ -1,5 +1,6 @@
 import type { RefObject } from 'react';
 
+import { TextoSegunAncho } from '../../compartido/composicion/TextoSegunAncho';
 import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
 import {
   AlertDialog,
@@ -12,6 +13,8 @@ import { redactarFallo } from '../redactar-fallo';
 
 interface PropiedadesDialogoDeConfirmar {
   titulo: string;
+  tituloEnMovil: string;
+  deQue: string | undefined;
   avisos: string[];
   boton: string;
   estaAbierto: boolean;
@@ -24,6 +27,8 @@ interface PropiedadesDialogoDeConfirmar {
 
 export function DialogoDeConfirmar({
   titulo,
+  tituloEnMovil,
+  deQue,
   avisos,
   boton,
   estaAbierto,
@@ -36,8 +41,11 @@ export function DialogoDeConfirmar({
   return (
     <AlertDialog open={estaAbierto} onOpenChange={alCerrar}>
       <AlertDialogContent finalFocus={focoAlTerminar}>
-        <AlertDialogTitle>{titulo}</AlertDialogTitle>
+        <AlertDialogTitle>
+          <TextoSegunAncho enMovil={tituloEnMovil} enOrdenador={titulo} />
+        </AlertDialogTitle>
         <AlertDialogDescription render={<div className="flex flex-col gap-2" />}>
+          {deQue && <p className="font-bold md:hidden">{deQue}</p>}
           {avisos.map((aviso) => (
             <p key={aviso}>{aviso}</p>
           ))}

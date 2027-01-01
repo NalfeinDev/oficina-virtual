@@ -64,7 +64,7 @@ const aviso = async () => (await enElDialogo()).findByRole('alert');
 async function abrirElDialogo() {
   sinIdentificar();
   const pintado = pintarRutas('/configuracion');
-  await pulsar('Cambiar la contraseña');
+  await pulsar('Contraseña');
   await dialogo();
   return pintado;
 }
@@ -85,7 +85,7 @@ describe('antes de abrir la pantalla', () => {
   it('si se ha identificado hace poco, la abre sin preguntar', async () => {
     const { enrutador } = pintarRutas('/configuracion');
 
-    await pulsar('Cambiar la contraseña');
+    await pulsar('Contraseña');
 
     await waitFor(async () => expect(await campoNuevo()).toHaveFocus());
     expect(enrutador.state.location.pathname).toBe(FORMULARIO);
@@ -109,7 +109,7 @@ describe('antes de abrir la pantalla', () => {
     await userEvent.click((await enElDialogo()).getByRole('button', { name: 'Cancelar' }));
     await noHayDialogo();
 
-    await pulsar('Cambiar la contraseña');
+    await pulsar('Contraseña');
     await dialogo();
     await userEvent.keyboard('{Escape}');
     await noHayDialogo();
@@ -119,14 +119,14 @@ describe('antes de abrir la pantalla', () => {
 
   it('sin conexión lo dice y se puede repetir', async () => {
     pintarRutas('/configuracion');
-    await screen.findByRole('button', { name: 'Cambiar la contraseña' });
+    await screen.findByRole('button', { name: 'Contraseña' });
     simularSesion(sinConexion);
 
-    await pulsar('Cambiar la contraseña');
+    await pulsar('Contraseña');
 
     expect(await screen.findByText(/^No hay conexión con la oficina/)).toBeVisible();
     simularSesion();
-    await pulsar('Cambiar la contraseña');
+    await pulsar('Contraseña');
     expect(await campoNuevo()).toBeVisible();
   });
 });
