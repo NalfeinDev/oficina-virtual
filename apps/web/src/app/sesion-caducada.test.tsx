@@ -329,7 +329,7 @@ describe('cuando no es ella, o la ha cerrado ella', () => {
     act(() => void clienteDeConsultas.invalidateQueries());
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Esta sesión se ha cerrado desde otro sitio o al cambiar la contraseña.',
+      'Esta sesión se ha cerrado desde otro sitio, al cambiar la contraseña o por varios fallos',
     );
     expect(enrutador.state.location).toMatchObject({
       pathname: '/entrar',
@@ -343,6 +343,101 @@ describe('cuando no es ella, o la ha cerrado ella', () => {
     pintarRutas('/');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Esta sesión se ha cerrado');
+  });
+});
+
+const MINUTO = 60_000;
+const volverALaPestana = () => document.dispatchEvent(new Event('visibilitychange'));
+
+function simularMirada(responder: () => Response = responderVacio) {
+  const miradas = vi.fn<() => void>();
+  servidorSimulado.use(
+    http.get('*/api/acceso/sesion/sigue-abierta', () => {
+      miradas();
+      return responder();
+    }),
+  );
+  return miradas;
+}
+
+async function pintarLaConfiguracion() {
+  const pintado = pintarRutas('/configuracion');
+  await esperarALosAccesos(pintado.clienteDeConsultas);
+  return pintado;
+}
+
+describe('sin tocar nada', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('si la han cerrado desde otro sitio, al volver a la pestaña se borra todo y se explica', async () => {
+    const { enrutador, clienteDeConsultas } = await pintarLaConfiguracion();
+    simularMirada(fallarCon('SESION_CERRADA'));
+    simularSesion(fallarCon('SESION_CERRADA'));
+
+    volverALaPestana();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esta sesión se ha cerrado');
+    expect(enrutador.state.location.pathname).toBe('/entrar');
+    await waitFor(() => expect(clienteDeConsultas.getQueryCache().getAll()).toEqual([]));
+    expect(document.body).not.toHaveTextContent(SESION.correo);
+  });
+
+  it('también se mira cada minuto, mientras se ve', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ['setInterval', 'clearInterval'] });
+    const miradas = simularMirada();
+    await pintarLaConfiguracion();
+
+    await act(() => vi.advanceTimersByTimeAsync(MINUTO));
+    await waitFor(() => expect(miradas).toHaveBeenCalledOnce());
+
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    await act(() => vi.advanceTimersByTimeAsync(3 * MINUTO));
+    volverALaPestana();
+    expect(miradas).toHaveBeenCalledOnce();
+  });
+
+  it('si solo ha caducado, sale la tarjeta y lo que hay se conserva', async () => {
+    await pintarLaConfiguracion();
+    simularMirada(fallarCon('SIN_SESION'));
+    caducar();
+
+    volverALaPestana();
+
+    expect(await tarjeta()).toBeVisible();
+  });
+
+  it.each([
+    ['sin conexión', sinConexion],
+    ['un fallo nuestro', fallarCon('ERROR_INTERNO')],
+  ])('%s no cuenta como cerrada', async (_caso, responder) => {
+    const { enrutador } = await pintarLaConfiguracion();
+    const miradas = simularMirada(responder);
+
+    volverALaPestana();
+
+    await waitFor(() => expect(miradas).toHaveBeenCalledOnce());
+    await act(async () => undefined);
+    expect(enrutador.state.location.pathname).toBe('/configuracion');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('si al confirmarlo se corta la conexión, tampoco', async () => {
+    const { enrutador } = await pintarLaConfiguracion();
+    simularMirada(fallarCon('SESION_CERRADA'));
+    const comprobada = vi.fn<() => void>();
+    simularSesion(() => {
+      comprobada();
+      return sinConexion();
+    });
+
+    volverALaPestana();
+
+    await waitFor(() => expect(comprobada).toHaveBeenCalled());
+    await act(async () => undefined);
+    expect(enrutador.state.location.pathname).toBe('/configuracion');
   });
 });
 

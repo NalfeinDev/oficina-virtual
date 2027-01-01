@@ -26,7 +26,7 @@ import { CodigoService } from './codigo.service.js';
 import { ponerCookie, quitarCookie } from './cookies.js';
 import { Cookie } from './decoradores/cookie.js';
 import { ConPaso, type Paso, PasoActual } from './decoradores/paso.js';
-import { SesionAbierta, type SesionReconocida } from './decoradores/sesion.js';
+import { SesionAbierta, type SesionReconocida, SinAlargarLaSesion } from './decoradores/sesion.js';
 import { EntrarService } from './entrar.service.js';
 import { IdentificarseService } from './identificarse.service.js';
 import { SesionesService } from './sesiones.service.js';
@@ -117,5 +117,12 @@ export class AccesoController {
   @SerializeOptions({ schema: esquemaSesionActual })
   leerSesionActual(@SesionAbierta() sesion: SesionReconocida): Promise<SesionActual> {
     return this.usuarias.presentar(sesion);
+  }
+
+  @SinAlargarLaSesion()
+  @Get('sesion/sigue-abierta')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  sigueAbierta(): void {
+    return;
   }
 }

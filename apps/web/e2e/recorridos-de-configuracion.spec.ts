@@ -119,6 +119,27 @@ prueba('cerrar todos los demás deja solo el actual', async ({ page, browser }) 
   await otra.context().close();
 });
 
+prueba(
+  'si la cierran desde otro sitio, lo nota sola al volver a la pestaña',
+  async ({ page, browser }) => {
+    const cuenta = await crearCuenta();
+    await page.context().addCookies([prepararCookieDeSesion(cuenta)]);
+    const otra = await entrarDesdeOtro(browser, calcularCodigoSiguiente(cuenta.secreto));
+    await otra.goto('/configuracion');
+    await expect(accesos(otra)).toBeVisible();
+    await page.goto('/configuracion');
+    await pulsar(page, 'Cerrar todos los demás');
+    await pulsar(page, 'Cerrar todas las demás');
+    await expect(accesos(page).getByRole('listitem')).toHaveCount(1);
+
+    await otra.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+    await expect(otra.getByRole('alert')).toContainText('Esta sesión se ha cerrado desde otro');
+    await expect(accesos(otra)).toBeHidden();
+    await otra.context().close();
+  },
+);
+
 prueba('al salir no queda nada, ni volviendo atrás', async ({ page }) => {
   await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
   await page.goto('/configuracion');

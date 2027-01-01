@@ -6,7 +6,7 @@ import type { PeticionConSesion } from '../../../comun/decoradores/usuaria-actua
 import { ErrorDeDominio } from '../../../comun/errores/error-de-dominio.js';
 import { COOKIES } from '../cookies.js';
 import { ConPaso, type PeticionConPaso, type PasoSinSesion } from '../decoradores/paso.js';
-import { ConIdentificacionReciente } from '../decoradores/sesion.js';
+import { ConIdentificacionReciente, SinAlargarLaSesion } from '../decoradores/sesion.js';
 import { PasosService } from '../pasos.service.js';
 import { leerCookie } from '../reglas/leer-cookie.js';
 import { SesionesService } from '../sesiones.service.js';
@@ -45,7 +45,8 @@ export class SesionGuard implements CanActivate {
   async #exigirSesion(peticion: PeticionConSesion, contexto: ExecutionContext): Promise<void> {
     const identificador = leerCookie(peticion.headers.cookie, COOKIES.sesion.nombre);
     if (!identificador) throw new ErrorDeDominio('SIN_SESION');
-    const sesion = await this.sesiones.reconocer(identificador);
+    const sinAlargarla = this.reflector.get(SinAlargarLaSesion, contexto.getHandler());
+    const sesion = await this.sesiones.reconocer(identificador, { sinAlargarla });
     const exigeIdentificarse = this.reflector.get(ConIdentificacionReciente, contexto.getHandler());
     if (exigeIdentificarse && !sesion.estaIdentificada) {
       throw new ErrorDeDominio('HAY_QUE_IDENTIFICARSE');

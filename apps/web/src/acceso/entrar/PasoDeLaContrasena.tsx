@@ -15,7 +15,7 @@ const MOTIVOS = {
   pasoCaducado:
     'Ha pasado un rato o ha habido varios fallos con el código. Escribe otra vez tu contraseña y seguimos.',
   sesionCerrada:
-    'Esta sesión se ha cerrado desde otro sitio o al cambiar la contraseña. Entra otra vez y seguimos.',
+    'Esta sesión se ha cerrado desde otro sitio, al cambiar la contraseña o por varios fallos al confirmar quién eres. Entra otra vez y seguimos.',
 } as const;
 
 interface PropiedadesPasoDeLaContrasena {

@@ -43,14 +43,16 @@ export class SesionesService {
     private readonly reloj: Reloj,
   ) {}
 
-  async reconocer(identificador: string) {
+  async reconocer(identificador: string, { sinAlargarla = false } = {}) {
     const sesion = await this.sesiones.buscarPorHash(resumirIdentificador(identificador));
     const ahora = this.reloj.ahora();
     if (!sesion) throw new ErrorDeDominio('SESION_CERRADA');
     if (estaCaducada(sesion, ahora)) throw new ErrorDeDominio('SIN_SESION');
 
     const { id, usuariaId } = sesion;
-    if (tocaApuntarElUso(sesion, ahora)) await this.sesiones.apuntarUso(usuariaId, id, ahora);
+    if (!sinAlargarla && tocaApuntarElUso(sesion, ahora)) {
+      await this.sesiones.apuntarUso(usuariaId, id, ahora);
+    }
     return { id, usuariaId, estaIdentificada: sigueIdentificada(sesion.verificadaEn, ahora) };
   }
 

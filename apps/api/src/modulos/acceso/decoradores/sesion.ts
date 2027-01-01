@@ -13,6 +13,10 @@ export const ConIdentificacionReciente = Reflector.createDecorator<void, true>({
   transform: () => true,
 });
 
+export const SinAlargarLaSesion = Reflector.createDecorator<void, true>({
+  transform: () => true,
+});
+
 export const SesionAbierta = createParamDecorator((_: unknown, contexto: ExecutionContext) => {
   const { sesion } = contexto.switchToHttp().getRequest<PeticionConSesion>();
   if (!sesion) throw new Error('Esta ruta no exige sesión');

@@ -10,6 +10,7 @@ import {
 import { useGuardadoDeLaSesion } from '../../funcionalidades/sesion/sesion.consultas';
 import { escribirDireccionDeVuelta } from '../entrar/direccion-de-vuelta';
 import { HA_CERRADO_LA_SESION } from '../entrar/usePasoDeEntrar';
+import { useMirarSiSigueAbierta } from './useMirarSiSigueAbierta';
 
 export function useVigilarLaSesion(correo: string) {
   const irA = useNavigate();
@@ -72,6 +73,7 @@ export function useVigilarLaSesion(correo: string) {
 
   const alSalirEnOtraPestana = useEffectEvent(() => void irAEntrar('/entrar'));
 
+  useMirarSiSigueAbierta(() => void recuperarUnaSolaVez().catch(() => undefined));
   useEffect(() => vigilarLaSesion(() => recuperarUnaSolaVez()), []);
   useEffect(
     () =>
