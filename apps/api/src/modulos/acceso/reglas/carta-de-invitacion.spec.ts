@@ -13,7 +13,7 @@ it('la firma Kiro, saluda por su nombre y lleva solo el enlace del alta', () => 
     imagenes: ['kiro-asomado', 'kiro-retrato'],
   });
   expect(carta.texto).toContain('¡Hola, Vera! Tu oficina está casi lista');
-  expect(carta.texto).toContain('Leo te la ha montado con mucho cariño.');
+  expect(carta.texto).toContain('El equipo ya está en sus puestos. Solo falta la jefa.');
   expect(carta.texto.split('\n')).toContain(DIRECCION);
   const enlaces = [...carta.html.matchAll(/href="([^"]*)"/g)].map(([, enlace]) => enlace);
   expect(new Set(enlaces)).toEqual(new Set([DIRECCION]));

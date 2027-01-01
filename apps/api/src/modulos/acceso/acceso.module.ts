@@ -40,7 +40,9 @@ import { IdentificarseService } from './identificarse.service.js';
 import { SegundoFactorService } from './segundo-factor.service.js';
 import { ConocidosRepository } from './conocidos.repository.js';
 import { ConocidosService } from './conocidos.service.js';
+import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
+import { SitiosDeLosFallosService } from './sitios-de-los-fallos.service.js';
 
 @Module({
   controllers: [
@@ -53,7 +55,9 @@ import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
   providers: [
     ConocidosRepository,
     ConocidosService,
+    FallosAlEntrarService,
     FallosDelCodigoService,
+    SitiosDeLosFallosService,
     CambiarContrasenaService,
     CambiarSegundoFactorService,
     ContrasenaOlvidadaService,

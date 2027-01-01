@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
 
+import type { OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-peticion.js';
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { Reloj } from '../../comun/fechas/reloj.js';
 import { ENTORNO } from '../../configuracion/configuracion.module.js';
@@ -60,8 +61,9 @@ export class CambiarSegundoFactorService {
     sesion: SesionReconocida,
     identificadorDelPaso: string | undefined,
     codigo: string,
-    peticionId: string,
+    origen: OrigenDeLaPeticion,
   ): Promise<SegundoFactorCambiado> {
+    const { peticionId } = origen;
     const { usuariaId } = sesion;
     const { paso, secreto } = await this.#leerCambio(usuariaId, identificadorDelPaso);
     const intervalo = buscarIntervalo(
@@ -96,7 +98,7 @@ export class CambiarSegundoFactorService {
       const codigos = await this.recuperacion.renovar(usuariaId, transaccion);
       return { codigos, ...(await this.cierre.cerrarLoDemas(sesion, transaccion)) };
     });
-    this.avisos.avisar(usuariaId, 'segundo_factor_cambiado');
+    this.avisos.avisar(usuariaId, 'segundo_factor_cambiado', origen);
     return cambiado;
   }
 

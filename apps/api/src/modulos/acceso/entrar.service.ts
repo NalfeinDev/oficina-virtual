@@ -5,10 +5,10 @@ import type { OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-pe
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
-import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import type { Anteriores } from './codigo.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
 import { DispositivosService } from './dispositivos.service.js';
+import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import type { Contador } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
 import { PasosService } from './pasos.service.js';
@@ -28,7 +28,7 @@ export class EntrarService {
     private readonly pasos: PasosService,
     private readonly sesiones: SesionesService,
     private readonly auditoria: AuditoriaRepository,
-    private readonly avisos: AvisosDeSeguridadService,
+    private readonly fallosAlEntrar: FallosAlEntrarService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -48,7 +48,7 @@ export class EntrarService {
       contadores,
       async () => ((await this.contrasenas.comprobar(contrasena, cuenta)) ? cuenta : undefined),
       (haAgotadoLosLibres) => {
-        if (cuenta && haAgotadoLosLibres) this.avisos.avisar(cuenta.usuariaId, 'varios_fallos');
+        if (cuenta) this.fallosAlEntrar.apuntar(cuenta.usuariaId, haAgotadoLosLibres, origen);
       },
     );
     if (!reconocida) return this.#rechazar(cuenta?.usuariaId, origen);

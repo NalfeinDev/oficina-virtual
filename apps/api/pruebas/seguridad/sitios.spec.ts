@@ -11,10 +11,18 @@ import { crearAplicacion } from '../apoyo/crear-aplicacion.js';
 import { Navegador } from '../apoyo/navegador.js';
 import { BaseEnMemoria } from '../apoyo/base-en-memoria.js';
 import { crearBaseDeSitios, ficharSitio } from '../fabricas/base-de-sitios.js';
-import { codigoDe, CONTRASENA, crearUsuaria, type UsuariaDePruebas } from '../fabricas/usuaria.js';
+import {
+  codigoDe,
+  CONTRASENA,
+  crearUsuaria,
+  otroCodigo,
+  type UsuariaDePruebas,
+} from '../fabricas/usuaria.js';
 
 const IP_DE_OVIEDO = '203.0.113.9';
 const IP_SIN_SITIO = '203.0.113.10';
+const IP_DE_LUGO = '203.0.113.11';
+const MALA = 'cinco patos en bicicleta';
 const OVIEDO = 'cerca de Oviedo, Asturias (aproximado)';
 const MEDIO_MINUTO = 30_000;
 
@@ -26,7 +34,13 @@ beforeAll(async () => {
   carpeta = await mkdtemp(path.join(tmpdir(), 'sitios-'));
   archivo = pathToFileURL(path.join(carpeta, 'sitios.mmdb'));
   const ficha = ficharSitio('ES', 'Asturias', 'Oviedo');
-  await writeFile(archivo, crearBaseDeSitios({ [IP_DE_OVIEDO]: ficha }));
+  await writeFile(
+    archivo,
+    crearBaseDeSitios({
+      [IP_DE_OVIEDO]: ficha,
+      [IP_DE_LUGO]: ficharSitio('ES', 'Galicia', 'Lugo'),
+    }),
+  );
   await api.aplicacion.get(SitiosService, { strict: false }).releer(archivo);
 });
 
@@ -92,4 +106,45 @@ it('una IP escrita por quien entra, sin proxy de confianza o delante de la buena
   expect(localizar).toHaveBeenCalled();
   expect(localizar).not.toHaveBeenCalledWith(IP_DE_OVIEDO);
   await aplicacion.close();
+});
+
+it('si fallan la contraseña desde varios sitios, dice cuántos y el último, sin guardarlos', async () => {
+  const datos = { correo: api.usuaria.correo, contrasena: MALA };
+  for (const ip of [IP_DE_LUGO, IP_DE_LUGO, IP_SIN_SITIO, IP_DE_LUGO, IP_DE_OVIEDO]) {
+    expect((await api.navegador(ip).enviar('/entrar', datos)).status).toBe(401);
+  }
+
+  const [aviso] = await api.leerCartas();
+  expect(aviso?.texto.split('\n')).toContain(`Dónde: desde 2 sitios, el último ${OVIEDO}`);
+  const { rows } = await api.base.query('SELECT * FROM intentos_acceso');
+  expect(JSON.stringify(rows)).not.toMatch(/Oviedo|Lugo|203\.0\.113/);
+});
+
+it('si saben la contraseña y fallan el código, dice desde dónde', async () => {
+  for (const ip of [IP_DE_OVIEDO, IP_DE_OVIEDO]) {
+    const navegador = api.navegador(ip);
+    await navegador.enviar('/entrar', { correo: api.usuaria.correo, contrasena: CONTRASENA });
+    const codigo = otroCodigo(codigoDe(api.usuaria, api.ahora));
+    await navegador.enviar('/codigo', { codigo, confiar: false });
+  }
+
+  const [aviso] = await api.leerCartas();
+  expect(aviso?.asunto).toBe('Alguien sabe la contraseña de tu oficina');
+  expect(aviso?.texto.split('\n')).toContain(`Dónde: ${OVIEDO}`);
+});
+
+it('crear códigos nuevos avisa con el sitio, y usar uno cuenta los que quedan', async () => {
+  const navegador = await entrar(api.navegador(IP_DE_OVIEDO), api.usuaria, api.ahora);
+  const { codigos } = (await navegador.enviar('/codigos-recuperacion')).body;
+  const otro = api.navegador(IP_DE_OVIEDO);
+  await otro.enviar('/entrar', { correo: api.usuaria.correo, contrasena: CONTRASENA });
+  const [codigo] = codigos;
+  expect((await otro.enviar('/codigo', { codigo, confiar: false })).status).toBe(204);
+
+  const cartas = await api.leerCartas();
+  const buscar = (asunto: string) => cartas.find((carta) => carta.asunto === asunto)?.texto;
+  expect(buscar('Tienes códigos de recuperación nuevos')).toContain(OVIEDO);
+  const usado = buscar('Se ha usado uno de tus códigos de recuperación');
+  expect(usado).toContain('Te quedan 9.');
+  expect(usado).toContain(OVIEDO);
 });

@@ -15,8 +15,8 @@ const FECHA_Y_HORA = new Intl.DateTimeFormat('es-ES', {
 
 export interface DatosDelAviso {
   cuando: string;
-  desde: string[];
-  sitio: Sitio | undefined;
+  cuandoYDonde: Bloque;
+  quedanCodigos: number;
   oficina: string;
   contacto: string;
 }
@@ -25,9 +25,13 @@ interface Detalles {
   cuando: Date;
   navegador?: string | undefined;
   sitio?: Sitio | undefined;
+  cuantosSitios?: number | undefined;
+  quedanCodigos: number;
   oficina: string;
   contacto: string;
 }
+
+const POCOS_CODIGOS = 3;
 
 const CAMBIA_LA_CONTRASENA =
   'Entra en la oficina escribiendo tú la dirección y cambia la contraseña.';
@@ -65,34 +69,35 @@ const AVISOS = {
     despedida: 'Nos vemos dentro,',
     pie: [cuando],
   }),
-  contrasena_cambiada: ({ cuando, sitio, contacto }) => ({
+  contrasena_cambiada: ({ cuandoYDonde, contacto }) => ({
     asunto: 'La contraseña de tu oficina ha cambiado',
     firma: 'vera',
     dibujo: 'vera-llave',
     titulo: 'Cerradura nueva',
     bloques: [
       frase('Tu contraseña ya está cambiada, y he cerrado las demás sesiones.'),
-      recuadroConSitio(sitio, 'La próxima vez que entres te pediré también el código del móvil.'),
+      cuandoYDonde,
+      frase('La próxima vez que entres te pediré también el código del móvil.'),
       siNoHasSidoTu(
         `Abre la oficina escribiendo tú la dirección, pulsa «He olvidado la contraseña» y elige otra. Si no puedes, escríbele a ${contacto}`,
       ),
     ],
     despedida: 'Todo bien cerrado,',
-    pie: [cuando],
+    pie: [],
   }),
-  dispositivo_nuevo: ({ cuando, desde, sitio }) => ({
+  dispositivo_nuevo: ({ cuandoYDonde }) => ({
     asunto: 'Has entrado desde un dispositivo nuevo',
     firma: 'vera',
     titulo: 'Has entrado desde un sitio nuevo',
     bloques: [
-      recuadroConSitio(sitio, cuando, ...desde),
+      cuandoYDonde,
       frase('¿Eras tú? Entonces, todo en orden.'),
       siNoHasSidoTu(`${CAMBIA_LA_CONTRASENA} Con eso se cierran todas las demás sesiones.`),
     ],
     despedida: 'Yo sigo en la puerta,',
     pie: [],
   }),
-  varios_fallos: ({ cuando, desde }) => ({
+  varios_fallos: ({ cuandoYDonde }) => ({
     asunto: 'Varios intentos fallidos de entrar en tu oficina',
     firma: 'vera',
     titulo: 'Alguien no acierta con la llave',
@@ -100,33 +105,33 @@ const AVISOS = {
       frase(
         'Ha habido cinco fallos con la contraseña o el código, y con ellos no ha pasado nadie.',
       ),
-      recuadro(
+      cuandoYDonde,
+      frase(
         '¿Eras tú, con las prisas? No pasa nada: respira, espera un momento y prueba otra vez.',
       ),
       siNoHasSidoTu(
-        'Tu oficina sigue cerrada. Si usas esa contraseña en otro sitio o crees que alguien la sabe, cámbiala.',
+        'Tranquila, tu oficina sigue cerrada. Si usas esa contraseña en otro sitio, cámbiala en los dos.',
       ),
     ],
     despedida: 'Yo sigo en la puerta,',
-    pie: [cuando, ...desde],
+    pie: [],
   }),
-  contrasena_conocida: ({ cuando, desde }) => ({
+  contrasena_conocida: ({ cuandoYDonde }) => ({
     asunto: 'Alguien sabe la contraseña de tu oficina',
     firma: 'vera',
     titulo: 'Alguien sabe tu contraseña',
     bloques: [
-      frase('La han escrito bien, pero han fallado el código del móvil. Sin él, no se pasa.'),
-      recuadro(
-        '¿Eras tú y te has liado con los números? Espera al siguiente código y prueba otra vez.',
-      ),
+      frase('La han escrito bien, pero sin el código del móvil no se pasa.'),
+      cuandoYDonde,
+      frase('¿Eras tú? Espera al siguiente código y prueba otra vez.'),
       siNoHasSidoTu(
-        `${CAMBIA_LA_CONTRASENA} Hazlo ya, y que no sea la de otro sitio. Y no le des un código a nadie, aunque te lo pida con prisas.`,
+        'Entra escribiendo tú la dirección y cambia la contraseña ya, por una que no uses en otro sitio. Y no le des un código a nadie, aunque te lo pida con prisas.',
       ),
     ],
     despedida: 'Yo sigo en la puerta,',
-    pie: [cuando, ...desde],
+    pie: [],
   }),
-  segundo_factor_cambiado: ({ cuando, contacto }) => ({
+  segundo_factor_cambiado: ({ cuandoYDonde, contacto }) => ({
     asunto: 'El código del móvil de tu oficina ha cambiado',
     firma: 'vera',
     titulo: 'Tu código sale de otro sitio',
@@ -134,39 +139,44 @@ const AVISOS = {
       frase(
         'Ya puedes usar el código de tu aplicación nueva. El de la anterior ha dejado de valer.',
       ),
-      recuadro(
+      cuandoYDonde,
+      frase(
         'También tienes diez códigos de recuperación nuevos: guárdalos y tira los viejos. Y he cerrado las demás sesiones.',
       ),
       siNoHasSidoTu(`Para que cierre tu oficina, escríbele cuanto antes a ${contacto}`),
     ],
     despedida: 'Todo bien cerrado,',
-    pie: [cuando],
+    pie: [],
   }),
-  codigos_de_recuperacion_nuevos: ({ cuando }) => ({
+  codigos_de_recuperacion_nuevos: ({ cuandoYDonde }) => ({
     asunto: 'Tienes códigos de recuperación nuevos',
     firma: 'vera',
     titulo: 'Llaves de repuesto nuevas',
     bloques: [
       frase('Ya tienes diez códigos de recuperación nuevos. Los de antes no valen.'),
-      recuadro('Guárdalos en un sitio seguro, fuera del móvil, y tira los viejos.'),
+      cuandoYDonde,
+      frase('Guárdalos en un sitio seguro, fuera del móvil, y tira los viejos.'),
       siNoHasSidoTu(`${CAMBIA_LA_CONTRASENA} Después crea otros códigos: estos dejarán de valer.`),
     ],
     despedida: 'Todo bien cerrado,',
-    pie: [cuando],
+    pie: [],
   }),
-  codigo_de_recuperacion_usado: ({ cuando, desde }) => ({
+  codigo_de_recuperacion_usado: ({ cuandoYDonde, quedanCodigos }) => ({
     asunto: 'Se ha usado uno de tus códigos de recuperación',
     firma: 'vera',
     titulo: 'Una llave de repuesto menos',
     bloques: [
-      frase('Se ha usado un código de recuperación en lugar del código del móvil. Ya no vale más.'),
-      recuadro('¿Has perdido el móvil? Acuérdate de poner el código en el nuevo.'),
+      frase(
+        `Se ha usado un código de recuperación en lugar del código del móvil. ${contarLosQueQuedan(quedanCodigos)}`,
+      ),
+      cuandoYDonde,
+      frase('¿Has perdido el móvil? Pon el código en el nuevo desde Configuración.'),
       siNoHasSidoTu(
-        `${CAMBIA_LA_CONTRASENA} Después crea códigos de recuperación nuevos: los de ahora dejarán de valer.`,
+        'Entra escribiendo tú la dirección, cambia la contraseña y crea códigos nuevos. Hazlo ya: quien haya entrado sabía también tu contraseña.',
       ),
     ],
     despedida: 'Yo sigo en la puerta,',
-    pie: [cuando, ...desde],
+    pie: [],
   }),
 } as const satisfies Record<string, (datos: DatosDelAviso) => ContenidoDeLaCarta>;
 
@@ -174,13 +184,16 @@ export type TipoDeAviso = keyof typeof AVISOS;
 
 export const TIPOS_DE_AVISO = Object.keys(AVISOS).filter(esTipoDeAviso);
 
-export function escribirAviso(
-  tipo: TipoDeAviso,
-  { cuando, navegador, ...detalles }: Detalles,
-): Omit<Carta, 'para'> {
-  const desde = navegador === undefined ? [] : [`Desde: ${describirDispositivo(navegador)}`];
+export function escribirAviso(tipo: TipoDeAviso, detalles: Detalles): Omit<Carta, 'para'> {
+  const { quedanCodigos, oficina, contacto } = detalles;
   return maquetarCarta(
-    AVISOS[tipo]({ sitio: undefined, ...detalles, cuando: escribirCuando(cuando), desde }),
+    AVISOS[tipo]({
+      cuando: escribirCuando(detalles.cuando),
+      cuandoYDonde: escribirCuandoYDonde(detalles),
+      quedanCodigos,
+      oficina,
+      contacto,
+    }),
   );
 }
 
@@ -218,13 +231,20 @@ function recuadro(...lineas: string[]): Bloque {
   return { tipo: 'recuadro', lineas };
 }
 
-function recuadroConSitio(sitio: Sitio | undefined, ...lineas: string[]): Bloque {
+function escribirCuandoYDonde({ cuando, navegador, sitio, cuantosSitios = 1 }: Detalles): Bloque {
+  const lineas = [escribirCuando(cuando)];
+  if (navegador !== undefined) lineas.push(`Desde: ${describirDispositivo(navegador)}`);
   if (!sitio) return recuadro(...lineas);
-  return {
-    tipo: 'recuadro',
-    lineas: [...lineas, `Dónde: ${describirSitio(sitio)}`],
-    nota: EL_SITIO_PUEDE_FALLAR,
-  };
+  const variosSitios = cuantosSitios > 1 ? `desde ${cuantosSitios} sitios, el último ` : '';
+  lineas.push(`Dónde: ${variosSitios}${describirSitio(sitio)}`);
+  return { tipo: 'recuadro', lineas, nota: EL_SITIO_PUEDE_FALLAR };
+}
+
+function contarLosQueQuedan(quedan: number): string {
+  if (quedan === 0) return 'Era el último: crea otros en Configuración.';
+  if (quedan === 1) return 'Te queda solo 1: crea otros en Configuración.';
+  if (quedan <= POCOS_CODIGOS) return `Te quedan solo ${quedan}: crea otros en Configuración.`;
+  return `Te quedan ${quedan}.`;
 }
 
 function esTipoDeAviso(texto: string): texto is TipoDeAviso {

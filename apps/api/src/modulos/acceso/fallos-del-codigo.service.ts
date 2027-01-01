@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
+import type { OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-peticion.js';
 import { Reloj } from '../../comun/fechas/reloj.js';
 import { ENTORNO } from '../../configuracion/configuracion.module.js';
 import type { Entorno } from '../../configuracion/entorno.js';
@@ -8,20 +9,28 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { type Contador, IntentosRepository } from './intentos.repository.js';
 import { contarFalloDelCodigo } from './reglas/fallos-del-codigo.js';
+import { SitiosDeLosFallosService } from './sitios-de-los-fallos.service.js';
 
 const TIPO = 'codigo_fallido';
+const AVISO = 'contrasena_conocida';
 
 @Injectable()
 export class FallosDelCodigoService {
   constructor(
     private readonly intentos: IntentosRepository,
+    private readonly sitios: SitiosDeLosFallosService,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
     @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
-  async apuntar(usuariaId: string, haAgotadoLosLibres: boolean, navegador: string): Promise<void> {
+  async apuntar(
+    usuariaId: string,
+    haAgotadoLosLibres: boolean,
+    origen: OrigenDeLaPeticion,
+  ): Promise<void> {
+    this.sitios.apuntar(usuariaId, AVISO, origen.ip);
     const ahora = this.reloj.ahora();
     const contador = this.#crearContador(usuariaId);
     const hayQueAvisar = await this.prisma.$transaction(async (transaccion) => {
@@ -30,11 +39,14 @@ export class FallosDelCodigoService {
       await this.intentos.guardar(contador, resultado.recuento, transaccion);
       return resultado.hayQueAvisar;
     });
-    if (hayQueAvisar) this.avisos.avisar(usuariaId, 'contrasena_conocida', { navegador });
+    if (!hayQueAvisar) return;
+    const cuantosSitios = this.sitios.contar(usuariaId, AVISO);
+    this.avisos.avisar(usuariaId, AVISO, { ...origen, cuantosSitios });
   }
 
   async olvidar(usuariaId: string, transaccion: Transaccion): Promise<void> {
     await this.intentos.ponerACero(this.#crearContador(usuariaId), transaccion);
+    this.sitios.olvidar(usuariaId);
   }
 
   #crearContador(usuariaId: string): Contador<typeof TIPO> {

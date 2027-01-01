@@ -86,14 +86,14 @@ export class CuentaController {
     @SesionAbierta() abierta: SesionReconocida,
     @Cookie('paso') paso: string | undefined,
     @Body({ schema: esquemaConfirmarSegundoFactor }) { codigo }: ConfirmarSegundoFactor,
-    @Origen() { peticionId }: OrigenDeLaPeticion,
+    @Origen() origen: OrigenDeLaPeticion,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<CodigosDeRecuperacion> {
     const { sesion, conocido, codigos } = await this.segundoFactor.confirmar(
       abierta,
       paso,
       codigo,
-      peticionId,
+      origen,
     );
     ponerCookie(respuesta, 'sesion', sesion);
     quitarCookie(respuesta, 'paso');
@@ -109,8 +109,8 @@ export class CuentaController {
   @SerializeOptions({ schema: esquemaCodigosDeRecuperacion })
   async crearCodigos(
     @SesionAbierta() sesion: SesionReconocida,
-    @Origen() { peticionId }: OrigenDeLaPeticion,
+    @Origen() origen: OrigenDeLaPeticion,
   ): Promise<CodigosDeRecuperacion> {
-    return { codigos: await this.recuperacion.crearNuevos(sesion, peticionId) };
+    return { codigos: await this.recuperacion.crearNuevos(sesion, origen) };
   }
 }

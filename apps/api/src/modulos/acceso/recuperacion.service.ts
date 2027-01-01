@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { CODIGOS_DE_RECUPERACION } from '@oficina/contratos/acceso/segundo-factor';
 
+import type { OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-peticion.js';
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { Reloj } from '../../comun/fechas/reloj.js';
 import { ENTORNO } from '../../configuracion/configuracion.module.js';
@@ -45,7 +46,10 @@ export class RecuperacionService {
     return this.recuperacion.gastar(usuariaId, posiblesHash, this.reloj.ahora(), transaccion);
   }
 
-  async crearNuevos({ id, usuariaId }: SesionReconocida, peticionId: string): Promise<string[]> {
+  async crearNuevos(
+    { id, usuariaId }: SesionReconocida,
+    origen: OrigenDeLaPeticion,
+  ): Promise<string[]> {
     const codigos = await this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
       if (!(await this.sesiones.sigueAbierta(usuariaId, id, transaccion))) {
@@ -54,12 +58,16 @@ export class RecuperacionService {
       const nuevos = await this.renovar(usuariaId, transaccion);
       await this.auditoria.anotar(
         usuariaId,
-        { accion: 'crear_codigos_recuperacion', resultado: 'correcto', peticionId },
+        {
+          accion: 'crear_codigos_recuperacion',
+          resultado: 'correcto',
+          peticionId: origen.peticionId,
+        },
         transaccion,
       );
       return nuevos;
     });
-    this.avisos.avisar(usuariaId, 'codigos_de_recuperacion_nuevos');
+    this.avisos.avisar(usuariaId, 'codigos_de_recuperacion_nuevos', origen);
     return codigos;
   }
 

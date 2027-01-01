@@ -7,7 +7,8 @@ const FECHA = 'Cuándo: viernes, 1 de enero de 2027, 0:30 (hora de Madrid)';
 const IPHONE = 'Mozilla/5.0 (iPhone) Version/19.0 Safari/604.1';
 const OFICINA = 'https://oficina.test';
 const CONTACTO = 'Leo: ayuda@ejemplo.test';
-const DETALLES = { cuando: CUANDO, oficina: OFICINA, contacto: CONTACTO };
+const DETALLES = { cuando: CUANDO, oficina: OFICINA, contacto: CONTACTO, quedanCodigos: 7 };
+const SITIO = { ciudad: 'Oviedo', region: 'Asturias', pais: 'ES' };
 
 const AVISOS_DE_SEGURIDAD = [
   'dispositivo_nuevo',
@@ -61,13 +62,16 @@ it('al rehacer el alta, Kiro explica que lo de antes ya no vale, sin enlaces', (
   expect(texto + html).not.toMatch(/https?:|href|<a/);
 });
 
-it.each(['dispositivo_nuevo', 'contrasena_cambiada'] as const)(
-  '%s dice dónde, que es aproximado y de quién son los datos',
+it.each(AVISOS_DE_SEGURIDAD)(
+  '%s dice juntos cuándo, desde y dónde, que es aproximado y de quién son los datos',
   (tipo) => {
-    const sitio = { ciudad: 'Oviedo', region: 'Asturias', pais: 'ES' };
-    const { texto, html } = escribirAviso(tipo, { ...DETALLES, sitio });
+    const conSitio = { ...DETALLES, navegador: IPHONE, sitio: SITIO };
+    const { texto, html } = escribirAviso(tipo, conSitio);
+    const donde = 'Dónde: cerca de Oviedo, Asturias (aproximado)';
 
-    expect(texto.split('\n')).toContain('Dónde: cerca de Oviedo, Asturias (aproximado)');
+    expect(texto).toContain(`\n\n${FECHA}\nDesde: Safari en iPhone\n${donde}\n`);
+    expect(html).toContain(`${FECHA}<br>Desde: Safari en iPhone<br>${donde}<p`);
+    expect(texto.indexOf(donde)).toBeLessThan(texto.indexOf('¿No has sido tú?'));
     for (const version of [texto, html]) {
       expect(version).toContain(
         'puede fallar, sobre todo con los datos del móvil. Datos de DB-IP.com',
@@ -115,4 +119,30 @@ it('la de recuperar la firma Clara, lleva solo su enlace y dice cuánto vale', (
     expect(version).toContain(FECHA);
     expect(version).toContain('¿No lo has pedido tú? No tienes que hacer nada');
   }
+});
+
+it('si los fallos vienen de varios sitios, dice cuántos y el último', () => {
+  const detalles = { ...DETALLES, sitio: SITIO, cuantosSitios: 3 };
+
+  for (const tipo of ['varios_fallos', 'contrasena_conocida'] as const) {
+    expect(escribirAviso(tipo, detalles).texto.split('\n')).toContain(
+      'Dónde: desde 3 sitios, el último cerca de Oviedo, Asturias (aproximado)',
+    );
+  }
+});
+
+it.each([
+  [7, 'Te quedan 7.'],
+  [4, 'Te quedan 4.'],
+  [3, 'Te quedan solo 3: crea otros en Configuración.'],
+  [1, 'Te queda solo 1: crea otros en Configuración.'],
+  [0, 'Era el último: crea otros en Configuración.'],
+])('al usar un código y quedar %i, lo cuenta', (quedanCodigos, frase) => {
+  const { texto } = escribirAviso('codigo_de_recuperacion_usado', { ...DETALLES, quedanCodigos });
+
+  expect(texto).toContain(`en lugar del código del móvil. ${frase}\n`);
+});
+
+it.each(['cuenta_lista', 'cuenta_rehecha'] as const)('%s no dice el sitio', (tipo) => {
+  expect(escribirAviso(tipo, { ...DETALLES, sitio: SITIO }).texto).not.toContain('Dónde');
 });

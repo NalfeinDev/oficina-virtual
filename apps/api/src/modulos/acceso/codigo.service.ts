@@ -72,8 +72,7 @@ export class CodigoService {
     const acceso = await this.intentos.intentar(
       contadores,
       () => this.#abrir({ paso, codigo, confiar, origen, anteriores, contadores }),
-      (haAgotadoLosLibres) =>
-        this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen.navegador),
+      (haAgotadoLosLibres) => this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen),
     );
     if (acceso) {
       if (acceso.aviso) this.avisos.avisar(usuariaId, acceso.aviso, origen);

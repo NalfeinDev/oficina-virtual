@@ -18,6 +18,8 @@ const VARIABLES = {
   ORIGEN_PUBLICO: 'http://localhost:5173',
 };
 const LAS_QUE_NO_SON_AVISOS = 2;
+const LAS_REPETIDAS_CON_OTROS_DATOS = 2;
+const AVISOS_SIN_SITIO = 2;
 
 const servidores: unknown[] = [];
 let buzon: BuzonDePruebas;
@@ -58,11 +60,18 @@ it('manda uno de cada a Mailpit, aunque haya otro servidor configurado, y dice d
   expect(servidores).toEqual([
     { servidor: '127.0.0.1', puerto: 1025, conTls: false, exigirStartTls: false },
   ]);
-  expect(buzon.cartas).toHaveLength(TIPOS_DE_AVISO.length + LAS_QUE_NO_SON_AVISOS);
+  expect(buzon.cartas).toHaveLength(
+    TIPOS_DE_AVISO.length + LAS_QUE_NO_SON_AVISOS + LAS_REPETIDAS_CON_OTROS_DATOS,
+  );
   expect(new Set(buzon.cartas.map(({ para }) => para))).toEqual(new Set(['ejemplo@ejemplo.test']));
   expect(dicho).toContain('Ignacio te ha preparado una oficina\n  http://localhost:8025/view/id-0');
+  expect(new Set(dicho.match(/id-\d+/g)).size).toBe(buzon.cartas.length);
   const conSitio = buzon.cartas.filter(({ texto }) => texto.includes('cerca de Oviedo, Asturias'));
-  expect(conSitio).toHaveLength(2);
+  expect(conSitio).toHaveLength(
+    TIPOS_DE_AVISO.length - AVISOS_SIN_SITIO + LAS_REPETIDAS_CON_OTROS_DATOS,
+  );
+  expect(buzon.cartas.at(-2)?.texto).toContain('Dónde: desde 3 sitios, el último cerca de');
+  expect(buzon.cartas.at(-1)?.texto).toContain('Te quedan solo 2: crea otros en Configuración.');
 });
 
 it('fuera de desarrollo no manda nada', async () => {

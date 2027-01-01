@@ -16,7 +16,8 @@ export function escribirInvitacion({ nombre, invita, direccion }: Invitacion): O
     bloques: [
       {
         tipo: 'frase',
-        texto: `${invita} te la ha montado con mucho cariño. Solo falta que elijas tu llave: son tres pasos y cinco minutos.`,
+        texto:
+          'El equipo ya está en sus puestos. Solo falta la jefa. Prepara tu llave en tres pasos: son cinco minutos.',
       },
       {
         tipo: 'boton',

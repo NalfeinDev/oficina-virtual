@@ -11,6 +11,7 @@ import { EnviosService } from '../../infraestructura/correo-saliente/envios.serv
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
+import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import { CierreService } from './cierre.service.js';
 import { ContrasenaNuevaService } from './contrasena-nueva.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
@@ -49,6 +50,7 @@ export class ContrasenaOlvidadaService {
     private readonly cierre: CierreService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
+    private readonly fallosAlEntrar: FallosAlEntrarService,
     private readonly envios: EnviosService,
     private readonly prisma: PrismaService,
     private readonly reloj: Reloj,
@@ -79,8 +81,9 @@ export class ContrasenaOlvidadaService {
 
   async restablecer(
     { secreto, codigo, contrasena }: Restablecer,
-    { ip, peticionId }: OrigenDeLaPeticion,
+    origen: OrigenDeLaPeticion,
   ): Promise<string> {
+    const { ip, peticionId } = origen;
     const enlace = await this.#exigirEnlace(secreto, ip);
     const { usuariaId } = enlace;
     const datos = await this.usuarias.leerPresentacion(usuariaId);
@@ -92,14 +95,12 @@ export class ContrasenaOlvidadaService {
     const restablecida = await this.intentos.intentar(
       propios,
       () => this.#guardar({ enlace, codigo, nueva, contadores, peticionId }),
-      (haAgotadoLosLibres) => {
-        if (haAgotadoLosLibres) this.avisos.avisar(usuariaId, 'varios_fallos');
-      },
+      (haAgotadoLosLibres) => this.fallosAlEntrar.apuntar(usuariaId, haAgotadoLosLibres, origen),
     );
     if (!restablecida) return this.#rechazar(usuariaId, peticionId);
-    this.avisos.avisar(usuariaId, 'contrasena_cambiada', { ip });
+    this.avisos.avisar(usuariaId, 'contrasena_cambiada', origen);
     if (restablecida.medio === 'recuperacion') {
-      this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado');
+      this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado', origen);
     }
     return restablecida.conocido;
   }

@@ -9,6 +9,7 @@ import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
+import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
 import type { Contador } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
@@ -32,6 +33,7 @@ export class IdentificarseService {
     private readonly segundoFactor: SegundoFactorService,
     private readonly sesiones: SesionesRepository,
     private readonly intentos: IntentosService,
+    private readonly fallosAlEntrar: FallosAlEntrarService,
     private readonly fallosDelCodigo: FallosDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
@@ -42,9 +44,10 @@ export class IdentificarseService {
   async identificar(
     sesion: SesionReconocida,
     { contrasena, codigo }: Identificarse,
-    { navegador, peticionId }: OrigenDeLaPeticion,
+    origen: OrigenDeLaPeticion,
   ): Promise<void> {
     const { usuariaId } = sesion;
+    const { peticionId } = origen;
     const cuenta = await this.usuarias.leerCuenta(usuariaId);
 
     const contadores = this.intentos.contadoresPropios('identificacion', usuariaId);
@@ -60,13 +63,13 @@ export class IdentificarseService {
       async (haAgotadoLosLibres) => {
         if (esBuenaLaContrasena) {
           if (await this.segundoFactor.acabaDeUsarse(usuariaId, codigo)) motivo = 'CODIGO_YA_USADO';
-          await this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, navegador);
-        } else if (haAgotadoLosLibres) this.avisos.avisar(usuariaId, 'varios_fallos');
+          await this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen);
+        } else this.fallosAlEntrar.apuntar(usuariaId, haAgotadoLosLibres, origen);
       },
     );
     if (!medio) await this.#rechazar(usuariaId, motivo, peticionId);
     if (medio === 'recuperacion') {
-      this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado', { navegador });
+      this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado', origen);
     }
   }
 

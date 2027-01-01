@@ -17,6 +17,7 @@ export function escribirCartasDeEjemplo(cuando: Date): Carta[] {
     cuando,
     navegador: NAVEGADOR,
     sitio: SITIO,
+    quedanCodigos: 7,
     oficina: OFICINA,
     contacto: 'Ignacio: ignacio@ejemplo.test',
   };
@@ -28,5 +29,7 @@ export function escribirCartasDeEjemplo(cuando: Date): Carta[] {
     }),
     escribirCartaDeRecuperar(`${OFICINA}/restablecer#${SECRETO_INVENTADO}`, cuando),
     ...TIPOS_DE_AVISO.map((tipo) => escribirAviso(tipo, detalles)),
+    escribirAviso('varios_fallos', { ...detalles, cuantosSitios: 3 }),
+    escribirAviso('codigo_de_recuperacion_usado', { ...detalles, quedanCodigos: 2 }),
   ].map((carta) => ({ para: PARA, ...carta }));
 }

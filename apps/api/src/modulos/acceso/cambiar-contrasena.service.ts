@@ -26,7 +26,7 @@ export class CambiarContrasenaService {
   async cambiar(
     sesion: SesionReconocida,
     contrasena: string,
-    { ip, peticionId }: OrigenDeLaPeticion,
+    origen: OrigenDeLaPeticion,
   ): Promise<NavegadorQueSigue> {
     const { usuariaId } = sesion;
     const cuenta = await this.usuarias.leerCuenta(usuariaId);
@@ -49,12 +49,12 @@ export class CambiarContrasenaService {
       if (!haCambiado) throw new ErrorDeDominio('SIN_SESION');
       await this.auditoria.anotar(
         usuariaId,
-        { accion: 'cambiar_contrasena', resultado: 'correcto', peticionId },
+        { accion: 'cambiar_contrasena', resultado: 'correcto', peticionId: origen.peticionId },
         transaccion,
       );
       return this.cierre.cerrarLoDemas(sesion, transaccion);
     });
-    this.avisos.avisar(usuariaId, 'contrasena_cambiada', { ip });
+    this.avisos.avisar(usuariaId, 'contrasena_cambiada', origen);
     return navegador;
   }
 }
