@@ -6,6 +6,7 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 interface DispositivoNuevo {
   identificadorHash: string;
   nombre: string;
+  conocidoId: string;
   creadoEn: Date;
   caducaEn: Date;
 }
@@ -39,22 +40,34 @@ export class DispositivosRepository {
     ]);
   }
 
-  async borrar(usuariaId: string, id: string, transaccion: Transaccion): Promise<boolean> {
-    const { count } = await transaccion.dispositivoConfianza.deleteMany({
-      where: { id, usuariaId },
+  buscarVarios(usuariaId: string, ids: string[], transaccion: Transaccion) {
+    return transaccion.dispositivoConfianza.findMany({
+      where: { usuariaId, id: { in: ids } },
+      select: { id: true, conocidoId: true },
     });
-    return count === 1;
+  }
+
+  buscarLosDemas(usuariaId: string, id: string | null, transaccion: Transaccion) {
+    return transaccion.dispositivoConfianza.findMany({
+      where: { usuariaId, ...(id && { id: { not: id } }) },
+      select: { id: true, conocidoId: true },
+    });
+  }
+
+  async borrar(usuariaId: string, ids: string[], transaccion: Transaccion): Promise<void> {
+    await transaccion.dispositivoConfianza.deleteMany({ where: { usuariaId, id: { in: ids } } });
   }
 
   async crear(
     usuariaId: string,
     dispositivo: DispositivoNuevo,
     transaccion: Transaccion,
-  ): Promise<void> {
-    await transaccion.dispositivoConfianza.create({
+  ): Promise<string> {
+    const { id } = await transaccion.dispositivoConfianza.create({
       data: { usuariaId, ...dispositivo },
       select: { id: true },
     });
+    return id;
   }
 
   async borrarPorHash(

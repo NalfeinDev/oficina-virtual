@@ -24,7 +24,6 @@ import {
 import type { Response } from 'express';
 
 import { Origen, type OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-peticion.js';
-import { UsuariaActual } from '../../comun/decoradores/usuaria-actual.js';
 import { quitarCookie } from './cookies.js';
 import { SesionAbierta, type SesionReconocida } from './decoradores/sesion.js';
 import { DispositivosService } from './dispositivos.service.js';
@@ -54,7 +53,7 @@ export class AccesosAbiertosController {
     @Origen() { peticionId }: OrigenDeLaPeticion,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<void> {
-    await this.sesiones.cerrar(sesion.usuariaId, id, peticionId);
+    await this.sesiones.cerrar(sesion, id, peticionId);
     if (id === sesion.id) quitarCookie(respuesta, 'sesion');
   }
 
@@ -70,19 +69,19 @@ export class AccesosAbiertosController {
   @Get('dispositivos')
   @SerializeOptions({ schema: esquemaDispositivosDeConfianza })
   listarDispositivos(
-    @UsuariaActual() usuariaId: string,
+    @SesionAbierta() sesion: SesionReconocida,
     @Query({ schema: esquemaPeticionDePagina }) { pagina }: PeticionDePagina,
   ): Promise<DispositivosDeConfianza> {
-    return this.dispositivos.listar(usuariaId, pagina);
+    return this.dispositivos.listar(sesion, pagina);
   }
 
   @Delete('dispositivos/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   olvidarDispositivo(
-    @UsuariaActual() usuariaId: string,
+    @SesionAbierta() sesion: SesionReconocida,
     @Param({ schema: esquemaIdentificador }) { id }: Identificador,
     @Origen() { peticionId }: OrigenDeLaPeticion,
   ): Promise<void> {
-    return this.dispositivos.olvidar(usuariaId, id, peticionId);
+    return this.dispositivos.olvidar(sesion, id, peticionId);
   }
 }

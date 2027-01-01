@@ -56,8 +56,17 @@ it('de una sesión o un dispositivo no sale el hash de su identificador', () => 
     creadaEn: FECHA,
     ultimoUsoEn: FECHA,
     esLaActual: true,
+    esDeEsteDispositivo: true,
+    otrasDelDispositivo: 0,
   };
-  const dispositivo = { id: ID, nombre: 'Safari en iPhone', creadoEn: FECHA, caducaEn: FECHA };
+  const dispositivo = {
+    id: ID,
+    nombre: 'Safari en iPhone',
+    creadoEn: FECHA,
+    caducaEn: FECHA,
+    esEste: true,
+    otrasSesiones: 0,
+  };
 
   expect(esquemaSesionesAbiertas.safeParse(enUnaPagina(sesion)).success).toBe(true);
   expect(esquemaDispositivosDeConfianza.safeParse(enUnaPagina(dispositivo)).success).toBe(true);

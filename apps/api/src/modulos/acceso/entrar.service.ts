@@ -89,14 +89,15 @@ export class EntrarService {
         return undefined;
       }
       const { dispositivo, sesion: anterior } = anteriores;
-      if (!(await this.dispositivos.reconocer(usuariaId, dispositivo, transaccion))) {
+      const dispositivoId = await this.dispositivos.reconocer(usuariaId, dispositivo, transaccion);
+      if (!dispositivoId) {
         const paso = await this.pasos.empezarConCodigo(usuariaId, transaccion);
         return { siguiente: 'codigo', paso };
       }
       const { navegador, peticionId } = origen;
       const sesion = await this.sesiones.abrir(
         usuariaId,
-        { navegador, haPasadoElCodigo: false, anterior },
+        { navegador, haPasadoElCodigo: false, dispositivoId, anterior },
         transaccion,
       );
       await this.intentos.olvidar(contadores, transaccion);

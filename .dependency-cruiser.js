@@ -78,7 +78,7 @@ export default {
       name: 'web-compartido-no-importa-hacia-arriba',
       severity: 'error',
       from: { path: `${SRC_WEB}compartido/` },
-      to: { path: `${SRC_WEB}(app|acceso|oficina|departamentos|funcionalidades)/` },
+      to: { path: `${SRC_WEB}(app|acceso|oficina|departamentos|configuracion|funcionalidades)/` },
     },
     {
       name: 'web-errores-no-depende-de-lo-que-falla',
@@ -91,15 +91,16 @@ export default {
       name: 'web-funcionalidades-no-importa-hacia-arriba',
       severity: 'error',
       from: { path: `${SRC_WEB}funcionalidades/` },
-      to: { path: `${SRC_WEB}(app|acceso|oficina|departamentos)/` },
+      to: { path: `${SRC_WEB}(app|acceso|oficina|departamentos|configuracion)/` },
     },
     {
       name: 'web-zonas-independientes',
-      comment: 'Acceso, oficina y departamentos no se importan entre sí: los une app.',
+      comment:
+        'Acceso, oficina, departamentos y configuración no se importan entre sí: los une app.',
       severity: 'error',
-      from: { path: `${SRC_WEB}(acceso|oficina|departamentos)/` },
+      from: { path: `${SRC_WEB}(acceso|oficina|departamentos|configuracion)/` },
       to: {
-        path: `${SRC_WEB}(app|acceso|oficina|departamentos)/`,
+        path: `${SRC_WEB}(app|acceso|oficina|departamentos|configuracion)/`,
         pathNot: `${SRC_WEB}$1/`,
       },
     },

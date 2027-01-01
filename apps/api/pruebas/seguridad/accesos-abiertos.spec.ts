@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import type { Navegador } from '../apoyo/navegador.js';
+import { CONTRASENA } from '../fabricas/usuaria.js';
 
 const DIA = 24 * 60 * 60_000;
 
@@ -34,6 +35,8 @@ it('la lista enseña solo las suyas y marca la actual', async () => {
     creadaEn: api.ahora.toISOString(),
     ultimoUsoEn: api.ahora.toISOString(),
     esLaActual: true,
+    esDeEsteDispositivo: true,
+    otrasDelDispositivo: 0,
   });
   expect(sesiones[1].esLaActual).toBe(false);
 });
@@ -55,6 +58,123 @@ it('cierra otra, que cae en su siguiente petición, y repetirlo responde 404', a
   expect((await otra.leer('/sesion')).status).toBe(401);
   expect((await este.leer('/sesion')).status).toBe(200);
   expect((await este.borrar(`/sesiones/${id}`)).body.codigo).toBe('NO_ENCONTRADO');
+});
+
+async function abrirOtraEnElMismo(navegador: Navegador): Promise<Navegador> {
+  const copia = api.navegador();
+  const { '__Host-sesion': _, ...resto } = navegador.cookies;
+  copia.cookies = resto;
+  const datos = { correo: api.usuaria.correo, contrasena: CONTRASENA };
+  expect((await copia.enviar('/entrar', datos)).body).toEqual({ siguiente: 'oficina' });
+  return copia;
+}
+
+const buscarLaDe = async (quien: Navegador, desde: Navegador) => {
+  const suya = (await listar(quien, 'sesiones')).find(
+    ({ esLaActual }: { esLaActual: boolean }) => esLaActual,
+  );
+  return (await listar(desde, 'sesiones')).find(({ id }: { id: string }) => id === suya.id);
+};
+
+const volverAEntrar = async (navegador: Navegador) =>
+  (await navegador.enviar('/entrar', { correo: api.usuaria.correo, contrasena: CONTRASENA })).body;
+
+it('cerrar otra olvida su dispositivo y cierra las que quedaban en él', async () => {
+  const otra = await api.entrarDelTodo({ confiar: true });
+  const suVecina = await abrirOtraEnElMismo(otra);
+  const este = await api.entrarOtraVez({ confiar: true });
+  const cerrada = await buscarLaDe(otra, este);
+  expect(cerrada).toMatchObject({ esDeEsteDispositivo: false, otrasDelDispositivo: 1 });
+
+  expect((await este.borrar(`/sesiones/${cerrada.id}`)).status).toBe(204);
+
+  expect((await suVecina.leer('/sesion')).status).toBe(401);
+  expect(await volverAEntrar(otra)).toEqual({ siguiente: 'codigo' });
+  expect(await listar(este, 'sesiones')).toHaveLength(1);
+  expect(await volverAEntrar(este)).toEqual({ siguiente: 'oficina' });
+});
+
+it('cerrar otra del mismo dispositivo no lo olvida', async () => {
+  const vieja = await api.entrarDelTodo({ confiar: true });
+  const este = await abrirOtraEnElMismo(vieja);
+  const cerrada = await buscarLaDe(vieja, este);
+  expect(cerrada).toMatchObject({ esDeEsteDispositivo: true, otrasDelDispositivo: 1 });
+
+  await este.borrar(`/sesiones/${cerrada.id}`);
+
+  expect((await vieja.leer('/sesion')).status).toBe(401);
+  expect(await volverAEntrar(este)).toEqual({ siguiente: 'oficina' });
+});
+
+it('dos sesiones sin dispositivo de confianza no se toman por el mismo', async () => {
+  const otra = await api.entrarDelTodo();
+  const este = await api.entrarOtraVez();
+
+  expect(await buscarLaDe(otra, este)).toMatchObject({
+    esDeEsteDispositivo: false,
+    otrasDelDispositivo: 0,
+  });
+});
+
+it.each([true, false])(
+  'cerrar todas las demás olvida los otros dispositivos, y el suyo no (de confianza: %s)',
+  async (confiar) => {
+    const otra = await api.entrarDelTodo({ confiar: true });
+    const este = await api.entrarOtraVez({ confiar });
+
+    await este.borrar('/sesiones');
+
+    expect(await listar(este, 'dispositivos')).toHaveLength(confiar ? 1 : 0);
+    expect(await volverAEntrar(otra)).toEqual({ siguiente: 'codigo' });
+    expect(await volverAEntrar(este)).toEqual({ siguiente: confiar ? 'oficina' : 'codigo' });
+  },
+);
+
+it('si dos se cierran a la vez una a otra, solo una lo consigue', async () => {
+  const una = await api.entrarDelTodo({ confiar: true });
+  const otra = await api.entrarOtraVez({ confiar: true });
+  const [laUna, laOtra] = [await buscarLaDe(una, otra), await buscarLaDe(otra, una)];
+
+  const respuestas = await Promise.all([
+    una.borrar(`/sesiones/${laOtra.id}`),
+    otra.borrar(`/sesiones/${laUna.id}`),
+  ]);
+
+  expect(respuestas.map(({ status }) => status).toSorted((a, b) => a - b)).toEqual([204, 401]);
+  expect(await api.contar('sesiones')).toBe(1);
+  expect(await api.contar('dispositivos_confianza')).toBe(1);
+});
+
+it('salir no olvida el dispositivo', async () => {
+  const este = await api.entrarDelTodo({ confiar: true });
+
+  await este.enviar('/salir');
+
+  expect(await volverAEntrar(este)).toEqual({ siguiente: 'oficina' });
+});
+
+it('la lista de dispositivos marca este y cuenta las otras sesiones de cada uno', async () => {
+  const otra = await api.entrarDelTodo({ confiar: true });
+  await abrirOtraEnElMismo(otra);
+  const este = await api.entrarOtraVez({ confiar: true });
+
+  expect(await listar(este, 'dispositivos')).toMatchObject([
+    { esEste: true, otrasSesiones: 0 },
+    { esEste: false, otrasSesiones: 2 },
+  ]);
+});
+
+it('olvidar este dispositivo cierra sus otras sesiones y deja abierta la actual', async () => {
+  const vieja = await api.entrarDelTodo({ confiar: true });
+  const este = await abrirOtraEnElMismo(vieja);
+  const [{ id, otrasSesiones }] = await listar(este, 'dispositivos');
+  expect(otrasSesiones).toBe(1);
+
+  await este.borrar(`/dispositivos/${id}`);
+
+  expect((await vieja.leer('/sesion')).status).toBe(401);
+  expect((await este.leer('/sesion')).status).toBe(200);
+  expect(await volverAEntrar(este)).toEqual({ siguiente: 'codigo' });
 });
 
 it('puede cerrar la propia, y se quita la cookie', async () => {

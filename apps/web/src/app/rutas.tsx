@@ -15,6 +15,11 @@ const PaginaOficina = lazy(async () => {
   return { default: Pagina };
 });
 
+const PaginaConfiguracion = lazy(async () => {
+  const { PaginaConfiguracion: Pagina } = await import('../configuracion/PaginaConfiguracion');
+  return { default: Pagina };
+});
+
 const RUTAS_DE_DESARROLLO: RouteObject[] = import.meta.env.DEV
   ? [
       {
@@ -39,7 +44,10 @@ export const rutas: RouteObject[] = [
       ...RUTAS_DE_DESARROLLO,
       {
         Component: ConSesion,
-        children: [{ path: '/:departamento?', Component: PaginaOficina }],
+        children: [
+          { path: '/configuracion', Component: PaginaConfiguracion },
+          { path: '/:departamento?', Component: PaginaOficina },
+        ],
       },
       { path: '*', Component: PaginaQueNoExiste },
     ],

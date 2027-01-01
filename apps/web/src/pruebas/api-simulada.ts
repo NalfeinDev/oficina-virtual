@@ -41,7 +41,8 @@ export function simularEnvio(ruta: Ruta, ...respuestas: (() => Response | Promis
   servidorSimulado.use(
     http.post(`*/api/acceso${ruta}`, async ({ request }) => {
       const responder = respuestas[recibidos.length] ?? respuestas.at(-1) ?? responderVacio;
-      recibidos.push(await request.json());
+      const cuerpo = await request.text();
+      recibidos.push(cuerpo && JSON.parse(cuerpo));
       return responder();
     }),
   );

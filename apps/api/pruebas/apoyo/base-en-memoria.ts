@@ -42,7 +42,11 @@ export class TablaEnMemoria {
     return fila;
   }
 
-  async findMany({ where, skip, take }: Consulta & { skip: number; take: number }) {
+  async findMany({
+    where,
+    skip = 0,
+    take = Infinity,
+  }: Consulta & { skip?: number; take?: number }) {
     return this.#buscar(where).slice(skip, skip + take);
   }
 
@@ -65,6 +69,19 @@ export class TablaEnMemoria {
     const encontradas = this.#buscar(where);
     for (const fila of encontradas) cambiar(fila, data);
     return { count: encontradas.length };
+  }
+
+  async updateManyAndReturn(consulta: Consulta & { data: Fila }) {
+    const encontradas = this.#buscar(consulta.where);
+    await this.updateMany(consulta);
+    return encontradas.map((fila) => ({ ...fila }));
+  }
+
+  async groupBy({ by: [campo], where }: Consulta & { by: [string] }) {
+    return [...Map.groupBy(this.#buscar(where), (fila) => fila[campo])].map(([valor, filas]) => ({
+      [campo]: valor,
+      _count: filas.length,
+    }));
   }
 
   async deleteMany({ where }: Consulta) {
@@ -91,8 +108,8 @@ export class BaseEnMemoria {
     totpActivadoEn: null,
     totpUltimoIntervalo: null,
   });
-  readonly sesion = new TablaEnMemoria();
-  readonly dispositivoConfianza = new TablaEnMemoria();
+  readonly sesion = new TablaEnMemoria({ dispositivoId: null });
+  readonly dispositivoConfianza = new TablaEnMemoria({ conocidoId: null });
   readonly dispositivoConocido = new TablaEnMemoria();
   readonly accesoPendiente = new TablaEnMemoria({
     contrasenaHash: null,

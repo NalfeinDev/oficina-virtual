@@ -1,7 +1,7 @@
 import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
-import { Check, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Check, PanelLeftClose, PanelLeftOpen, Settings } from 'lucide-react';
 import { type Ref, useId } from 'react';
-import { NavLink } from 'react-router';
+import { Link, NavLink } from 'react-router';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
 import { Retrato } from '../../compartido/ilustraciones/Retrato';
@@ -22,32 +22,39 @@ export function ListaDeDepartamentos({
   const IconoDelBoton = estaAbierta ? PanelLeftClose : PanelLeftOpen;
 
   return (
-    <nav
-      aria-label="Departamentos"
-      className="absolute top-margen left-margen z-10 max-h-[calc(100dvh-6rem)] w-72 overflow-y-auto rounded-base bg-superficie p-2 text-tinta shadow-superficie"
-    >
-      <Button
-        variant="suave"
-        aria-expanded={estaAbierta}
-        aria-controls={idDeLaLista}
-        className="w-full justify-start px-3"
-        onClick={alAbrirOPlegar}
+    <div className="absolute top-margen left-margen z-10 max-h-[calc(100dvh-6rem)] w-72 overflow-y-auto rounded-base bg-superficie p-2 text-tinta shadow-superficie">
+      <nav aria-label="Departamentos">
+        <Button
+          variant="suave"
+          aria-expanded={estaAbierta}
+          aria-controls={idDeLaLista}
+          className="w-[calc(100%-3.25rem)] justify-start px-3"
+          onClick={alAbrirOPlegar}
+        >
+          <IconoDelBoton aria-hidden className="size-5" />
+          Departamentos
+        </Button>
+        <div
+          id={idDeLaLista}
+          inert={!estaAbierta}
+          className={`grid transition-[grid-template-rows,opacity] duration-900 ease-camara motion-reduce:transition-none ${estaAbierta ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}
+        >
+          <ul className="min-h-0 overflow-hidden">
+            {DEPARTAMENTOS.map((id, posicion) => (
+              <ElementoDeLaLista key={id} id={id} ref={posicion === 0 ? primerEnlace : undefined} />
+            ))}
+          </ul>
+        </div>
+      </nav>
+      <Link
+        to="/configuracion"
+        aria-label="Configuración"
+        title="Configuración"
+        className="absolute top-2 right-2 grid size-toque place-items-center rounded-base text-principal outline-principal hover:bg-principal-suave focus-visible:outline-3 focus-visible:-outline-offset-3"
       >
-        <IconoDelBoton aria-hidden className="size-5" />
-        Departamentos
-      </Button>
-      <div
-        id={idDeLaLista}
-        inert={!estaAbierta}
-        className={`grid transition-[grid-template-rows,opacity] duration-900 ease-camara motion-reduce:transition-none ${estaAbierta ? 'grid-rows-[1fr]' : 'grid-rows-[0fr] opacity-0'}`}
-      >
-        <ul className="min-h-0 overflow-hidden">
-          {DEPARTAMENTOS.map((id, posicion) => (
-            <ElementoDeLaLista key={id} id={id} ref={posicion === 0 ? primerEnlace : undefined} />
-          ))}
-        </ul>
-      </div>
-    </nav>
+        <Settings aria-hidden className="size-5" />
+      </Link>
+    </div>
   );
 }
 

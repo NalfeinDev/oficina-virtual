@@ -6,15 +6,19 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 interface SesionNueva {
   identificadorHash: string;
   dispositivo: string;
+  dispositivoId: string | undefined;
   creadoEn: Date;
   ultimoUsoEn: Date;
   verificadaEn: Date | null;
   caducaEn: Date;
 }
 
-interface Seleccion {
+interface Vigencia {
   ahora: Date;
   usadasDesde: Date;
+}
+
+interface Seleccion extends Vigencia {
   tramo: Tramo;
 }
 
@@ -42,16 +46,42 @@ export class SesionesRepository {
   }
 
   listarVigentes(usuariaId: string, { ahora, usadasDesde, tramo }: Seleccion) {
-    const where = { usuariaId, caducaEn: { gt: ahora }, ultimoUsoEn: { gt: usadasDesde } };
+    const where = { usuariaId, ...estarVigente({ ahora, usadasDesde }) };
     return Promise.all([
       this.prisma.sesion.findMany({
         where,
-        select: { id: true, dispositivo: true, creadoEn: true, ultimoUsoEn: true },
+        select: {
+          id: true,
+          dispositivo: true,
+          dispositivoId: true,
+          creadoEn: true,
+          ultimoUsoEn: true,
+        },
         orderBy: [{ ultimoUsoEn: 'desc' }, { id: 'desc' }],
         ...tramo,
       }),
       this.prisma.sesion.count({ where }),
     ]);
+  }
+
+  async contarPorDispositivo(
+    usuariaId: string,
+    dispositivos: string[],
+    vigencia: Vigencia,
+  ): Promise<Map<string | null, number>> {
+    const grupos = await this.prisma.sesion.groupBy({
+      by: ['dispositivoId'],
+      where: { usuariaId, dispositivoId: { in: dispositivos }, ...estarVigente(vigencia) },
+      _count: true,
+    });
+    return new Map(grupos.map(({ dispositivoId, _count }) => [dispositivoId, _count]));
+  }
+
+  buscarDispositivo(usuariaId: string, id: string, transaccion: Transaccion = this.prisma) {
+    return transaccion.sesion.findUnique({
+      where: { id, usuariaId },
+      select: { dispositivoId: true },
+    });
   }
 
   async cambiarIdentificador(
@@ -97,6 +127,17 @@ export class SesionesRepository {
     await transaccion.sesion.deleteMany({ where: { usuariaId, id: { not: id } } });
   }
 
+  async borrarLasDeDispositivos(
+    usuariaId: string,
+    dispositivos: string[],
+    { menos }: { menos: string },
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.sesion.deleteMany({
+      where: { usuariaId, dispositivoId: { in: dispositivos }, id: { not: menos } },
+    });
+  }
+
   async borrarTodas(usuariaId: string, transaccion: Transaccion): Promise<void> {
     await transaccion.sesion.deleteMany({ where: { usuariaId } });
   }
@@ -104,4 +145,8 @@ export class SesionesRepository {
   async borrarCaducadas(usuariaId: string, ahora: Date, transaccion: Transaccion): Promise<void> {
     await transaccion.sesion.deleteMany({ where: { usuariaId, caducaEn: { lte: ahora } } });
   }
+}
+
+function estarVigente({ ahora, usadasDesde }: Vigencia) {
+  return { caducaEn: { gt: ahora }, ultimoUsoEn: { gt: usadasDesde } };
 }

@@ -278,6 +278,48 @@ it('ve y cierra sus sesiones y sus dispositivos, y sale', async () => {
   expect(base.sesion.filas).toEqual([]);
 });
 
+it('cerrar otra sesión olvida su dispositivo, salvo que sea el que está usando', async () => {
+  await entrar(undefined, true);
+  const [suya] = base.dispositivoConfianza.filas;
+  const ajeno = await base.dispositivoConfianza.create({
+    data: { usuariaId: vera.id, nombre: 'Firefox en Linux', caducaEn: suya?.['caducaEn'] },
+  });
+  const crearOtra = (id: string, dispositivoId: unknown) =>
+    base.sesion.create({
+      data: { ...base.sesion.filas[0], id, identificadorHash: id, dispositivoId },
+    });
+  const [vieja, lejana, vecina] = [1, 2, 3].map((n) => `0197c9a0-0000-7000-8000-00000000000${n}`);
+  await crearOtra(String(vieja), suya?.['id']);
+  await crearOtra(String(lejana), ajeno['id']);
+  await crearOtra(String(vecina), ajeno['id']);
+  const abiertas = (await navegador.leer('/sesiones')).body.elementos;
+  expect(
+    abiertas.map(({ esDeEsteDispositivo, otrasDelDispositivo }: Record<string, unknown>) => [
+      esDeEsteDispositivo,
+      otrasDelDispositivo,
+    ]),
+  ).toEqual([
+    [true, 1],
+    [true, 1],
+    [false, 1],
+    [false, 1],
+  ]);
+
+  await navegador.borrar(`/sesiones/${vieja}`);
+  expect(base.dispositivoConfianza.filas).toHaveLength(2);
+  await navegador.borrar(`/sesiones/${lejana}`);
+
+  expect(base.dispositivoConfianza.filas).toEqual([suya]);
+  expect(base.sesion.filas).toHaveLength(1);
+});
+
+it('si su sesión se cierra a la vez, no llega a cerrar las demás', async () => {
+  await entrar();
+  vi.spyOn(SesionesRepository.prototype, 'buscarDispositivo').mockResolvedValueOnce(null);
+
+  expect((await navegador.borrar('/sesiones')).body.codigo).toBe('SIN_SESION');
+});
+
 it('al cerrar la propia sesión se quita su cookie', async () => {
   await entrar();
   const [{ id }] = (await navegador.leer('/sesiones')).body.elementos;

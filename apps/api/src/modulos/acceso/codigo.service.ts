@@ -99,15 +99,16 @@ export class CodigoService {
       if (!(await this.pasos.gastar(paso, transaccion))) {
         throw new ErrorDeDominio('PASO_CADUCADO');
       }
+      const conocido = await this.conocidos.apuntarUso(usuariaId, anteriores.conocido, transaccion);
+      const dispositivo = await this.#confiarSiLoPide(entrada, conocido.id, transaccion);
       const sesion = await this.sesiones.abrir(
         usuariaId,
-        { navegador, haPasadoElCodigo: true, anterior: anteriores.sesion },
-        transaccion,
-      );
-      const dispositivo = await this.#confiarSiLoPide(entrada, transaccion);
-      const { identificador: conocido, esNuevo } = await this.conocidos.apuntarUso(
-        usuariaId,
-        anteriores.conocido,
+        {
+          navegador,
+          haPasadoElCodigo: true,
+          dispositivoId: dispositivo?.id,
+          anterior: anteriores.sesion,
+        },
         transaccion,
       );
       await this.intentos.olvidar(contadores, transaccion);
@@ -117,14 +118,20 @@ export class CodigoService {
         { accion: 'entrar', resultado: 'correcto', peticionId },
         transaccion,
       );
-      return { sesion, dispositivo, conocido, aviso: elegirAviso(medio, esNuevo) };
+      return {
+        sesion,
+        dispositivo: dispositivo?.identificador,
+        conocido: conocido.identificador,
+        aviso: elegirAviso(medio, conocido.esNuevo),
+      };
     });
   }
 
   async #confiarSiLoPide(
     { paso: { usuariaId }, confiar, origen, anteriores }: EntradaConCodigo,
+    conocidoId: string,
     transaccion: Transaccion,
-  ): Promise<string | undefined> {
+  ): Promise<{ id: string; identificador: string } | undefined> {
     if (!confiar) return undefined;
     const { navegador, peticionId } = origen;
     await this.auditoria.anotar(
@@ -134,7 +141,7 @@ export class CodigoService {
     );
     return this.dispositivos.confiar(
       usuariaId,
-      { navegador, anterior: anteriores.dispositivo },
+      { navegador, anterior: anteriores.dispositivo, conocidoId },
       transaccion,
     );
   }

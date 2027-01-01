@@ -10,6 +10,7 @@ import {
 } from '../../infraestructura/cifrado/identificador.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
+import { CierreService } from './cierre.service.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
 import { MS_DE_LA_SESION, sumarMs } from './duraciones.js';
 import {
@@ -19,12 +20,14 @@ import {
   tocaApuntarElUso,
 } from './reglas/caducidad-de-la-sesion.js';
 import { describirDispositivo } from './reglas/describir-dispositivo.js';
+import { DispositivosRepository } from './dispositivos.repository.js';
 import { SesionesRepository } from './sesiones.repository.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
 interface Entrada {
   navegador: string;
   haPasadoElCodigo: boolean;
+  dispositivoId?: string | undefined;
   anterior: string | undefined;
 }
 
@@ -32,6 +35,8 @@ interface Entrada {
 export class SesionesService {
   constructor(
     private readonly sesiones: SesionesRepository,
+    private readonly dispositivos: DispositivosRepository,
+    private readonly cierre: CierreService,
     private readonly usuarias: UsuariasRepository,
     private readonly auditoria: AuditoriaRepository,
     private readonly prisma: PrismaService,
@@ -53,33 +58,54 @@ export class SesionesService {
     pagina: number,
   ): Promise<SesionesAbiertas> {
     const ahora = this.reloj.ahora();
-    const [sesiones, total] = await this.sesiones.listarVigentes(usuariaId, {
-      ahora,
-      usadasDesde: calcularLimiteSinUso(ahora),
-      tramo: calcularTramo(pagina),
-    });
-    const elementos = sesiones.map(({ id, dispositivo, creadoEn, ultimoUsoEn }) => ({
+    const vigencia = { ahora, usadasDesde: calcularLimiteSinUso(ahora) };
+    const [[sesiones, total], actual] = await Promise.all([
+      this.sesiones.listarVigentes(usuariaId, { ...vigencia, tramo: calcularTramo(pagina) }),
+      this.sesiones.buscarDispositivo(usuariaId, idActual),
+    ]);
+    const abiertas = await this.sesiones.contarPorDispositivo(
+      usuariaId,
+      sesiones.flatMap(({ dispositivoId }) => dispositivoId ?? []),
+      vigencia,
+    );
+    const elementos = sesiones.map(({ id, dispositivo, dispositivoId, creadoEn, ultimoUsoEn }) => ({
       id,
       dispositivo,
       creadaEn: creadoEn.toISOString(),
       ultimoUsoEn: ultimoUsoEn.toISOString(),
       esLaActual: id === idActual,
+      esDeEsteDispositivo:
+        id === idActual || (dispositivoId !== null && dispositivoId === actual?.dispositivoId),
+      otrasDelDispositivo: (abiertas.get(dispositivoId) ?? 1) - 1,
     }));
     return armarPagina(pagina, elementos, total);
   }
 
-  cerrar(usuariaId: string, id: string, peticionId: string): Promise<void> {
+  cerrar(sesion: SesionReconocida, id: string, peticionId: string): Promise<void> {
+    const { usuariaId } = sesion;
     return this.prisma.$transaction(async (transaccion) => {
-      const estaba = await this.sesiones.borrar(usuariaId, id, transaccion);
-      if (!estaba) throw new ErrorDeDominio('NO_ENCONTRADO');
+      await this.usuarias.bloquear(usuariaId, transaccion);
+      const actual = await this.#leerLaActual(sesion, transaccion);
+      const cerrada = await this.sesiones.buscarDispositivo(usuariaId, id, transaccion);
+      if (!cerrada) throw new ErrorDeDominio('NO_ENCONTRADO');
+      await this.sesiones.borrar(usuariaId, id, transaccion);
+      const { dispositivoId } = cerrada;
+      if (dispositivoId && dispositivoId !== actual.dispositivoId) {
+        const suyo = await this.dispositivos.buscarVarios(usuariaId, [dispositivoId], transaccion);
+        await this.cierre.olvidarDispositivos(sesion, suyo, transaccion);
+      }
       await this.#anotar(usuariaId, 'cerrar_sesion', peticionId, transaccion);
     });
   }
 
-  cerrarLasDemas({ id, usuariaId }: SesionReconocida, peticionId: string): Promise<void> {
+  cerrarLasDemas(sesion: SesionReconocida, peticionId: string): Promise<void> {
+    const { id, usuariaId } = sesion;
     return this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
+      const { dispositivoId } = await this.#leerLaActual(sesion, transaccion);
       await this.sesiones.borrarLasDemas(usuariaId, id, transaccion);
+      const demas = await this.dispositivos.buscarLosDemas(usuariaId, dispositivoId, transaccion);
+      await this.cierre.olvidarDispositivos(sesion, demas, transaccion);
       await this.#anotar(usuariaId, 'cerrar_sesion', peticionId, transaccion);
     });
   }
@@ -89,6 +115,12 @@ export class SesionesService {
       await this.sesiones.borrar(usuariaId, id, transaccion);
       await this.#anotar(usuariaId, 'salir', peticionId, transaccion);
     });
+  }
+
+  async #leerLaActual({ id, usuariaId }: SesionReconocida, transaccion: Transaccion) {
+    const actual = await this.sesiones.buscarDispositivo(usuariaId, id, transaccion);
+    if (!actual) throw new ErrorDeDominio('SIN_SESION');
+    return actual;
   }
 
   async #anotar(
@@ -106,7 +138,7 @@ export class SesionesService {
 
   async abrir(
     usuariaId: string,
-    { navegador, haPasadoElCodigo, anterior }: Entrada,
+    { navegador, haPasadoElCodigo, dispositivoId, anterior }: Entrada,
     transaccion: Transaccion,
   ): Promise<string> {
     const identificador = crearIdentificador();
@@ -120,6 +152,7 @@ export class SesionesService {
       {
         identificadorHash: resumirIdentificador(identificador),
         dispositivo: describirDispositivo(navegador),
+        dispositivoId,
         creadoEn: ahora,
         ultimoUsoEn: ahora,
         verificadaEn: haPasadoElCodigo ? ahora : null,

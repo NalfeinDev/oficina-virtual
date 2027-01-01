@@ -74,6 +74,8 @@ prueba('la lista se maneja con el teclado y no tapa la oficina', async ({ page }
 
   await page.getByRole('button', { name: 'Departamentos' }).press('Enter');
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Configuración' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('application', { name: 'Cámara de la oficina' })).toBeFocused();
 });
 

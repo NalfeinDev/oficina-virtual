@@ -10,6 +10,7 @@ import { ConocidosRepository } from './conocidos.repository.js';
 import { MS_SIN_VER_UN_CONOCIDO, sumarMs } from './duraciones.js';
 
 interface Conocido {
+  id: string;
   identificador: string;
   esNuevo: boolean;
 }
@@ -28,23 +29,23 @@ export class ConocidosService {
   ): Promise<Conocido> {
     const ahora = this.reloj.ahora();
     const caducaEn = sumarMs(ahora, MS_SIN_VER_UN_CONOCIDO);
-    const yaEstaba =
-      anterior !== undefined &&
+    const idAnterior =
+      anterior &&
       (await this.conocidos.prolongar(
         usuariaId,
         resumirIdentificador(anterior),
         { ahora, caducaEn },
         transaccion,
       ));
-    if (yaEstaba) return { identificador: anterior, esNuevo: false };
+    if (idAnterior) return { id: idAnterior, identificador: anterior, esNuevo: false };
 
     const identificador = crearIdentificador();
     await this.conocidos.borrarCaducados(usuariaId, ahora, transaccion);
-    await this.conocidos.crear(
+    const id = await this.conocidos.crear(
       usuariaId,
       { identificadorHash: resumirIdentificador(identificador), creadoEn: ahora, caducaEn },
       transaccion,
     );
-    return { identificador, esNuevo: true };
+    return { id, identificador, esNuevo: true };
   }
 }

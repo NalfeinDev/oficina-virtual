@@ -13,6 +13,11 @@ import { EnlacesRepository } from './enlaces.repository.js';
 import { PasosRepository } from './pasos.repository.js';
 import { SesionesRepository } from './sesiones.repository.js';
 
+interface DispositivoPorOlvidar {
+  id: string;
+  conocidoId: string | null;
+}
+
 @Injectable()
 export class CierreService {
   constructor(
@@ -43,6 +48,18 @@ export class CierreService {
     await this.sesiones.borrarLasDemas(usuariaId, id, transaccion);
     await this.#olvidarLoPendiente(usuariaId, transaccion);
     return identificador;
+  }
+
+  async olvidarDispositivos(
+    { id, usuariaId }: SesionReconocida,
+    dispositivos: DispositivoPorOlvidar[],
+    transaccion: Transaccion,
+  ): Promise<void> {
+    const ids = dispositivos.map((dispositivo) => dispositivo.id);
+    const conocidos = dispositivos.flatMap(({ conocidoId }) => conocidoId ?? []);
+    await this.sesiones.borrarLasDeDispositivos(usuariaId, ids, { menos: id }, transaccion);
+    await this.dispositivos.borrar(usuariaId, ids, transaccion);
+    await this.conocidos.borrarLosQueSobran(usuariaId, conocidos, transaccion);
   }
 
   async #olvidarLoPendiente(usuariaId: string, transaccion: Transaccion): Promise<void> {

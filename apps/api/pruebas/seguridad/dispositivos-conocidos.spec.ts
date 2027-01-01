@@ -101,11 +101,29 @@ it('al cambiar la contraseña se olvidan, también la de quien la cambia', async
   expect(await volverAEntrar(otro, NUEVA)).toEqual([AVISO]);
 });
 
-it('al olvidar un dispositivo se olvidan todos los conocidos', async () => {
+it('al olvidar un dispositivo se olvida solo ese navegador', async () => {
+  const otro = await api.entrarDelTodo({ confiar: true });
+  const sinConfianza = await api.entrarOtraVez();
+  const este = await api.entrarOtraVez({ confiar: true });
+  const dispositivos = (await este.leer('/dispositivos')).body.elementos;
+  const { id } = dispositivos.find(({ esEste }: { esEste: boolean }) => !esEste);
+
+  await este.borrar(`/dispositivos/${id}`);
+
+  expect(await volverAEntrar(soloConocido(este))).toEqual([]);
+  expect(await volverAEntrar(sinConfianza)).toEqual([]);
+  expect(await volverAEntrar(otro)).toEqual([AVISO]);
+});
+
+it('un navegador que confió dos veces se sigue conociendo al olvidar la primera', async () => {
   const navegador = await api.entrarDelTodo({ confiar: true });
   const [{ id }] = (await navegador.leer('/dispositivos')).body.elementos;
+  const este = soloConocido(navegador);
+  api.pasar(MEDIO_MINUTO);
+  await este.enviar('/entrar', { correo: api.usuaria.correo, contrasena: CONTRASENA });
+  await este.enviar('/codigo', { codigo: codigoDe(api.usuaria, api.ahora), confiar: true });
 
-  await navegador.borrar(`/dispositivos/${id}`);
+  expect((await este.borrar(`/dispositivos/${id}`)).status).toBe(204);
 
-  expect(await volverAEntrar(navegador)).toEqual([AVISO]);
+  expect(await volverAEntrar(soloConocido(este))).toEqual([]);
 });
