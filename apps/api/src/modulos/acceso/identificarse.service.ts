@@ -16,12 +16,29 @@ import type { Contador } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
 import { type MedioDelSegundoFactor, SegundoFactorService } from './segundo-factor.service.js';
 import { SesionesRepository } from './sesiones.repository.js';
-import { UsuariasRepository } from './usuarias.repository.js';
+import { type CuentaConDatos, UsuariasRepository } from './usuarias.repository.js';
+
+const CODIGO_IMPOSIBLE = 'x';
 
 type MotivoDelRechazo = 'IDENTIFICACION_NO_VALIDA' | 'CODIGO_YA_USADO';
 
+type Resultado = 'correcto' | 'fallido';
+
+interface Fallo {
+  motivo: MotivoDelRechazo;
+  eraElUltimo: boolean;
+}
+
+interface IntentoFallido {
+  cuenta: CuentaConDatos;
+  codigo: string;
+  esBuenaLaContrasena: boolean;
+  origen: OrigenDeLaPeticion;
+}
+
 interface Identificacion {
   codigo: string;
+  esBuenaLaContrasena: boolean;
   contadores: Contador[];
   peticionId: string;
 }
@@ -48,45 +65,57 @@ export class IdentificarseService {
     { contrasena, codigo }: Identificarse,
     origen: OrigenDeLaPeticion,
   ): Promise<void> {
-    const { usuariaId } = sesion;
+    const { id, usuariaId } = sesion;
     const { peticionId } = origen;
     const cuenta = await this.usuarias.leerCuenta(usuariaId);
-
-    const contadores = this.intentos.contadoresPropios('identificacion', usuariaId);
+    const contadores = this.intentos.contadoresPropios('identificacion', id);
     let esBuenaLaContrasena = false;
-    let motivo: MotivoDelRechazo = 'IDENTIFICACION_NO_VALIDA';
+    let fallo: Fallo = { motivo: 'IDENTIFICACION_NO_VALIDA', eraElUltimo: false };
+
     const medio = await this.intentos.intentar(
       contadores,
       async () => {
         esBuenaLaContrasena = await this.contrasenas.comprobar(contrasena, cuenta);
-        if (!esBuenaLaContrasena) return undefined;
-        return this.#gastarCodigo(sesion, { codigo, contadores, peticionId });
+        return this.#gastarCodigo(sesion, { codigo, esBuenaLaContrasena, contadores, peticionId });
       },
-      async (haAgotadoLosLibres) => {
-        if (esBuenaLaContrasena) {
-          if (await this.segundoFactor.acabaDeUsarse(usuariaId, codigo)) motivo = 'CODIGO_YA_USADO';
-          const haLlegadoAlLimite =
-            haAgotadoLosLibres || (await this.cierreDelCodigo.estaCerrado(usuariaId));
-          await this.fallosDelCodigo.apuntar(usuariaId, haLlegadoAlLimite, origen);
-        } else await this.fallosAlEntrar.apuntar({ correo: cuenta.correo, usuariaId }, origen);
+      async (eraElUltimo) => {
+        const motivo = await this.#apuntarFallo({ cuenta, codigo, esBuenaLaContrasena, origen });
+        fallo = { motivo, eraElUltimo };
       },
     );
-    if (!medio) await this.#rechazar(usuariaId, motivo, peticionId);
+    if (!medio) await this.#rechazar(sesion, fallo, peticionId);
     if (medio === 'recuperacion') {
       this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado', origen);
     }
   }
 
+  async #apuntarFallo({
+    cuenta: { correo, usuariaId },
+    codigo,
+    esBuenaLaContrasena,
+    origen,
+  }: IntentoFallido): Promise<MotivoDelRechazo> {
+    const acabaDeUsarse = await this.segundoFactor.acabaDeUsarse(usuariaId, codigo);
+    const haLlegadoAlLimite = await this.cierreDelCodigo.estaCerrado(usuariaId);
+    if (!esBuenaLaContrasena) {
+      await this.fallosAlEntrar.apuntar({ correo, usuariaId }, origen);
+      return 'IDENTIFICACION_NO_VALIDA';
+    }
+    await this.fallosDelCodigo.apuntar(usuariaId, haLlegadoAlLimite, origen);
+    return acabaDeUsarse ? 'CODIGO_YA_USADO' : 'IDENTIFICACION_NO_VALIDA';
+  }
+
   #gastarCodigo(
     { id, usuariaId }: SesionReconocida,
-    { codigo, contadores, peticionId }: Identificacion,
+    { codigo, esBuenaLaContrasena, contadores, peticionId }: Identificacion,
   ): Promise<MedioDelSegundoFactor | undefined> {
     return this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
       await this.cierreDelCodigo.exigirAbierto(usuariaId, transaccion);
-      const medio = await this.segundoFactor.gastar(usuariaId, codigo, peticionId, transaccion);
+      const probado = esBuenaLaContrasena ? codigo : CODIGO_IMPOSIBLE.repeat(codigo.length);
+      const medio = await this.segundoFactor.gastar(usuariaId, probado, peticionId, transaccion);
       if (!medio) {
-        await this.cierreDelCodigo.sumarFallo(usuariaId, transaccion);
+        await this.cierreDelCodigo.sumarFallo(usuariaId, transaccion, esBuenaLaContrasena ? 1 : 0);
         return undefined;
       }
       await this.intentos.olvidar(contadores, transaccion);
@@ -102,12 +131,20 @@ export class IdentificarseService {
     });
   }
 
-  async #rechazar(usuariaId: string, motivo: MotivoDelRechazo, peticionId: string): Promise<never> {
-    await this.auditoria.anotar(usuariaId, {
-      accion: 'identificar_de_nuevo',
-      resultado: 'fallido',
-      peticionId,
+  async #rechazar(
+    { id, usuariaId }: SesionReconocida,
+    { motivo, eraElUltimo }: Fallo,
+    peticionId: string,
+  ): Promise<never> {
+    await this.prisma.$transaction(async (transaccion) => {
+      const anotar = (accion: 'identificar_de_nuevo' | 'cerrar_sesion', resultado: Resultado) =>
+        this.auditoria.anotar(usuariaId, { accion, resultado, peticionId }, transaccion);
+      await anotar('identificar_de_nuevo', 'fallido');
+      if (!eraElUltimo) return;
+      await this.sesiones.borrar(usuariaId, id, transaccion);
+      await anotar('cerrar_sesion', 'correcto');
     });
+    if (eraElUltimo) throw new ErrorDeDominio('SESION_CERRADA');
     await this.cierreDelCodigo.exigirAbierto(usuariaId);
     throw new ErrorDeDominio(motivo);
   }

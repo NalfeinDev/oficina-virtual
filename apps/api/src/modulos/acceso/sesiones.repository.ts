@@ -106,7 +106,7 @@ export class SesionesRepository {
   ): Promise<boolean> {
     const { count } = await transaccion.sesion.updateMany({
       where: { id, usuariaId },
-      data: { identificadorHash },
+      data: { identificadorHash, verificadaEn: null },
     });
     return count === 1;
   }

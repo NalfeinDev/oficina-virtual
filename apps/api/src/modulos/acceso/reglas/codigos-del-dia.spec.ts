@@ -19,6 +19,11 @@ it.each([
   });
 });
 
+it('un intento que no era del código no suma', () => {
+  expect(sumarFalloDelDia(con(9), alCabo(1), 0)).toEqual({ hayQueCerrar: false, recuento: con(9) });
+  expect(sumarFalloDelDia(con(9), alCabo(DIA), 0).recuento.fallos).toBe(0);
+});
+
 it('el día se cuenta desde el primero, y al cumplirse se empieza de nuevo', () => {
   expect(sumarFalloDelDia(con(8), alCabo(DIA - 1)).recuento.actualizadoEn).toEqual(INICIO);
   expect(sumarFalloDelDia(con(9), alCabo(DIA))).toEqual({

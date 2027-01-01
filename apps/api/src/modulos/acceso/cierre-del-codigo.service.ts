@@ -33,11 +33,11 @@ export class CierreDelCodigoService {
     }
   }
 
-  async sumarFallo(usuariaId: string, transaccion: Transaccion): Promise<void> {
+  async sumarFallo(usuariaId: string, transaccion: Transaccion, cuantos: 0 | 1 = 1): Promise<void> {
     const ahora = this.reloj.ahora();
     const contador = this.#crearContador(usuariaId);
     const anterior = await this.intentos.leerYBloquear(contador, ahora, transaccion);
-    const { hayQueCerrar, recuento } = sumarFalloDelDia(anterior, ahora);
+    const { hayQueCerrar, recuento } = sumarFalloDelDia(anterior, ahora, cuantos);
     await this.intentos.guardar(contador, recuento, transaccion);
     if (hayQueCerrar) await this.usuarias.cerrarElCodigo(usuariaId, ahora, transaccion);
   }

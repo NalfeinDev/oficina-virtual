@@ -122,13 +122,35 @@ it('ni restablecerla con su enlace, y después puede entrar', async () => {
   expect((await api.enviar('/acceso/entrar', datos(NUEVA))).status).toBe(200);
 });
 
-it('abrir más sesiones no da más intentos para identificarse', async () => {
-  const una = await api.entrarDelTodo({ confiar: true });
-  const malo = otroCodigo(codigoDe(api.usuaria, api.ahora));
-  for (let i = 0; i < 5; i += 1) await identificar(una, CONTRASENA, malo);
-  await una.enviar('/entrar', datos(CONTRASENA));
+it('al quinto fallo al identificarse se cierra esa sesión, y las demás siguen', async () => {
+  const ella = await api.entrarDelTodo();
+  const intruso = await api.entrarOtraVez();
+  const bueno = codigoDe(api.usuaria, api.ahora);
+  for (let i = 0; i < 4; i += 1) {
+    expect((await identificar(intruso, MALA, bueno)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
+  }
 
-  expect((await identificar(una, CONTRASENA, malo)).status).toBe(429);
+  expect((await identificar(intruso, MALA, bueno)).body.codigo).toBe('SESION_CERRADA');
+
+  expect((await intruso.leer('/sesion')).body.codigo).toBe('SESION_CERRADA');
+  api.pasar(MINUTO);
+  const codigo = codigoDe(api.usuaria, api.ahora);
+  expect((await identificar(ella, CONTRASENA, codigo)).status).toBe(204);
+});
+
+it('aunque se prueben a la vez, no pasan de cinco', async () => {
+  const intruso = await api.entrarDelTodo();
+  const malo = otroCodigo(codigoDe(api.usuaria, api.ahora));
+
+  const respuestas = await Promise.all(
+    Array.from({ length: 12 }, () => identificar(intruso, MALA, malo)),
+  );
+
+  const comprobadas = respuestas.filter(
+    ({ body }) => body.codigo === 'IDENTIFICACION_NO_VALIDA' || body.codigo === 'SESION_CERRADA',
+  );
+  expect(comprobadas.length).toBeLessThanOrEqual(5);
+  expect((await intruso.leer('/sesion')).status).toBe(401);
 });
 
 it('pedir otro enlace no da más intentos para restablecer', async () => {

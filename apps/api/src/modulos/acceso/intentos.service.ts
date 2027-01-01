@@ -51,8 +51,8 @@ export class IntentosService {
     return [this.#crearContador('ip', ip)];
   }
 
-  contadoresPropios(tipo: 'identificacion' | 'restablecer', usuariaId: string): Contador[] {
-    return [this.#crearContador(tipo, usuariaId)];
+  contadoresPropios(tipo: 'identificacion' | 'restablecer', id: string): Contador[] {
+    return [this.#crearContador(tipo, id)];
   }
 
   async olvidar(contadores: Contador[], transaccion: Transaccion): Promise<void> {
