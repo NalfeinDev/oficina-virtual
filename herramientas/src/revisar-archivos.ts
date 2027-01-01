@@ -1,7 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { ejecutar, RAIZ_DEL_REPOSITORIO, type Resultado } from './ejecutar.ts';
+import { leerSiExiste } from './leer-si-existe.ts';
 
 interface Hallazgo {
   linea: number;
@@ -32,8 +32,9 @@ export async function revisarArchivos(revision: Revision): Promise<Resultado> {
 
 function revisarArchivo(archivo: string, { buscar }: Revision): string[] {
   const ruta = path.join(RAIZ_DEL_REPOSITORIO, archivo);
-  if (!existsSync(ruta)) return [];
-  return buscar(archivo, readFileSync(ruta, 'utf8')).map(
+  const contenido = leerSiExiste(ruta);
+  if (contenido === undefined) return [];
+  return buscar(archivo, contenido).map(
     ({ linea, texto }) => `${archivo}:${linea}: ${texto.split('\n')[0]}`,
   );
 }

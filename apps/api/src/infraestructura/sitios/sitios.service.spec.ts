@@ -1,7 +1,7 @@
-import { mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readlink, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { Logger } from '@nestjs/common';
 import { Reader } from 'mmdb-lib';
@@ -100,3 +100,22 @@ it('si no ha cambiado, no la vuelve a leer', async () => {
 
   expect(avisar).not.toHaveBeenCalled();
 });
+
+it('cierra siempre el archivo: si vale, si no ha cambiado y si está roto', async () => {
+  await writeFile(archivo, crearBaseDeSitios({ '203.0.113.9': OVIEDO }));
+  await sitios.releer(archivo);
+  await sitios.releer(archivo);
+  await writeFile(archivo, 'rota');
+  await utimes(archivo, 1, 1);
+  await sitios.releer(archivo);
+
+  expect(avisar).toHaveBeenCalledOnce();
+  expect(await buscarAbiertos()).not.toContain(fileURLToPath(archivo));
+});
+
+async function buscarAbiertos(): Promise<(string | undefined)[]> {
+  const descriptores = await readdir('/proc/self/fd');
+  return Promise.all(
+    descriptores.map((numero) => readlink(`/proc/self/fd/${numero}`).catch(() => undefined)),
+  );
+}

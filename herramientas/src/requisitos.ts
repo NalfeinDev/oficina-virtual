@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { parseEnv } from 'node:util';
 
@@ -7,12 +6,14 @@ import {
   ErrorDeEntorno,
   leerEntorno,
 } from '../../apps/api/src/configuracion/entorno.ts';
+import { leerSiExiste } from './leer-si-existe.ts';
 import { RequisitoIncumplido } from './requisito-incumplido.ts';
 
 type Variables = Record<string, string | undefined>;
 
 export function leerEntornoLocal(archivo: string, delSistema: Variables): Entorno {
-  if (!existsSync(archivo)) {
+  const contenido = leerSiExiste(archivo);
+  if (contenido === undefined) {
     throw new RequisitoIncumplido(
       'Falta el archivo .env en la raíz del repositorio.\n' +
         'Créalo con: cp .env.example .env\n' +
@@ -21,7 +22,7 @@ export function leerEntornoLocal(archivo: string, delSistema: Variables): Entorn
   }
 
   try {
-    const variables: Variables = { ...parseEnv(readFileSync(archivo, 'utf8')), ...delSistema };
+    const variables: Variables = { ...parseEnv(contenido), ...delSistema };
     return leerEntorno(variables);
   } catch (error) {
     if (!(error instanceof ErrorDeEntorno)) throw error;

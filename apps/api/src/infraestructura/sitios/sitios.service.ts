@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { open } from 'node:fs/promises';
 
 import { Injectable, Logger } from '@nestjs/common';
 
@@ -24,10 +24,12 @@ export class SitiosService {
 
   async releer(archivo: URL = ARCHIVO_DE_SITIOS): Promise<void> {
     try {
-      const estado = await stat(archivo).catch(ignorarSiNoExiste);
-      if (!estado || estado.mtimeMs === this.#modificadoEn) return;
-      this.#lector = abrirBaseDeSitios(await readFile(archivo));
-      this.#modificadoEn = estado.mtimeMs;
+      await using abierto = await open(archivo).catch(ignorarSiNoExiste);
+      if (!abierto) return;
+      const { mtimeMs } = await abierto.stat();
+      if (mtimeMs === this.#modificadoEn) return;
+      this.#lector = abrirBaseDeSitios(await abierto.readFile());
+      this.#modificadoEn = mtimeMs;
     } catch (error) {
       this.#registro.warn({ err: error }, 'No se ha podido leer la base de sitios');
     }
