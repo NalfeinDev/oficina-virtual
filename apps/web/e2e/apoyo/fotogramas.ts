@@ -50,6 +50,11 @@ function grabar(navegador: CDPSession) {
   };
 }
 
+export async function leerLoQueSeVe(page: Page): Promise<Color[]> {
+  const foto = await page.screenshot();
+  return leerEsquinas(page, [foto.toString('base64')]);
+}
+
 async function leerEsquinas(page: Page, fotogramas: string[]): Promise<Color[]> {
   const lector = await page.context().newPage();
   const esquinas = await lector.evaluate(async (imagenes) => {
