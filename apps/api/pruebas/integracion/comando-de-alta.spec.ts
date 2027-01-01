@@ -30,6 +30,7 @@ async function ejecutar(respuestas: string[], cambios: Record<string, string> = 
     PIMIENTAS: CLAVE,
     CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
     CORREO_REMITENTE: 'oficina@ejemplo.test',
+    CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
     ORIGEN_PUBLICO: 'http://localhost:5173',
     ...cambios,
   };

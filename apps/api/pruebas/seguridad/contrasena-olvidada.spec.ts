@@ -311,7 +311,7 @@ it('la carta lleva el enlace también en HTML, sin nada de fuera', async () => {
 
   const direcciones = carta?.html.match(/https?:[^"<\s]+/g) ?? [];
   expect(new Set(direcciones)).toEqual(new Set([`https://oficina.test/restablecer#${secreto}`]));
-  expect(carta?.html).not.toMatch(/<img|<link|<script|<iframe|url\(|@import/i);
+  expect(carta?.html).not.toMatch(/<img(?! src="cid:)|<link|<script|<iframe|url\(|@import/i);
 });
 
 it('tarda lo mismo exista o no la cuenta, aunque el correo vaya lento', async () => {

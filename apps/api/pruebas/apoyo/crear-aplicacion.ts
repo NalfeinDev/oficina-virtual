@@ -32,6 +32,7 @@ const ENTORNO_SIN_BASE: Entorno = {
     exigirStartTls: false,
   },
   CORREO_REMITENTE: 'oficina@ejemplo.test',
+  CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
   ORIGEN_PUBLICO: ORIGEN,
   PROXIES_DE_CONFIANZA: [],
 };

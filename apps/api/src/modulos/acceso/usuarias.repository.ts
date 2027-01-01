@@ -39,6 +39,14 @@ export class UsuariasRepository {
       SELECT id FROM usuarias WHERE id = ${usuariaId}::uuid FOR NO KEY UPDATE`;
   }
 
+  async estaActiva(usuariaId: string, transaccion: Transaccion): Promise<boolean> {
+    const fila = await transaccion.usuaria.findUnique({
+      where: { id: usuariaId, totpActivadoEn: { not: null } },
+      select: { id: true },
+    });
+    return fila !== null;
+  }
+
   async sigueTeniendo(
     usuariaId: string,
     contrasenaHash: string,

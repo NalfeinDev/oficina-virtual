@@ -16,6 +16,7 @@ export const ENTORNO_DE_LA_API = {
   PROXIES_DE_CONFIANZA: DIRECCION_LOCAL,
   CORREO_SALIENTE: `smtp://${DIRECCION_LOCAL}:${PUERTO_CORREO}`,
   CORREO_REMITENTE: 'oficina@ejemplo.test',
+  CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
 };
 
 export class ApiDePruebas {

@@ -2,13 +2,16 @@ import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { BuzonDePruebas } from '../../../pruebas/apoyo/buzon-de-pruebas.js';
+import type { Carta } from './correo-saliente.js';
 import { EnviosService } from './envios.service.js';
 
-const CARTA = {
+const CARTA: Carta = {
   para: 'vera@ejemplo.test',
+  deParteDe: 'Kiro',
   asunto: 'Hola',
   texto: 'Qué tal',
   html: '<p>Qué tal</p>',
+  imagenes: [],
 };
 
 vi.mock('node:timers/promises', () => ({ setTimeout: () => Promise.resolve() }));

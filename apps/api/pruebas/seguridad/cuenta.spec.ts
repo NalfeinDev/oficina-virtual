@@ -200,7 +200,7 @@ it('el móvil nuevo vale, el viejo no, y los demás dispositivos caen', async ()
 
   expect((await este.leer('/sesion')).status).toBe(200);
   expect((await otro.leer('/sesion')).status).toBe(401);
-  expect((await leerAsuntos()).at(-1)).toBe('El segundo factor de tu oficina ha cambiado');
+  expect((await leerAsuntos()).at(-1)).toBe('El código del móvil de tu oficina ha cambiado');
   api.pasar(MEDIO_MINUTO);
   const entrando = api.navegador();
   const datos = { correo: api.usuaria.correo, contrasena: CONTRASENA };

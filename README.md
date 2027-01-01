@@ -86,7 +86,7 @@ Los fallos se cuentan por cuenta y por IP, en la base de datos, y cada intento s
 
 ### Los avisos dicen lo justo
 
-Cuando entra un dispositivo nuevo, se agotan los intentos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. Si alguien acierta la contraseña y falla el código, el aviso es otro y sale antes: hay que cambiarla ya. Un navegador que ya ha entrado se reconoce con una cookie que solo sirve para no repetir el aviso; no da ningún permiso. No lleva enlaces, contraseñas ni códigos: así, uno que los pida es falso. Van en texto plano y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
+Cuando entra un dispositivo nuevo, se agotan los intentos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. Si alguien acierta la contraseña y falla el código, el aviso es otro y sale antes: hay que cambiarla ya. Un navegador que ya ha entrado se reconoce con una cookie que solo sirve para no repetir el aviso; no da ningún permiso. Nunca lleva contraseñas ni códigos, y los avisos de seguridad tampoco enlaces: así, uno que los pida es falso. Van en texto y en HTML, con las imágenes dentro para no cargar nada de internet, y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
 
 En desarrollo no sale nada: los recoge [Mailpit](https://mailpit.axllent.org).
 
@@ -154,7 +154,7 @@ Falta también la clave con la que se cifran los datos sensibles, `CLAVES_DE_CIF
 
 Y por último `PIMIENTAS`, el secreto que refuerza las contraseñas. Tiene el mismo formato y debe ser otro distinto: `1:` y 64 cifras nuevas. Si se pierde, ninguna contraseña guardada vuelve a servir.
 
-`CORREO_SALIENTE` y `CORREO_REMITENTE` ya sirven para desarrollar. Fuera de este equipo, el servidor se escribe como `smtps://usuario:contraseña@servidor:465`; con `smtp://` se exige STARTTLS.
+`CORREO_SALIENTE`, `CORREO_REMITENTE` y `CORREO_DE_CONTACTO` ya sirven para desarrollar. El de contacto es a quien se le pide ayuda, y aparece en algunos correos. Fuera de este equipo, el servidor se escribe como `smtps://usuario:contraseña@servidor:465`; con `smtp://` se exige STARTTLS.
 
 **3. Arrancar**
 

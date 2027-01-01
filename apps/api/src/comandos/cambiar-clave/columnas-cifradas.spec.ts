@@ -16,6 +16,7 @@ const VARIABLES = {
   PIMIENTAS: CLAVE_1,
   CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
   CORREO_REMITENTE: 'oficina@ejemplo.test',
+  CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
   ORIGEN_PUBLICO: 'https://oficina.test',
   PROXIES_DE_CONFIANZA: '10.0.0.1',
 };

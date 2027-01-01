@@ -2,13 +2,16 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 
 import { abrirServidorSmtp } from '../../../pruebas/apoyo/servidor-smtp.js';
 import { type Entorno, leerEntorno } from '../../configuracion/entorno.js';
+import type { Carta } from './correo-saliente.js';
 import { CorreoPorSmtp } from './correo-por-smtp.js';
 
-const CARTA = {
+const CARTA: Carta = {
   para: 'vera@ejemplo.test',
+  deParteDe: 'Kiro',
   asunto: 'Aviso',
   texto: 'Una línea',
   html: '<p>Una línea</p>',
+  imagenes: ['kiro-retrato'],
 };
 
 let smtp: Awaited<ReturnType<typeof abrirServidorSmtp>>;
@@ -24,6 +27,7 @@ beforeEach(async () => {
     PIMIENTAS: `1:${'b'.repeat(64)}`,
     CORREO_SALIENTE: `smtp://127.0.0.1:${smtp.puerto}`,
     CORREO_REMITENTE: 'oficina@ejemplo.test',
+    CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
     ORIGEN_PUBLICO: 'https://oficina.test',
     PROXIES_DE_CONFIANZA: '10.0.0.1',
   });
@@ -41,6 +45,9 @@ it('entrega la carta en texto y en HTML, con el remitente de la configuración',
   expect(todo.indexOf('Content-Type: text/plain')).toBeLessThan(
     todo.indexOf('Content-Type: text/html'),
   );
+  expect(todo).toMatch(/From: .*oficina@ejemplo\.test/);
+  expect(todo).toContain('Content-ID: <kiro-retrato@oficina>');
+  expect(todo).toContain('Content-Disposition: inline; filename=kiro-retrato.png');
 });
 
 it('un salto de línea en el asunto no añade cabeceras ni destinatarios', async () => {

@@ -1,21 +1,17 @@
-export const ESTILOS = {
-  parrafo: 'margin:0 0 20px;font-size:18px;line-height:28px',
-  pequenio: 'margin:0 0 20px;font-size:16px;line-height:24px;color:#6b5d51',
-  boton:
-    'display:inline-block;padding:16px 24px;border-radius:20px;background-color:#5b41b8;color:#fffdf9;font-weight:bold;text-decoration:none',
-  enlace: 'color:#5b41b8;word-break:break-all',
-} as const;
-
 const EN_OSCURO = `
 @media (prefers-color-scheme: dark) {
   .fondo { background-color: #1c1d33 !important; }
   .tarjeta { background-color: #2a2f4a !important; color: #f6efe6 !important; }
   .suave { color: #cdc6dc !important; }
+  .recuadro { background-color: #3f3d66 !important; }
+  .alerta { background-color: #55423a !important; }
+  .pie { border-color: #4d4d70 !important; }
   .enlace { color: #b9a6f7 !important; }
-  .boton { background-color: #b9a6f7 !important; color: #1c1d33 !important; }
+  .boton { background-color: #b9a6f7 !important; }
+  .letra-del-boton { color: #1c1d33 !important; }
 }`;
 
-export function envolverEnPagina(titulo: string, contenido: string): string {
+export function envolverEnPagina(titulo: string, filas: string): string {
   return `<!doctype html>
 <html lang="es">
 <head>
@@ -28,14 +24,15 @@ export function envolverEnPagina(titulo: string, contenido: string): string {
 </style>
 </head>
 <body class="fondo" style="margin:0;padding:0;background-color:#f6efe6">
-<table role="presentation" class="fondo" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f6efe6">
+<table role="presentation" class="fondo" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f6efe6" style="background-color:#f6efe6">
 <tr>
 <td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px">
 <tr>
-<td class="tarjeta" style="padding:32px 24px 12px;border-radius:24px;background-color:#fffdf9;color:#3b3129;font-family:Nunito,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;text-align:left">
-<h1 style="margin:0 0 20px;font-size:26px;line-height:32px">${titulo}</h1>
-${contenido}
+<td class="tarjeta" bgcolor="#fffdf9" style="padding:24px;border-radius:24px;background-color:#fffdf9;color:#3b3129">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+${filas}
+</table>
 </td>
 </tr>
 </table>

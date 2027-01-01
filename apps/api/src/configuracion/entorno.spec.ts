@@ -10,6 +10,7 @@ const ENTORNO_VALIDO = {
   PIMIENTAS: `1:${'b'.repeat(64)}`,
   CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
   CORREO_REMITENTE: 'oficina@ejemplo.test',
+  CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
   ORIGEN_PUBLICO: 'https://oficina.test',
   PROXIES_DE_CONFIANZA: '10.0.0.1',
 };
@@ -36,6 +37,7 @@ describe('leerEntorno', () => {
         exigirStartTls: false,
       },
       CORREO_REMITENTE: 'oficina@ejemplo.test',
+      CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
       DIRECCION: '127.0.0.1',
       PUERTO: 3000,
       BD_PUERTO: 5433,
@@ -53,6 +55,7 @@ describe('leerEntorno', () => {
     'PIMIENTAS',
     'CORREO_SALIENTE',
     'CORREO_REMITENTE',
+    'CORREO_DE_CONTACTO',
     'ORIGEN_PUBLICO',
   ])('dice que falta %s, tanto ausente como vacía', (nombre) => {
     const mensaje = `Revisa las variables de entorno. Falta ${nombre}.`;
@@ -65,7 +68,7 @@ describe('leerEntorno', () => {
     expect(mensajeDeError({})).toBe(
       'Revisa las variables de entorno. Falta DIRECCION. Falta PUERTO. ' +
         'Falta BD_CONTRASENA_APP. Falta CLAVES_DE_CIFRADO. Falta PIMIENTAS. ' +
-        'Falta CORREO_SALIENTE. Falta CORREO_REMITENTE. Falta ORIGEN_PUBLICO.',
+        'Falta CORREO_SALIENTE. Falta CORREO_REMITENTE. Falta CORREO_DE_CONTACTO. Falta ORIGEN_PUBLICO.',
     );
   });
 

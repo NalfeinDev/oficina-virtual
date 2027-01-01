@@ -85,7 +85,7 @@ it('quien olvida la contraseña recibe un enlace y, con su código, elige otra',
   expect((await restablecer(secreto)).status).toBe(204);
 
   expect(await leerAsuntos()).toEqual([
-    'Elige una contraseña nueva para tu oficina',
+    'Elige una contraseña nueva',
     'La contraseña de tu oficina ha cambiado',
   ]);
   const datos = { correo: vera.correo, contrasena: NUEVA };
@@ -232,7 +232,7 @@ it('el móvil nuevo sustituye al anterior al confirmar su primer código', async
   expect(bueno.status).toBe(200);
   expect(bueno.body.codigos).toHaveLength(10);
 
-  expect(await leerAsuntos()).toContain('El segundo factor de tu oficina ha cambiado');
+  expect(await leerAsuntos()).toContain('El código del móvil de tu oficina ha cambiado');
   pasar(MINUTO);
   expect((await entrar()).status).toBe(401);
   expect((await entrar(generar(body.secreto))).status).toBe(204);

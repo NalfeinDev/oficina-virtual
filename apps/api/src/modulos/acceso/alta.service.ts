@@ -33,6 +33,7 @@ import { UsuariasRepository } from './usuarias.repository.js';
 
 interface AltaTerminada {
   sesion: string;
+  seHaRehecho: boolean;
   conocido: string;
   codigos: string[];
 }
@@ -114,7 +115,7 @@ export class AltaService {
     const terminada = await this.prisma.$transaction((transaccion) =>
       this.#guardar({ paso, alta, secreto, intervalo, origen }, transaccion),
     );
-    this.avisos.avisar(paso.usuariaId, 'cuenta_lista');
+    this.avisos.avisar(paso.usuariaId, terminada.seHaRehecho ? 'cuenta_rehecha' : 'cuenta_lista');
     return terminada;
   }
 
@@ -136,6 +137,7 @@ export class AltaService {
     if (!(await this.enlaces.gastar(usuariaId, alta.enlaceId, transaccion))) {
       throw new ErrorDeDominio('ENLACE_NO_VALIDO');
     }
+    const seHaRehecho = await this.usuarias.estaActiva(usuariaId, transaccion);
     await this.cierre.cerrarTodo(usuariaId, transaccion);
     await this.usuarias.guardarCredenciales(
       usuariaId,
@@ -169,6 +171,6 @@ export class AltaService {
       undefined,
       transaccion,
     );
-    return { sesion, conocido, codigos };
+    return { sesion, seHaRehecho, conocido, codigos };
   }
 }

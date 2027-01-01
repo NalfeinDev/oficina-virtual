@@ -3,10 +3,12 @@ import { TOTP, URI } from 'otpauth';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { BaseEnMemoria } from '../../../pruebas/apoyo/base-en-memoria.js';
+import { BuzonDePruebas } from '../../../pruebas/apoyo/buzon-de-pruebas.js';
 import { crearAplicacion } from '../../../pruebas/apoyo/crear-aplicacion.js';
 import { Navegador } from '../../../pruebas/apoyo/navegador.js';
 import { crearEnlace } from '../../../pruebas/fabricas/enlace.js';
 import { ContrasenasFiltradasService } from '../../infraestructura/contrasenas-filtradas/contrasenas-filtradas.service.js';
+import { EnviosService } from '../../infraestructura/correo-saliente/envios.service.js';
 
 const CONTRASENA = 'siete barcos de papel';
 const MINUTO = 60_000;
@@ -16,11 +18,13 @@ let base: BaseEnMemoria;
 let ahora: Date;
 let usuariaId: string;
 let vera: Navegador;
+let buzon: BuzonDePruebas;
 
 beforeEach(async () => {
   ahora = new Date('2026-12-01T10:00:00Z');
   base = new BaseEnMemoria();
-  ({ aplicacion } = await crearAplicacion({ ahora: () => ahora, prisma: base }));
+  buzon = new BuzonDePruebas();
+  ({ aplicacion } = await crearAplicacion({ ahora: () => ahora, prisma: base, correo: buzon }));
   vi.spyOn(aplicacion.get(ContrasenasFiltradasService), 'estaFiltrada').mockResolvedValue(false);
   const { id } = await base.usuaria.create({
     data: { correo: 'vera@ejemplo.test', nombre: 'Vera' },
@@ -44,6 +48,11 @@ async function elegirContrasena(contrasena = CONTRASENA): Promise<string> {
   return totp.generate({ timestamp: ahora.getTime() });
 }
 
+async function leerAsuntos() {
+  await aplicacion.get(EnviosService, { strict: false }).esperarATodos();
+  return buzon.cartas.map(({ asunto }) => asunto);
+}
+
 it('del enlace a la oficina: datos, contraseña, código y 10 códigos de recuperación', async () => {
   expect((await abrir()).body).toEqual({ nombre: 'Vera', correo: 'vera@ejemplo.test' });
   const codigo = await elegirContrasena();
@@ -55,6 +64,16 @@ it('del enlace a la oficina: datos, contraseña, código y 10 códigos de recupe
   expect((await vera.leer('/sesion')).status).toBe(200);
   expect(base.accesoPendiente.filas).toEqual([]);
   expect(base.auditoria.filas).toMatchObject([{ accion: 'alta', resultado: 'correcto' }]);
+});
+
+it('la primera vez da la bienvenida; si se rehace, dice que lo de antes ya no vale', async () => {
+  await abrir();
+  await vera.enviar('/alta/terminar', { codigo: await elegirContrasena() });
+  expect(await leerAsuntos()).toEqual(['¡Ya tienes tu oficina!']);
+
+  await abrir();
+  await vera.enviar('/alta/terminar', { codigo: await elegirContrasena() });
+  expect(await leerAsuntos()).toEqual(['¡Ya tienes tu oficina!', 'Tu oficina tiene llaves nuevas']);
 });
 
 it('el código QR lleva el dominio y el correo', async () => {
