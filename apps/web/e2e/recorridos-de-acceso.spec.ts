@@ -5,9 +5,11 @@ import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
 import { calcularCodigoSiguiente } from './apoyo/codigos.js';
 import { crearCuenta } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
+import { olvidarIntentos } from './apoyo/intentos.js';
 import { prueba } from './apoyo/prueba.js';
 import { comprobarQueCabe } from './apoyo/tamanos.js';
 
+const INTENTOS_PERMITIDOS = 5;
 const LA_OFICINA = /PaginaOficina.*\.js/;
 const botonEntrar = (page: Page) => page.getByRole('button', { name: 'Entrar' });
 
@@ -100,3 +102,28 @@ prueba('una contraseña que no es: lo explica y conserva el correo', async ({ pa
   await expect(page.getByLabel('Contraseña', { exact: true })).toBeFocused();
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 });
+
+prueba(
+  'tras varios fallos dice cuánto falta y ofrece recuperar la contraseña',
+  async ({ page }) => {
+    await olvidarIntentos();
+    await crearCuenta();
+    await page.goto('/entrar');
+    for (let intento = 1; intento <= INTENTOS_PERMITIDOS; intento += 1) {
+      const respuesta = page.waitForResponse('**/api/acceso/entrar');
+      await escribirContrasena(page, `esta no es la contraseña ${intento}`);
+      await respuesta;
+      await expect(botonEntrar(page)).toBeEnabled();
+    }
+    await escribirContrasena(page);
+
+    await expect(page.getByText('Han sido varios intentos seguidos.')).toBeVisible();
+    await expect(page.getByRole('timer')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Volver a probar' })).toBeDisabled();
+    await comprobarQueCabe(page);
+    expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
+    await page.getByRole('link', { name: 'He olvidado la contraseña' }).click();
+    await expect(page).toHaveURL('/contrasena-olvidada');
+    await olvidarIntentos();
+  },
+);

@@ -97,6 +97,25 @@ prueba(
   },
 );
 
+prueba('cerrar todos los demás deja solo el actual', async ({ page, browser }) => {
+  const cuenta = await crearCuenta();
+  await page.context().addCookies([prepararCookieDeSesion(cuenta)]);
+  const otra = await entrarDesdeOtro(browser, calcularCodigoSiguiente(cuenta.secreto));
+  await page.goto('/configuracion');
+  await expect(accesos(page).getByRole('listitem')).toHaveCount(2);
+
+  await pulsar(page, 'Cerrar todos los demás');
+  await pulsar(page, 'Cerrar todas las demás');
+
+  await expect(accesos(page).getByRole('listitem')).toHaveCount(1);
+  await expect(accesos(page)).toContainText('Este dispositivo');
+  await expect(page.getByRole('button', { name: 'Cerrar todos los demás' })).toBeHidden();
+  await otra.reload();
+  await expect(otra).toHaveURL('/entrar');
+  await expect(otra.getByRole('alert')).toContainText('Esta sesión se ha cerrado desde otro');
+  await otra.context().close();
+});
+
 prueba('al salir no queda nada, ni volviendo atrás', async ({ page }) => {
   await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
   await page.goto('/configuracion');

@@ -147,3 +147,12 @@ prueba('«No soy yo» avisa, va a la entrada y volver atrás no enseña nada', a
   await page.goBack();
   await expect(page).toHaveURL('/entrar');
 });
+
+prueba('abrir la web ya caducada lleva a entrar y recuerda adónde iba', async ({ page }) => {
+  await caducarLasSesiones();
+  await page.goto('/gastos');
+
+  await expect(page).toHaveURL('/entrar?volver=%2Fgastos');
+  await expect(page.getByLabel('Correo')).toHaveValue('');
+  await expect(tarjeta(page)).toBeHidden();
+});
