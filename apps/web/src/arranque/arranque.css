@@ -59,6 +59,14 @@ body {
   }
 }
 
+@media (max-width: 767.98px) {
+  .arranque {
+    grid-template-rows: 10.925rem 27.125rem;
+    min-height: 100svh;
+    height: auto;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   .arranque div {
     background: color-mix(in srgb, var(--arranque-superficie) 80%, transparent);

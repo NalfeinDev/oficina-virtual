@@ -12,6 +12,7 @@ import { prueba } from './apoyo/prueba.js';
 import { URL_WEB } from './apoyo/puertos.js';
 import { comprobarQueCabe } from './apoyo/tamanos.js';
 
+const ANCHO_DE_ORDENADOR = 768;
 const NUEVA = 'siete barcos de papel';
 const OTRO_NAVEGADOR = 'Mozilla/5.0 (X11; Linux x86_64; rv:150.0) Gecko/20100101 Firefox/150.0';
 
@@ -45,14 +46,16 @@ async function entrarDesdeOtro(browser: Browser, codigo: string): Promise<Page> 
   return otra;
 }
 
-async function escribirQuienEs(page: Page, isMobile: boolean) {
-  const pantalla = page.getByRole(isMobile ? 'dialog' : 'alertdialog', {
+const esEstrecha = (page: Page) => (page.viewportSize()?.width ?? 0) < ANCHO_DE_ORDENADOR;
+
+async function escribirQuienEs(page: Page) {
+  const pantalla = page.getByRole(esEstrecha(page) ? 'dialog' : 'alertdialog', {
     name: 'Confirma que eres tú',
   });
   await expect(pantalla).toBeVisible();
   await revisar(page);
   await pantalla.getByLabel('Tu contraseña de ahora').fill(CONTRASENA);
-  if (isMobile) await pulsar(page, 'Seguir');
+  if (esEstrecha(page)) await pulsar(page, 'Seguir');
   return pantalla;
 }
 
@@ -133,7 +136,7 @@ prueba('al salir no queda nada, ni volviendo atrás', async ({ page }) => {
 
 prueba(
   'cambiar la contraseña pide identificarse, sigue dentro y deja fuera a los demás',
-  async ({ page, browser, buzon, isMobile }) => {
+  async ({ page, browser, buzon }) => {
     const cuenta = await crearCuenta();
     const codigo = calcularCodigoSiguiente(cuenta.secreto);
     const otra = await entrarDesdeOtro(browser, codigo);
@@ -142,8 +145,10 @@ prueba(
     await page.goto('/configuracion');
 
     await page.getByRole('button', { name: /^Contraseña/ }).click();
-    const sinMovil = isMobile ? 'No tengo el móvil' : '¿Sin el móvil? Usa uno de recuperación';
-    const dialogo = await escribirQuienEs(page, isMobile);
+    const sinMovil = esEstrecha(page)
+      ? 'No tengo el móvil'
+      : '¿Sin el móvil? Usa uno de recuperación';
+    const dialogo = await escribirQuienEs(page);
     await dialogo.getByLabel('Código de 6 cifras').fill(codigo);
     await expect(dialogo.getByLabel('Código de 6 cifras')).toHaveAccessibleDescription(
       'Ese código ya se ha usado. Espera al siguiente, tarda menos de 30 segundos.',
@@ -162,7 +167,7 @@ prueba(
     await revisar(page);
     await dejarDeEstarIdentificada();
     await pulsar(page, 'Cambiar la contraseña');
-    await escribirQuienEs(page, isMobile);
+    await escribirQuienEs(page);
     await pulsar(page, sinMovil);
     await dialogo.getByLabel('Código de recuperación').fill(cuenta.codigos[1] ?? '');
     await pulsar(page, 'Confirmar');
