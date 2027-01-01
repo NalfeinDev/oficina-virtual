@@ -237,6 +237,8 @@ prueba(
     await recarga;
     await expect(page.getByRole('alert')).toContainText('solo se enseñan una vez');
     await pulsar(page, 'Crear los códigos');
+    const dialogo = await escribirQuienEs(page);
+    await dialogo.getByLabel('Código de 6 cifras').fill(calcularCodigoSiguiente(clave));
     await expect(page.getByRole('listitem')).toHaveCount(10);
     const nuevo = await page.getByRole('listitem').first().innerText();
     await page.getByLabel('Los he guardado en un sitio seguro').check();
