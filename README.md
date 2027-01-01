@@ -11,7 +11,7 @@ Una oficina virtual en 3D para organizar la vida personal de una sola persona. C
 ## Qué se puede hacer ya
 
 - Crear la cuenta en tres pasos, desde la invitación que crea el servidor: contraseña, código del móvil y códigos de recuperación.
-- Entrar con contraseña y código, o con un código de recuperación si falta el móvil. Cambiar una contraseña olvidada desde la web todavía no se puede: la API ya lo hace y falta la pantalla.
+- Entrar con contraseña y código, o con un código de recuperación si falta el móvil. Si se olvida la contraseña, se cambia con un enlace que llega por correo.
 - Ver la oficina completa: nueve departamentos, cada uno con su color, sus muebles y su rótulo, y al fondo una cafetería y una sala de juegos.
 - Elegir un departamento con un clic en su zona o desde la lista. La cámara se acerca y se abre su panel, a la derecha o desde abajo según el ancho de la ventana. De momento solo presenta a su personaje y dice que está en obras.
 - Compartir o guardar la dirección de cada departamento, y usar atrás y adelante del navegador.
@@ -84,11 +84,11 @@ Al cambiar la contraseña o el móvil se cierran las demás sesiones y se olvida
 
 La contraseña se guarda como un hash Argon2id de 64 MiB. Antes se mezcla con un secreto que vive fuera de la base de datos: con una copia de la base no se puede ni empezar a probar. Si se endurecen los parámetros o se cambia el secreto, cada hash se renueva solo la siguiente vez que se acierta.
 
-Los fallos se cuentan por cuenta y por IP, en la base de datos, y cada intento se apunta antes de comprobarlo: mandar cien a la vez no permite probar más. A partir del límite hay que esperar cada vez más, hasta 15 minutos, pero nunca se bloquea para siempre. Un correo que no existe responde lo mismo, cuenta igual y tarda parecido que uno real.
+Los fallos se cuentan en la base de datos, y cada intento se apunta antes de comprobarlo: mandar cien a la vez no permite probar más. Quien falla demasiado espera él, cada vez más, y no la dueña de la cuenta: se cuenta por cuenta y origen juntos, y aparte hay un límite por cuenta para los ataques repartidos. Un navegador donde ya ha entrado se reconoce con una cookie y lleva su propio límite, así que los fallos de otros no le afectan; esa cookie no da ningún permiso ni quita pasos. Con demasiados códigos malos en un día, alguien sabe ya la contraseña: no se acepta ninguno más hasta que se cambie, y lo que estuviera abierto sigue funcionando. Un correo que no existe responde lo mismo, cuenta igual y tarda parecido que uno real.
 
 ### Los avisos dicen lo justo
 
-Cuando entra un dispositivo nuevo, se agotan los intentos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. Si alguien acierta la contraseña y falla el código, el aviso es otro y sale antes: hay que cambiarla ya. Un navegador que ya ha entrado se reconoce con una cookie que solo sirve para no repetir el aviso; no da ningún permiso. Nunca lleva contraseñas ni códigos, y los avisos de seguridad tampoco enlaces: así, uno que los pida es falso. Van en texto y en HTML, con las imágenes dentro para no cargar nada de internet, y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
+Cuando entra un dispositivo nuevo, hay varios intentos fallidos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. Si alguien acierta la contraseña y falla el código, el aviso es otro y sale antes: hay que cambiarla ya. Si un ataque sigue, llega un resumen al día como mucho. Nunca llevan contraseñas ni códigos, y los avisos de seguridad tampoco enlaces: así, uno que los pida es falso. Van en texto y en HTML, con las imágenes dentro para no cargar nada de internet, y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
 
 En desarrollo no sale nada: los recoge [Mailpit](https://mailpit.axllent.org).
 
