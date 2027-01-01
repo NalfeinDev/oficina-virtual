@@ -40,6 +40,11 @@ it.each([
       { hora: 48, aviso: 'siguen_los_fallos', cuantosFallos: 2 },
     ],
   ],
+  [
+    'uno suelto tras un día tranquilo no borra los que quedaban por contar',
+    [...CINCO, ...CINCO, 24.5],
+    [PRIMERO, { hora: 24.5, aviso: 'siguen_los_fallos', cuantosFallos: 6 }],
+  ],
   ['tras un día entero sin fallos se empieza de nuevo', [...CINCO, 24, 24, 24, 24], [PRIMERO]],
 ])('%s', (_caso, horas, avisos) => {
   expect(fallarA(horas)).toEqual(avisos);

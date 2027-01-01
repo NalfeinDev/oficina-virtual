@@ -8,6 +8,10 @@ it.each([
   [60, '1 minuto'],
   [61, '1 minuto y 1 segundo'],
   [900, '15 minutos'],
+  [3599, '59 minutos y 59 segundos'],
+  [3600, '1 hora'],
+  [3601, '1 hora y 1 minuto'],
+  [86_400, '24 horas'],
 ])('%i segundos se leen «%s»', (segundos, texto) => {
   expect(redactarEspera(segundos)).toBe(texto);
 });

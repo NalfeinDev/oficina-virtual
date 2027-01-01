@@ -122,6 +122,21 @@ it('ni restablecerla con su enlace, y después puede entrar', async () => {
   expect((await api.enviar('/acceso/entrar', datos(NUEVA))).status).toBe(200);
 });
 
+it('en un navegador nuevo, con el ataque repartido en marcha, restablecerla la deja entrar', async () => {
+  await atacarDesdeMuchosSitios(60);
+  const ella = api.navegador();
+  expect((await ella.enviar('/entrar', datos(CONTRASENA))).status).toBe(429);
+
+  const secreto = await crearEnlace(api.aplicacion, api.usuaria.id, 'recuperar_contrasena');
+  const nueva = { secreto, codigo: codigoDe(api.usuaria, api.ahora), contrasena: NUEVA };
+  expect((await ella.enviar('/contrasena/restablecer', nueva)).status).toBe(204);
+
+  expect((await ella.enviar('/entrar', datos(NUEVA))).body).toEqual({ siguiente: 'codigo' });
+  api.pasar(MINUTO);
+  const codigo = codigoDe(api.usuaria, api.ahora);
+  expect((await ella.enviar('/codigo', { codigo, confiar: false })).status).toBe(204);
+});
+
 it('al quinto fallo al identificarse se cierra esa sesión, y las demás siguen', async () => {
   const ella = await api.entrarDelTodo();
   const intruso = await api.entrarOtraVez();

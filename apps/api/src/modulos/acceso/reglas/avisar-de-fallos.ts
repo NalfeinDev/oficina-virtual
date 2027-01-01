@@ -10,7 +10,8 @@ interface FalloContado {
 }
 
 export function contarFalloAlEntrar(anterior: Recuento, ahora: Date): FalloContado {
-  const estaOlvidado = ahora.getTime() - anterior.actualizadoEn.getTime() >= MS_PARA_OLVIDAR;
+  const haPasadoUnDia = ahora.getTime() - anterior.actualizadoEn.getTime() >= MS_PARA_OLVIDAR;
+  const estaOlvidado = haPasadoUnDia && anterior.fallos < FALLOS_PARA_AVISAR;
   const sinAvisarHasta = estaOlvidado ? null : anterior.siguienteIntentoEn;
   const cuantosFallos = estaOlvidado ? 1 : anterior.fallos + 1;
   const tocaAvisar = sinAvisarHasta ? ahora >= sinAvisarHasta : cuantosFallos >= FALLOS_PARA_AVISAR;
