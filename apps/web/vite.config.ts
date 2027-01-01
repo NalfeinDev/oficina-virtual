@@ -1,11 +1,18 @@
+import { readFileSync } from 'node:fs';
+
 import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
 import babel from '@rolldown/plugin-babel';
 import tailwindcss from '@tailwindcss/vite';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
-import { loadEnv, type Plugin } from 'vite';
+import { type HtmlTagDescriptor, loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 import { PUERTO_WEB } from './puerto-de-desarrollo.js';
+import {
+  leerColoresDelArranque,
+  pintarAntesDeLosEstilos,
+  redactarEstiloDelArranque,
+} from './src/arranque/preparar-arranque.js';
 
 const RAIZ_DEL_REPOSITORIO = '../..';
 const CABECERAS = { 'X-Robots-Tag': 'noindex, nofollow' };
@@ -20,6 +27,7 @@ export default defineConfig(({ command, mode }) => {
       ...(mode === 'test' ? [] : [babel({ presets: [reactCompilerPreset()] })]),
       tailwindcss(),
       ponerNombreEnElTitulo(),
+      pintarDesdeElPrimerInstante(),
     ],
     server: {
       port: PUERTO_WEB,
@@ -51,6 +59,37 @@ function ponerNombreEnElTitulo(): Plugin {
     name: 'nombre-en-el-titulo',
     transformIndexHtml: (html) => html.replace('%NOMBRE_APLICACION%', NOMBRE_APLICACION),
   };
+}
+
+function pintarDesdeElPrimerInstante(): Plugin {
+  return {
+    name: 'pintar-desde-el-primer-instante',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) => {
+        const tema = leerEstilos('src/estilos/tema.css');
+        const estilo = redactarEstiloDelArranque(tema, leerEstilos('src/arranque/arranque.css'));
+        const { claro, oscuro } = leerColoresDelArranque(tema);
+        return {
+          html: pintarAntesDeLosEstilos(html),
+          tags: [
+            colorearNavegador('light', claro.pared),
+            colorearNavegador('dark', oscuro.pared),
+            { tag: 'style', children: estilo, injectTo: 'head' },
+          ],
+        };
+      },
+    },
+  };
+}
+
+function leerEstilos(archivo: string): string {
+  return readFileSync(new URL(archivo, import.meta.url), 'utf8');
+}
+
+function colorearNavegador(esquema: 'light' | 'dark', content: string): HtmlTagDescriptor {
+  const media = `(prefers-color-scheme: ${esquema})`;
+  return { tag: 'meta', attrs: { name: 'theme-color', media, content }, injectTo: 'head' };
 }
 
 function leerDireccionDeLaApi(modo: string): string {

@@ -125,6 +125,7 @@ prueba(
       });
     });
     await page.goto('/no-existe', { waitUntil: 'commit' });
+    await expect(page.getByRole('heading', { level: 1 })).toBeAttached();
     await expect.poll(async () => (await medirAnimaciones()).length).toBeGreaterThan(0);
     expect(Math.max(...(await medirAnimaciones()))).toBeLessThan(500);
 

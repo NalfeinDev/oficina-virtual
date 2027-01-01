@@ -1,0 +1,73 @@
+html {
+  background: var(--arranque-pared);
+}
+
+body {
+  margin: 0;
+}
+
+.arranque {
+  box-sizing: border-box;
+  display: grid;
+  grid-template: minmax(0, 10.925rem) 30.875rem / minmax(0, 27.5rem);
+  place-content: safe center center;
+  height: 100dvh;
+  padding: 1rem;
+}
+
+.arranque div {
+  box-sizing: border-box;
+  display: flex;
+  grid-row: 2;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--arranque-superficie) 60%, transparent);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 2.25rem;
+}
+
+.arranque i {
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--arranque-principal);
+  border-radius: 50%;
+  animation: arranque-latir 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes arranque-latir {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (min-width: 900px) {
+  .arranque {
+    grid-template-rows: minmax(0, 13.8rem) 32rem;
+  }
+}
+
+@media (max-height: 50rem) {
+  .arranque {
+    grid-template-rows: minmax(0, 10.925rem) 29rem;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 50rem) {
+  .arranque {
+    grid-template-rows: minmax(0, 13.8rem) 29rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .arranque div {
+    background: color-mix(in srgb, var(--arranque-superficie) 80%, transparent);
+    border-color: rgb(255 255 255 / 0.24);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arranque i {
+    animation: none;
+  }
+}
