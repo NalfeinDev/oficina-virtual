@@ -54,10 +54,10 @@ export class CuentaController {
   async cambiarContrasena(
     @SesionAbierta() abierta: SesionReconocida,
     @Body({ schema: esquemaCambiarContrasena }) { contrasena }: CambiarContrasena,
-    @Origen() { peticionId }: OrigenDeLaPeticion,
+    @Origen() origen: OrigenDeLaPeticion,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<void> {
-    const { sesion, conocido } = await this.contrasena.cambiar(abierta, contrasena, peticionId);
+    const { sesion, conocido } = await this.contrasena.cambiar(abierta, contrasena, origen);
     ponerCookie(respuesta, 'sesion', sesion);
     quitarCookie(respuesta, 'dispositivo');
     ponerCookie(respuesta, 'conocido', conocido);

@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 
 import type { Tramo } from '../../comun/paginacion/paginar.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import type { Sitio } from '../../infraestructura/sitios/sitio.js';
 
-interface SesionNueva {
+interface SesionNueva extends Partial<Sitio> {
   identificadorHash: string;
   dispositivo: string;
   dispositivoId: string | undefined;
@@ -54,6 +55,9 @@ export class SesionesRepository {
           id: true,
           dispositivo: true,
           dispositivoId: true,
+          ciudad: true,
+          region: true,
+          pais: true,
           creadoEn: true,
           ultimoUsoEn: true,
         },

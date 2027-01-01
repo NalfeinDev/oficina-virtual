@@ -4,6 +4,7 @@ dist-desarrollo/
 dist-medir/
 coverage/
 apps/api/src/generado/
+apps/api/datos/
 playwright-report/
 test-results/
 *.tsbuildinfo

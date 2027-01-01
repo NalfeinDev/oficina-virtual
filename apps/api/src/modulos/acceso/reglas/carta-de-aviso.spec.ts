@@ -61,6 +61,23 @@ it('al rehacer el alta, Kiro explica que lo de antes ya no vale, sin enlaces', (
   expect(texto + html).not.toMatch(/https?:|href|<a/);
 });
 
+it.each(['dispositivo_nuevo', 'contrasena_cambiada'] as const)(
+  '%s dice dónde, que es aproximado y de quién son los datos',
+  (tipo) => {
+    const sitio = { ciudad: 'Oviedo', region: 'Asturias', pais: 'ES' };
+    const { texto, html } = escribirAviso(tipo, { ...DETALLES, sitio });
+
+    expect(texto.split('\n')).toContain('Dónde: cerca de Oviedo, Asturias (aproximado)');
+    for (const version of [texto, html]) {
+      expect(version).toContain(
+        'puede fallar, sobre todo con los datos del móvil. Datos de DB-IP.com',
+      );
+    }
+    expect(html).not.toContain('href');
+    expect(escribirAviso(tipo, DETALLES).texto).not.toMatch(/Dónde|DB-IP/);
+  },
+);
+
 it('el horario de verano también se tiene en cuenta', () => {
   const cuando = new Date('2026-07-01T10:00:00Z');
 

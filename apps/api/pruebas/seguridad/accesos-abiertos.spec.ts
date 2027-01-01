@@ -32,6 +32,7 @@ it('la lista enseña solo las suyas y marca la actual', async () => {
   expect(sesiones[0]).toEqual({
     id: expect.any(String),
     dispositivo: 'Safari en iPhone',
+    sitio: null,
     creadaEn: api.ahora.toISOString(),
     ultimoUsoEn: api.ahora.toISOString(),
     esLaActual: true,

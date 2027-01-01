@@ -259,6 +259,9 @@ it('ve y cierra sus sesiones y sus dispositivos, y sale', async () => {
       id: '0197c9a0-0000-7000-8000-000000000000',
       usuariaId: vera.id,
       dispositivo: 'Firefox en Linux',
+      ciudad: 'Oviedo',
+      region: 'Asturias',
+      pais: 'ES',
       creadoEn: ahora,
       ultimoUsoEn: ahora,
       caducaEn: new Date(ahora.getTime() + MINUTO),
@@ -267,6 +270,7 @@ it('ve y cierra sus sesiones y sus dispositivos, y sale', async () => {
   const [esta, otra] = (await navegador.leer('/sesiones')).body.elementos;
   const [dispositivo] = (await navegador.leer('/dispositivos')).body.elementos;
   expect([esta.esLaActual, otra.esLaActual]).toEqual([true, false]);
+  expect([esta.sitio, otra.sitio]).toEqual([null, 'cerca de Oviedo, Asturias (aproximado)']);
 
   expect((await navegador.borrar(`/sesiones/${otra.id}`)).status).toBe(204);
   expect((await navegador.borrar(`/sesiones/${otra.id}`)).body.codigo).toBe('NO_ENCONTRADO');

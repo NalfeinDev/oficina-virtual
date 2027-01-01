@@ -22,6 +22,7 @@ const HARA_FALTA_TODO = 'Para volver a entrar hará falta la contraseña y el c�
 const ESTA = {
   id: '0197c9a0-0000-7000-8000-000000000001',
   dispositivo: 'Safari en iPhone',
+  sitio: null,
   creadaEn: '2027-01-10T17:20:00Z',
   ultimoUsoEn: '2027-01-10T17:55:00Z',
   esLaActual: true,
@@ -186,6 +187,25 @@ describe('de 10 en 10', () => {
     expect(await screen.findByText('Página 2 de 2')).toBeVisible();
     expect(await leerLista('Dispositivos de confianza')).toHaveLength(1);
   });
+});
+
+it('dice desde dónde se entró, que puede fallar y de quién son los datos', async () => {
+  sesiones = [{ ...ESTA, sitio: 'cerca de Oviedo, Asturias (aproximado)' }, OTRA];
+  pintarRutas('/configuracion');
+
+  expect(await screen.findByText('cerca de Oviedo, Asturias (aproximado)')).toBeVisible();
+  expect(screen.getByText(/puede fallar, sobre todo con los datos del móvil/)).toBeVisible();
+  expect(screen.getByRole('link', { name: 'DB-IP.com' })).toHaveAttribute(
+    'href',
+    'https://db-ip.com',
+  );
+});
+
+it('si no se sabe desde dónde, no lo menciona', async () => {
+  pintarRutas('/configuracion');
+  await leerLista('Sesiones abiertas');
+
+  expect(screen.queryByRole('link', { name: 'DB-IP.com' })).not.toBeInTheDocument();
 });
 
 describe('cerrar sesiones', () => {

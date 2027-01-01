@@ -30,7 +30,7 @@ export class FallosDelCodigoService {
       await this.intentos.guardar(contador, resultado.recuento, transaccion);
       return resultado.hayQueAvisar;
     });
-    if (hayQueAvisar) this.avisos.avisar(usuariaId, 'contrasena_conocida', navegador);
+    if (hayQueAvisar) this.avisos.avisar(usuariaId, 'contrasena_conocida', { navegador });
   }
 
   async olvidar(usuariaId: string, transaccion: Transaccion): Promise<void> {

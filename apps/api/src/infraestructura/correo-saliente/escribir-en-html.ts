@@ -3,6 +3,7 @@ import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
 import {
   type Bloque,
   type Boton,
+  type Recuadro,
   type ContenidoDeLaCarta,
   SI_NO_HAS_SIDO_TU,
 } from './contenido-de-la-carta.js';
@@ -50,8 +51,7 @@ function escribirDibujo(dibujo: Dibujo): string {
 function escribirBloque(bloque: Bloque): string {
   if (bloque.tipo === 'frase')
     return escribirFila(`<p style="${ESTILOS.frase}">${unirElFinal(escapar(bloque.texto))}</p>`);
-  if (bloque.tipo === 'recuadro')
-    return escribirCaja('recuadro', bloque.lineas.map(escapar).join('<br>'));
+  if (bloque.tipo === 'recuadro') return escribirRecuadro(bloque);
   if (bloque.tipo === 'siNoHasSidoTu')
     return escribirCaja(
       'alerta',
@@ -64,6 +64,14 @@ function escribirBoton({ texto, enlace, nota }: Boton): string {
   const boton = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="boton" align="center" bgcolor="#5b41b8" style="${ESTILOS.boton}"><a class="letra-del-boton" href="${escapar(enlace)}" style="${ESTILOS.letraDelBoton}">${escapar(texto)}</a></td></tr></table>`;
   return escribirFila(
     nota ? `${boton}<p class="suave" style="${ESTILOS.nota}">${escapar(nota)}</p>` : boton,
+  );
+}
+
+function escribirRecuadro({ lineas, nota }: Recuadro): string {
+  const contenido = lineas.map(escapar).join('<br>');
+  return escribirCaja(
+    'recuadro',
+    nota ? `${contenido}<p class="suave" style="${ESTILOS.nota}">${escapar(nota)}</p>` : contenido,
   );
 }
 

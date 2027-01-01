@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
+import type { OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-peticion.js';
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
@@ -25,7 +26,7 @@ export class CambiarContrasenaService {
   async cambiar(
     sesion: SesionReconocida,
     contrasena: string,
-    peticionId: string,
+    { ip, peticionId }: OrigenDeLaPeticion,
   ): Promise<NavegadorQueSigue> {
     const { usuariaId } = sesion;
     const cuenta = await this.usuarias.leerCuenta(usuariaId);
@@ -53,7 +54,7 @@ export class CambiarContrasenaService {
       );
       return this.cierre.cerrarLoDemas(sesion, transaccion);
     });
-    this.avisos.avisar(usuariaId, 'contrasena_cambiada');
+    this.avisos.avisar(usuariaId, 'contrasena_cambiada', { ip });
     return navegador;
   }
 }

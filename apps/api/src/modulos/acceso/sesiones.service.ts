@@ -9,6 +9,8 @@ import {
   resumirIdentificador,
 } from '../../infraestructura/cifrado/identificador.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import { describirSitio } from '../../infraestructura/sitios/sitio.js';
+import { SitiosService } from '../../infraestructura/sitios/sitios.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { CierreService } from './cierre.service.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
@@ -25,6 +27,7 @@ import { SesionesRepository } from './sesiones.repository.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
 interface Entrada {
+  ip: string;
   navegador: string;
   haPasadoElCodigo: boolean;
   dispositivoId?: string | undefined;
@@ -37,6 +40,7 @@ export class SesionesService {
     private readonly sesiones: SesionesRepository,
     private readonly dispositivos: DispositivosRepository,
     private readonly cierre: CierreService,
+    private readonly sitios: SitiosService,
     private readonly usuarias: UsuariasRepository,
     private readonly auditoria: AuditoriaRepository,
     private readonly prisma: PrismaService,
@@ -68,16 +72,19 @@ export class SesionesService {
       sesiones.flatMap(({ dispositivoId }) => dispositivoId ?? []),
       vigencia,
     );
-    const elementos = sesiones.map(({ id, dispositivo, dispositivoId, creadoEn, ultimoUsoEn }) => ({
-      id,
-      dispositivo,
-      creadaEn: creadoEn.toISOString(),
-      ultimoUsoEn: ultimoUsoEn.toISOString(),
-      esLaActual: id === idActual,
-      esDeEsteDispositivo:
-        id === idActual || (dispositivoId !== null && dispositivoId === actual?.dispositivoId),
-      otrasDelDispositivo: (abiertas.get(dispositivoId) ?? 1) - 1,
-    }));
+    const elementos = sesiones.map(
+      ({ id, dispositivo, dispositivoId, creadoEn, ultimoUsoEn, pais, ...resto }) => ({
+        id,
+        dispositivo,
+        sitio: pais && describirSitio({ ...resto, pais }),
+        creadaEn: creadoEn.toISOString(),
+        ultimoUsoEn: ultimoUsoEn.toISOString(),
+        esLaActual: id === idActual,
+        esDeEsteDispositivo:
+          id === idActual || (dispositivoId !== null && dispositivoId === actual?.dispositivoId),
+        otrasDelDispositivo: (abiertas.get(dispositivoId) ?? 1) - 1,
+      }),
+    );
     return armarPagina(pagina, elementos, total);
   }
 
@@ -138,7 +145,7 @@ export class SesionesService {
 
   async abrir(
     usuariaId: string,
-    { navegador, haPasadoElCodigo, dispositivoId, anterior }: Entrada,
+    { ip, navegador, haPasadoElCodigo, dispositivoId, anterior }: Entrada,
     transaccion: Transaccion,
   ): Promise<string> {
     const identificador = crearIdentificador();
@@ -153,6 +160,7 @@ export class SesionesService {
         identificadorHash: resumirIdentificador(identificador),
         dispositivo: describirDispositivo(navegador),
         dispositivoId,
+        ...this.sitios.localizar(ip),
         creadoEn: ahora,
         ultimoUsoEn: ahora,
         verificadaEn: haPasadoElCodigo ? ahora : null,

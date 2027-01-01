@@ -53,6 +53,7 @@ it('de una sesión o un dispositivo no sale el hash de su identificador', () => 
   const sesion = {
     id: ID,
     dispositivo: 'Safari en iPhone',
+    sitio: null,
     creadaEn: FECHA,
     ultimoUsoEn: FECHA,
     esLaActual: true,

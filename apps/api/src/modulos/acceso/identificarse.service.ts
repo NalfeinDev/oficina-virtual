@@ -62,7 +62,7 @@ export class IdentificarseService {
     );
     if (!medio) await this.#rechazar(usuariaId, peticionId);
     if (medio === 'recuperacion') {
-      this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado', navegador);
+      this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado', { navegador });
     }
   }
 

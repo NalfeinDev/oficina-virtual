@@ -42,6 +42,7 @@ export function SesionesAbiertas() {
             nombre={sesion.dispositivo}
             marca={sesion.esLaActual ? 'Esta' : undefined}
             detalles={contarCuando(sesion)}
+            sitio={sesion.sitio}
           >
             {!sesion.esLaActual && (
               <Button
@@ -56,6 +57,7 @@ export function SesionesAbiertas() {
           </Acceso>
         )}
       />
+      {data?.elementos.some(({ sitio }) => sitio !== null) && <NotaDelSitio />}
       {data && data.totalElementos > 1 && (
         <Button
           variant="suave"
@@ -76,6 +78,23 @@ export function SesionesAbiertas() {
         boton={esUna ? 'Cerrar la sesión' : 'Cerrar todas las demás'}
       />
     </Bloque>
+  );
+}
+
+function NotaDelSitio() {
+  return (
+    <p className="text-sm leading-5 text-tinta-suave">
+      El sitio se calcula por la conexión y puede fallar, sobre todo con los datos del móvil. Datos
+      de{' '}
+      <a
+        href="https://db-ip.com"
+        target="_blank"
+        rel="noreferrer"
+        className="font-bold text-principal underline"
+      >
+        DB-IP.com
+      </a>
+    </p>
   );
 }
 

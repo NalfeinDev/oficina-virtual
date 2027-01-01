@@ -155,10 +155,10 @@ export class AltaService {
       transaccion,
     );
     const codigos = await this.recuperacion.renovar(usuariaId, transaccion);
-    const { navegador, peticionId } = origen;
+    const { ip, navegador, peticionId } = origen;
     const sesion = await this.sesiones.abrir(
       usuariaId,
-      { navegador, haPasadoElCodigo: true, anterior: undefined },
+      { ip, navegador, haPasadoElCodigo: true, anterior: undefined },
       transaccion,
     );
     await this.auditoria.anotar(

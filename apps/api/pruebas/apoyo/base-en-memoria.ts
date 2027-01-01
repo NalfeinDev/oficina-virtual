@@ -108,7 +108,12 @@ export class BaseEnMemoria {
     totpActivadoEn: null,
     totpUltimoIntervalo: null,
   });
-  readonly sesion = new TablaEnMemoria({ dispositivoId: null });
+  readonly sesion = new TablaEnMemoria({
+    ciudad: null,
+    region: null,
+    pais: null,
+    dispositivoId: null,
+  });
   readonly dispositivoConfianza = new TablaEnMemoria({ conocidoId: null });
   readonly dispositivoConocido = new TablaEnMemoria();
   readonly accesoPendiente = new TablaEnMemoria({

@@ -8,11 +8,14 @@ export interface Boton {
   nota?: string;
 }
 
+export interface Recuadro {
+  tipo: 'recuadro';
+  lineas: string[];
+  nota?: string | undefined;
+}
+
 export type Bloque =
-  | { tipo: 'frase'; texto: string }
-  | { tipo: 'siNoHasSidoTu'; texto: string }
-  | { tipo: 'recuadro'; lineas: string[] }
-  | Boton;
+  { tipo: 'frase'; texto: string } | { tipo: 'siNoHasSidoTu'; texto: string } | Recuadro | Boton;
 
 export interface ContenidoDeLaCarta {
   asunto: string;

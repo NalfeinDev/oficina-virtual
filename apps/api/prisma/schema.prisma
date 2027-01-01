@@ -39,6 +39,9 @@ model Sesion {
   identificadorHash String    @unique @map("identificador_hash")
   dispositivo       String
   dispositivoId     String?   @map("dispositivo_id") @db.Uuid
+  ciudad            String?
+  region            String?
+  pais              String?
   ultimoUsoEn       DateTime  @default(now()) @map("ultimo_uso_en") @db.Timestamptz(6)
   verificadaEn      DateTime? @map("verificada_en") @db.Timestamptz(6)
   caducaEn          DateTime  @map("caduca_en") @db.Timestamptz(6)

@@ -70,6 +70,8 @@ La contraseña sola no abre nada: da un paso intermedio de 5 minutos que solo si
 
 ### No hay registro: la cuenta se crea desde el servidor
 
+El aviso de dispositivo nuevo, el de contraseña cambiada y la lista de sesiones dicen desde qué sitio aproximado se entró. Se calcula en el propio servidor, con la base gratuita de [DB-IP](https://db-ip.com) (CC BY 4.0) cargada en memoria: la dirección IP no sale a ningún servicio ni se guarda, y el navegador nunca pide la ubicación. De la sesión quedan solo ciudad, comunidad y país, que se borran con ella. La IP es la que da el proxy de confianza, no la que diga una cabecera. La base no va en el repositorio: la descarga `pnpm sitios:actualizar`, sale una cada mes y ocupa unos 124 MB. Si falta, está vieja o no conoce la IP, la línea no sale y todo lo demás funciona igual.
+
 `pnpm usuaria:alta` pregunta el correo y el nombre, y si se manda la invitación por correo. Por correo vale 24 horas; si no, enseña un enlace que vale 30 minutos, una sola vez y en una pantalla aparte que desaparece. En la base solo queda su hash. Si el correo no sale, no se guarda nada y se puede reintentar. El alta de una cuenta que ya existe solo se rehace con el enlace de la terminal: por correo, quien entrara en ese buzón se quedaría con la cuenta. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Su secreto va detrás de `#`, que el navegador nunca manda al servidor, y la web lo quita de la barra en cuanto lo lee. El QR del segundo factor se dibuja en el propio navegador. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
 
 ### Recuperar la cuenta no rebaja la seguridad
@@ -176,6 +178,8 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
 | `pnpm usuaria:alta` | Crea la cuenta, o la rehace: manda la invitación por correo o enseña el enlace |
 | `pnpm clave:cambiar` | Cifra de nuevo los datos sensibles con la clave más reciente |
+| `pnpm sitios:actualizar` | Descarga la base de sitios del mes, opcional |
+| `pnpm correos:ejemplos` | Manda a Mailpit un ejemplo de cada correo, solo en desarrollo |
 | `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
 | `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |
 | `pnpm lint` | oxlint, formato y límites entre carpetas |

@@ -12,6 +12,7 @@ import {
 import { CorreoSaliente } from '../../src/infraestructura/correo-saliente/correo-saliente.js';
 import { PrismaService } from '../../src/infraestructura/prisma/prisma.service.js';
 import { crearRegistro, REGISTRO } from '../../src/infraestructura/registros/registro.js';
+import { SitiosTarea } from '../../src/infraestructura/sitios/sitios.tarea.js';
 import { LimpiezaTarea } from '../../src/modulos/acceso/limpieza.tarea.js';
 import { BuzonDePruebas } from './buzon-de-pruebas.js';
 import { crearLlavero } from './llavero.js';
@@ -71,6 +72,8 @@ export async function crearAplicacion({
     .overrideProvider(CorreoSaliente)
     .useValue(correo)
     .overrideProvider(LimpiezaTarea)
+    .useValue({})
+    .overrideProvider(SitiosTarea)
     .useValue({});
   if (prisma) preparacion.overrideProvider(PrismaService).useValue(prisma);
   const modulo = await preparacion.compile();

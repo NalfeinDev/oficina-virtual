@@ -14,6 +14,7 @@ import type { Entorno } from './configuracion/entorno.js';
 import { CorreoSalienteModule } from './infraestructura/correo-saliente/correo-saliente.module.js';
 import { PrismaModule } from './infraestructura/prisma/prisma.module.js';
 import { RegistrosModule } from './infraestructura/registros/registros.module.js';
+import { SitiosModule } from './infraestructura/sitios/sitios.module.js';
 import { AccesoModule } from './modulos/acceso/acceso.module.js';
 import { SesionGuard } from './modulos/acceso/guards/sesion.guard.js';
 import { ServicioModule } from './modulos/servicio/servicio.module.js';
@@ -26,6 +27,7 @@ import { ServicioModule } from './modulos/servicio/servicio.module.js';
     ThrottlerModule.forRoot(LIMITE_GLOBAL),
     ScheduleModule.forRoot(),
     CorreoSalienteModule,
+    SitiosModule,
     AccesoModule,
     ServicioModule,
   ],

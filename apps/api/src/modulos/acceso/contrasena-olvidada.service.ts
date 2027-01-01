@@ -97,7 +97,7 @@ export class ContrasenaOlvidadaService {
       },
     );
     if (!restablecida) return this.#rechazar(usuariaId, peticionId);
-    this.avisos.avisar(usuariaId, 'contrasena_cambiada');
+    this.avisos.avisar(usuariaId, 'contrasena_cambiada', { ip });
     if (restablecida.medio === 'recuperacion') {
       this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado');
     }

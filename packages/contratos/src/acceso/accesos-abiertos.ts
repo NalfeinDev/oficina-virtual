@@ -8,6 +8,7 @@ export const esquemaSesionesAbiertas = crearEsquemaDePagina(
   z.strictObject({
     id: z.uuid(),
     dispositivo: z.string(),
+    sitio: z.string().nullable(),
     creadaEn: z.iso.datetime(),
     ultimoUsoEn: z.iso.datetime(),
     esLaActual: z.boolean(),

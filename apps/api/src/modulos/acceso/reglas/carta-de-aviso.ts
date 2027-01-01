@@ -4,6 +4,7 @@ import type {
 } from '../../../infraestructura/correo-saliente/contenido-de-la-carta.js';
 import type { Carta } from '../../../infraestructura/correo-saliente/correo-saliente.js';
 import { maquetarCarta } from '../../../infraestructura/correo-saliente/maquetar-carta.js';
+import { describirSitio, type Sitio } from '../../../infraestructura/sitios/sitio.js';
 import { describirDispositivo } from './describir-dispositivo.js';
 
 const FECHA_Y_HORA = new Intl.DateTimeFormat('es-ES', {
@@ -15,6 +16,7 @@ const FECHA_Y_HORA = new Intl.DateTimeFormat('es-ES', {
 export interface DatosDelAviso {
   cuando: string;
   desde: string[];
+  sitio: Sitio | undefined;
   oficina: string;
   contacto: string;
 }
@@ -22,12 +24,16 @@ export interface DatosDelAviso {
 interface Detalles {
   cuando: Date;
   navegador?: string | undefined;
+  sitio?: Sitio | undefined;
   oficina: string;
   contacto: string;
 }
 
 const CAMBIA_LA_CONTRASENA =
   'Entra en la oficina escribiendo tú la dirección y cambia la contraseña.';
+
+const EL_SITIO_PUEDE_FALLAR =
+  'El sitio se calcula por la conexión y puede fallar, sobre todo con los datos del móvil. Datos de DB-IP.com';
 
 const AVISOS = {
   cuenta_lista: ({ cuando, oficina, contacto }) => ({
@@ -59,14 +65,14 @@ const AVISOS = {
     despedida: 'Nos vemos dentro,',
     pie: [cuando],
   }),
-  contrasena_cambiada: ({ cuando, contacto }) => ({
+  contrasena_cambiada: ({ cuando, sitio, contacto }) => ({
     asunto: 'La contraseña de tu oficina ha cambiado',
     firma: 'vera',
     dibujo: 'vera-llave',
     titulo: 'Cerradura nueva',
     bloques: [
       frase('Tu contraseña ya está cambiada, y he cerrado las demás sesiones.'),
-      recuadro('La próxima vez que entres te pediré también el código del móvil.'),
+      recuadroConSitio(sitio, 'La próxima vez que entres te pediré también el código del móvil.'),
       siNoHasSidoTu(
         `Abre la oficina escribiendo tú la dirección, pulsa «He olvidado la contraseña» y elige otra. Si no puedes, escríbele a ${contacto}`,
       ),
@@ -74,12 +80,12 @@ const AVISOS = {
     despedida: 'Todo bien cerrado,',
     pie: [cuando],
   }),
-  dispositivo_nuevo: ({ cuando, desde }) => ({
+  dispositivo_nuevo: ({ cuando, desde, sitio }) => ({
     asunto: 'Has entrado desde un dispositivo nuevo',
     firma: 'vera',
     titulo: 'Has entrado desde un sitio nuevo',
     bloques: [
-      recuadro(cuando, ...desde),
+      recuadroConSitio(sitio, cuando, ...desde),
       frase('¿Eras tú? Entonces, todo en orden.'),
       siNoHasSidoTu(`${CAMBIA_LA_CONTRASENA} Con eso se cierran todas las demás sesiones.`),
     ],
@@ -166,12 +172,16 @@ const AVISOS = {
 
 export type TipoDeAviso = keyof typeof AVISOS;
 
+export const TIPOS_DE_AVISO = Object.keys(AVISOS).filter(esTipoDeAviso);
+
 export function escribirAviso(
   tipo: TipoDeAviso,
-  { cuando, navegador, oficina, contacto }: Detalles,
+  { cuando, navegador, ...detalles }: Detalles,
 ): Omit<Carta, 'para'> {
   const desde = navegador === undefined ? [] : [`Desde: ${describirDispositivo(navegador)}`];
-  return maquetarCarta(AVISOS[tipo]({ cuando: escribirCuando(cuando), desde, oficina, contacto }));
+  return maquetarCarta(
+    AVISOS[tipo]({ sitio: undefined, ...detalles, cuando: escribirCuando(cuando), desde }),
+  );
 }
 
 export function escribirCartaDeRecuperar(enlace: string, cuando: Date): Omit<Carta, 'para'> {
@@ -206,6 +216,19 @@ function frase(texto: string): Bloque {
 
 function recuadro(...lineas: string[]): Bloque {
   return { tipo: 'recuadro', lineas };
+}
+
+function recuadroConSitio(sitio: Sitio | undefined, ...lineas: string[]): Bloque {
+  if (!sitio) return recuadro(...lineas);
+  return {
+    tipo: 'recuadro',
+    lineas: [...lineas, `Dónde: ${describirSitio(sitio)}`],
+    nota: EL_SITIO_PUEDE_FALLAR,
+  };
+}
+
+function esTipoDeAviso(texto: string): texto is TipoDeAviso {
+  return Object.hasOwn(AVISOS, texto);
 }
 
 function siNoHasSidoTu(texto: string): Bloque {

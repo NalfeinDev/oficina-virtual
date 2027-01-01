@@ -76,7 +76,7 @@ export class CodigoService {
         this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen.navegador),
     );
     if (acceso) {
-      if (acceso.aviso) this.avisos.avisar(usuariaId, acceso.aviso, origen.navegador);
+      if (acceso.aviso) this.avisos.avisar(usuariaId, acceso.aviso, origen);
       return acceso;
     }
 
@@ -90,7 +90,7 @@ export class CodigoService {
   #abrir(entrada: EntradaConCodigo): Promise<AccesoAbierto | undefined> {
     const { paso, codigo, origen, anteriores, contadores } = entrada;
     const { usuariaId } = paso;
-    const { navegador, peticionId } = origen;
+    const { ip, navegador, peticionId } = origen;
 
     return this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
@@ -104,6 +104,7 @@ export class CodigoService {
       const sesion = await this.sesiones.abrir(
         usuariaId,
         {
+          ip,
           navegador,
           haPasadoElCodigo: true,
           dispositivoId: dispositivo?.id,

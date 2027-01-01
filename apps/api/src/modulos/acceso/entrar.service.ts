@@ -94,10 +94,10 @@ export class EntrarService {
         const paso = await this.pasos.empezarConCodigo(usuariaId, transaccion);
         return { siguiente: 'codigo', paso };
       }
-      const { navegador, peticionId } = origen;
+      const { ip, navegador, peticionId } = origen;
       const sesion = await this.sesiones.abrir(
         usuariaId,
-        { navegador, haPasadoElCodigo: false, dispositivoId, anterior },
+        { ip, navegador, haPasadoElCodigo: false, dispositivoId, anterior },
         transaccion,
       );
       await this.intentos.olvidar(contadores, transaccion);

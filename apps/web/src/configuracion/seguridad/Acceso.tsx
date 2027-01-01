@@ -4,10 +4,11 @@ interface PropiedadesAcceso {
   nombre: string;
   marca: string | undefined;
   detalles: string;
+  sitio?: string | null;
   children?: ReactNode;
 }
 
-export function Acceso({ nombre, marca, detalles, children }: PropiedadesAcceso) {
+export function Acceso({ nombre, marca, detalles, sitio, children }: PropiedadesAcceso) {
   return (
     <div className="flex items-center justify-between gap-3 py-2">
       <div className="min-w-0 text-base leading-6">
@@ -20,6 +21,7 @@ export function Acceso({ nombre, marca, detalles, children }: PropiedadesAcceso)
           )}
         </p>
         <p className="text-tinta-suave">{detalles}</p>
+        {sitio && <p className="text-tinta-suave first-letter:uppercase">{sitio}</p>}
       </div>
       {children}
     </div>
