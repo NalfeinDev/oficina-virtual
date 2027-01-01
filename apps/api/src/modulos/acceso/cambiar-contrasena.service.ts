@@ -46,7 +46,7 @@ export class CambiarContrasenaService {
         nueva,
         transaccion,
       );
-      if (!haCambiado) throw new ErrorDeDominio('SIN_SESION');
+      if (!haCambiado) throw new ErrorDeDominio('SESION_CERRADA');
       await this.auditoria.anotar(
         usuariaId,
         { accion: 'cambiar_contrasena', resultado: 'correcto', peticionId: origen.peticionId },

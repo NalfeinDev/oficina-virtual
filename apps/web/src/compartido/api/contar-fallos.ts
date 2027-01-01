@@ -15,6 +15,7 @@ const PANTALLAS: Partial<Record<ErrorDeApi['codigo'], Fallo>> = {
   DEMASIADAS_PETICIONES: 'demasiadosIntentos',
   ORIGEN_NO_PERMITIDO: 'sinPermiso',
   SIN_SESION: 'sesionCaducada',
+  SESION_CERRADA: 'sesionCaducada',
   ENLACE_NO_VALIDO: 'enlaceQueNoVale',
   ALTA_CADUCADA: 'enlaceQueNoVale',
 };

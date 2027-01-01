@@ -9,11 +9,13 @@ import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
 import { LimpiezaRepository } from './limpieza.repository.js';
 import { LimpiezaService } from './limpieza.service.js';
 import { LimpiezaTarea } from './limpieza.tarea.js';
+import { SitiosDeLosFallosService } from './sitios-de-los-fallos.service.js';
 
 const AHORA = new Date('2026-12-01T10:00:00Z');
 const HORA = 60 * 60 * 1000;
 const haceHoras = (horas: number) => new Date(AHORA.getTime() - horas * HORA);
 
+const olvidarSitios = vi.fn<() => void>();
 const apuntarError = vi.fn<() => void>();
 const consultar = vi.fn<() => Promise<unknown[]>>();
 
@@ -40,6 +42,7 @@ async function preparar() {
       LimpiezaService,
       LimpiezaTarea,
       { provide: PrismaService, useValue: base },
+      { provide: SitiosDeLosFallosService, useValue: { olvidarLosAntiguos: olvidarSitios } },
       { provide: Reloj, useValue: { ahora: () => AHORA } },
     ],
   }).compile();
@@ -52,9 +55,9 @@ it('al arrancar se pone al día, y queda programada cada día a las 4 de Madrid'
 
   await vi.waitFor(() => expect(base.intentoDeAcceso.filas).toEqual([]));
   expect(consultar).toHaveBeenCalledOnce();
-  const [tarea] = aplicacion.get(SchedulerRegistry).getCronJobs().values();
-  const siguiente = tarea?.nextDate().setZone('Europe/Madrid');
-  expect(siguiente?.toFormat('HH:mm')).toBe('04:00');
+  const tareas = [...aplicacion.get(SchedulerRegistry).getCronJobs().values()];
+  const horas = tareas.map((tarea) => tarea.nextDate().setZone('Europe/Madrid').toFormat('HH:mm'));
+  expect(horas).toContain('04:00');
   await aplicacion.close();
 });
 
@@ -74,4 +77,16 @@ it('si los intentos fallan, tampoco se cae', async () => {
 
   await expect(aplicacion.get(LimpiezaService).limpiar()).resolves.toBeUndefined();
   expect(consultar).toHaveBeenCalledOnce();
+});
+
+it('los sitios de los intentos fallidos se olvidan solos cada hora', async () => {
+  vi.useFakeTimers({ now: AHORA });
+  const aplicacion = await preparar();
+  await aplicacion.init();
+
+  await vi.advanceTimersByTimeAsync(HORA);
+
+  expect(olvidarSitios).toHaveBeenCalledOnce();
+  await aplicacion.close();
+  vi.useRealTimers();
 });

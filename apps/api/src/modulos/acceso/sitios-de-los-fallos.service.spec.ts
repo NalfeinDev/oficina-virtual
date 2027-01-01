@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 import { Reloj } from '../../comun/fechas/reloj.js';
 import { SitiosService } from '../../infraestructura/sitios/sitios.service.js';
-import { SitiosDeLosFallosService } from './sitios-de-los-fallos.service.js';
+import { MAXIMO_DE_SITIOS, SitiosDeLosFallosService } from './sitios-de-los-fallos.service.js';
 
 const VERA = 'vera';
 const HORA = 60 * 60 * 1000;
@@ -13,6 +13,7 @@ const CIUDADES: Record<string, string> = {
 };
 
 let ahora: Date;
+let reloj: Reloj;
 let fallos: SitiosDeLosFallosService;
 
 beforeEach(() => {
@@ -22,7 +23,7 @@ beforeEach(() => {
     const ciudad = CIUDADES[ip];
     return ciudad ? { ciudad, region: 'Asturias', pais: 'ES' } : undefined;
   });
-  const reloj = new Reloj();
+  reloj = new Reloj();
   vi.spyOn(reloj, 'ahora').mockImplementation(() => ahora);
   fallos = new SitiosDeLosFallosService(sitios, reloj);
 });
@@ -59,4 +60,30 @@ it('al entrar bien, empieza de cero', () => {
   fallos.olvidar(VERA);
 
   expect(fallos.contar(VERA, 'varios_fallos')).toBe(0);
+});
+
+it('no guarda más sitios del tope: salen los más antiguos', () => {
+  const sitios = new SitiosService();
+  vi.spyOn(sitios, 'localizar').mockImplementation((ip) => ({
+    ciudad: ip,
+    region: 'Asturias',
+    pais: 'ES',
+  }));
+  const llenos = new SitiosDeLosFallosService(sitios, reloj);
+  llenos.apuntar('otra', 'varios_fallos', 'la primera');
+  for (let i = 0; i < MAXIMO_DE_SITIOS + 50; i += 1) {
+    llenos.apuntar(VERA, 'varios_fallos', `ciudad ${i}`);
+  }
+
+  expect(llenos.contar(VERA, 'varios_fallos')).toBe(MAXIMO_DE_SITIOS);
+  expect(llenos.contar('otra', 'varios_fallos')).toBe(0);
+});
+
+it('repetir un sitio alarga lo que cuenta, sin ocupar más', () => {
+  fallos.apuntar(VERA, 'contrasena_conocida', '203.0.113.1');
+  pasar(HORA - 1);
+  fallos.apuntar(VERA, 'contrasena_conocida', '203.0.113.1');
+  pasar(HORA - 1);
+
+  expect(fallos.contar(VERA, 'contrasena_conocida')).toBe(1);
 });

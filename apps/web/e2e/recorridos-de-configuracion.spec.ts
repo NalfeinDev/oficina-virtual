@@ -1,6 +1,7 @@
 import { type Browser, expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
+import { volverALaPestana } from './apoyo/caducidad.js';
 import { calcularCodigo, calcularCodigoSiguiente } from './apoyo/codigos.js';
 import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
@@ -73,8 +74,9 @@ prueba(
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(page.getByText('Solo está abierta esta.')).toBeVisible();
     await expect(page.getByText(/No hay ninguno/)).toBeVisible();
-    await otra.reload();
+    await volverALaPestana(otra);
     await expect(otra).toHaveURL('/entrar');
+    await expect(otra.getByRole('alert')).toContainText('Esta sesión se ha cerrado desde otro');
     await escribirContrasena(otra);
     await expect(otra.getByLabel('Código de 6 cifras')).toBeVisible();
     await otra.context().close();

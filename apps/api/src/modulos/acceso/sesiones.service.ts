@@ -50,7 +50,8 @@ export class SesionesService {
   async reconocer(identificador: string) {
     const sesion = await this.sesiones.buscarPorHash(resumirIdentificador(identificador));
     const ahora = this.reloj.ahora();
-    if (!sesion || estaCaducada(sesion, ahora)) return undefined;
+    if (!sesion) throw new ErrorDeDominio('SESION_CERRADA');
+    if (estaCaducada(sesion, ahora)) throw new ErrorDeDominio('SIN_SESION');
 
     const { id, usuariaId } = sesion;
     if (tocaApuntarElUso(sesion, ahora)) await this.sesiones.apuntarUso(usuariaId, id, ahora);
@@ -126,7 +127,7 @@ export class SesionesService {
 
   async #leerLaActual({ id, usuariaId }: SesionReconocida, transaccion: Transaccion) {
     const actual = await this.sesiones.buscarDispositivo(usuariaId, id, transaccion);
-    if (!actual) throw new ErrorDeDominio('SIN_SESION');
+    if (!actual) throw new ErrorDeDominio('SESION_CERRADA');
     return actual;
   }
 

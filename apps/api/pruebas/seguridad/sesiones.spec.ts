@@ -123,7 +123,8 @@ it('caduca a los 7 días sin uso, no antes', async () => {
   pasar(7 * DIA - 1);
   expect((await preguntar(identificador)).status).toBe(200);
   pasar(1);
-  expect((await preguntar(sinTocar)).status).toBe(401);
+  const { status, body } = await preguntar(sinTocar);
+  expect([status, body.codigo]).toEqual([401, 'SIN_SESION']);
   expect((await preguntar(identificador)).status).toBe(200);
 });
 

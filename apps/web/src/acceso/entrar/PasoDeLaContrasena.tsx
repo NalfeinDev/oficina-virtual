@@ -5,21 +5,25 @@ import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
 import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Campo } from '../../compartido/formularios/Campo';
 import { CampoContrasena } from '../../compartido/formularios/CampoContrasena';
-import { Button } from '../../compartido/interfaz/button';
 import { PersonajeAsomado } from '../../compartido/asomado/PersonajeAsomado';
 import { useFocoDentro } from '../../compartido/asomado/useFocoDentro';
 import { MarcoDeAcceso } from '../../compartido/composicion/MarcoDeAcceso';
+import { BotonDeEntrar } from './BotonDeEntrar';
 import type { useFormularioDeContrasena } from './useFormularioDeContrasena';
 
-const HA_CADUCADO =
-  'Ha pasado un rato o ha habido varios fallos con el código. Escribe otra vez tu contraseña y seguimos.';
+const MOTIVOS = {
+  pasoCaducado:
+    'Ha pasado un rato o ha habido varios fallos con el código. Escribe otra vez tu contraseña y seguimos.',
+  sesionCerrada:
+    'Esta sesión se ha cerrado desde otro sitio o al cambiar la contraseña. Entra otra vez y seguimos.',
+} as const;
 
 interface PropiedadesPasoDeLaContrasena {
   formulario: ReturnType<typeof useFormularioDeContrasena>;
-  haCaducado: boolean;
+  motivo: keyof typeof MOTIVOS | undefined;
 }
 
-export function PasoDeLaContrasena({ formulario, haCaducado }: PropiedadesPasoDeLaContrasena) {
+export function PasoDeLaContrasena({ formulario, motivo }: PropiedadesPasoDeLaContrasena) {
   const { error, olvidarError } = formulario;
   const fallo = elegirFalloDePantalla(error);
   if (fallo) {
@@ -30,13 +34,13 @@ export function PasoDeLaContrasena({ formulario, haCaducado }: PropiedadesPasoDe
     );
   }
 
-  return <FormularioDeContrasena formulario={formulario} haCaducado={haCaducado} />;
+  return <FormularioDeContrasena formulario={formulario} motivo={motivo} />;
 }
 
-function FormularioDeContrasena({ formulario, haCaducado }: PropiedadesPasoDeLaContrasena) {
-  const { register, errors, enviar, estaEnviando, error } = formulario;
+function FormularioDeContrasena({ formulario, motivo }: PropiedadesPasoDeLaContrasena) {
+  const { register, errors, enviar, estaEnviando, error, olvidarError } = formulario;
   const { tieneElFoco, vigilarElFoco } = useFocoDentro();
-  const aviso = haCaducado ? HA_CADUCADO : undefined;
+  const aviso = motivo && MOTIVOS[motivo];
 
   return (
     <MarcoDeAcceso
@@ -71,9 +75,7 @@ function FormularioDeContrasena({ formulario, haCaducado }: PropiedadesPasoDeLaC
             />
           </div>
         </CampoConAviso>
-        <Button type="submit" estaCargando={estaEnviando}>
-          {estaEnviando ? 'Comprobando…' : 'Entrar'}
-        </Button>
+        <BotonDeEntrar estaEnviando={estaEnviando} error={error} olvidarError={olvidarError} />
       </form>
       <HeOlvidadoLaContrasena />
     </MarcoDeAcceso>

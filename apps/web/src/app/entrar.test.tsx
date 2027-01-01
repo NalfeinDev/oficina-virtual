@@ -352,7 +352,7 @@ describe('código', () => {
   it('si el móvil recarga la página al cambiar de aplicación, sigue en el código', async () => {
     const { enrutador } = await llegarAlCodigo();
     const { state, search } = enrutador.state.location;
-    expect(state).toEqual({ paso: 'codigo', haCaducado: false });
+    expect(state).toEqual({ paso: 'codigo' });
     expect(search).toBe('?volver=/gastos');
 
     await act(() => enrutador.navigate('/entrar', { state: 'algo que no se entiende' }));

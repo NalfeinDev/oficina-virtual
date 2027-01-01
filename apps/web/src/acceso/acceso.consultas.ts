@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { avisarALasDemasPestanas } from '../funcionalidades/sesion/pestanas';
 import {
   abrirAlta,
   comprobarEnlace,
@@ -17,21 +18,21 @@ const clavesAcceso = {
 };
 
 export function useEnviarContrasena() {
-  const vaciarLoGuardado = useVaciarLoGuardado();
+  const empezarDentro = useEmpezarDentro();
 
   return useMutation({
     mutationFn: enviarContrasena,
     gcTime: 0,
     onSuccess: ({ siguiente }) => {
-      if (siguiente === 'oficina') vaciarLoGuardado();
+      if (siguiente === 'oficina') empezarDentro();
     },
   });
 }
 
 export function useEnviarCodigo() {
-  const vaciarLoGuardado = useVaciarLoGuardado();
+  const empezarDentro = useEmpezarDentro();
 
-  return useMutation({ mutationFn: enviarCodigo, gcTime: 0, onSuccess: vaciarLoGuardado });
+  return useMutation({ mutationFn: enviarCodigo, gcTime: 0, onSuccess: empezarDentro });
 }
 
 export function useAbrirAlta(secreto: string) {
@@ -49,9 +50,9 @@ export function useElegirContrasena() {
 }
 
 export function useTerminarAlta() {
-  const vaciarLoGuardado = useVaciarLoGuardado();
+  const empezarDentro = useEmpezarDentro();
 
-  return useMutation({ mutationFn: enviarPrimerCodigo, gcTime: 0, onSuccess: vaciarLoGuardado });
+  return useMutation({ mutationFn: enviarPrimerCodigo, gcTime: 0, onSuccess: empezarDentro });
 }
 
 export function usePedirOtraContrasena() {
@@ -79,6 +80,14 @@ export function useRestablecer() {
     gcTime: 0,
     onSuccess: vaciarLoGuardado,
   });
+}
+
+function useEmpezarDentro() {
+  const vaciarLoGuardado = useVaciarLoGuardado();
+  return () => {
+    vaciarLoGuardado();
+    avisarALasDemasPestanas('ha-entrado');
+  };
 }
 
 function useVaciarLoGuardado() {

@@ -1,6 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { tieneCodigo } from '../../compartido/api/error-de-api';
 import { useAccionConIdentificacion } from '../identificacion/contexto';
 import {
   cambiarContrasena,
@@ -74,9 +73,6 @@ function useCambioImportante<Datos, Resultado>(
       if (!hecho) return;
       alCambiar?.();
       void ponerAlDia();
-    },
-    onError: (error) => {
-      if (tieneCodigo(error, 'SIN_SESION')) void ponerAlDia();
     },
   });
 }

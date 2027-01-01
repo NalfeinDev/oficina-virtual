@@ -227,8 +227,8 @@ describe('el diálogo', () => {
 
   it('si la sesión ya no vale, va a entrar', async () => {
     simularEnvio('/identificar-de-nuevo', () => {
-      simularSesion(fallarCon('SIN_SESION'));
-      return fallarCon('SIN_SESION')();
+      simularSesion(fallarCon('SESION_CERRADA'));
+      return fallarCon('SESION_CERRADA')();
     });
     const { enrutador } = await abrirElDialogo();
 
@@ -336,8 +336,8 @@ describe('el cambio', () => {
 
   it('si la sesión ya no vale, va a entrar', async () => {
     simularCambio(() => {
-      simularSesion(fallarCon('SIN_SESION'));
-      return fallarCon('SIN_SESION')();
+      simularSesion(fallarCon('SESION_CERRADA'));
+      return fallarCon('SESION_CERRADA')();
     });
 
     const { enrutador } = await escribirLaNueva();

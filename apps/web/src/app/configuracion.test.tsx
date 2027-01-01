@@ -329,8 +329,8 @@ describe('cerrar sesiones', () => {
 
   it('si a esta la han cerrado desde otro sitio, va a entrar', async () => {
     simularBorrado('sesiones', () => {
-      simularSesion(fallarCon('SIN_SESION'));
-      return fallarCon('SIN_SESION')();
+      simularSesion(fallarCon('SESION_CERRADA'));
+      return fallarCon('SESION_CERRADA')();
     });
     const { enrutador } = pintarRutas('/configuracion');
     await pulsar('Cerrar todas las demás');

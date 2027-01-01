@@ -190,11 +190,11 @@ it('no deja poner la misma contraseña', async () => {
 it('si otra petición la cambia antes, o cierra esta sesión, no se guarda', async () => {
   await entrar();
   const cambiarUsuaria = vi.spyOn(base.usuaria, 'updateMany').mockResolvedValueOnce({ count: 0 });
-  expect((await cambiarContrasena()).body.codigo).toBe('SIN_SESION');
+  expect((await cambiarContrasena()).body.codigo).toBe('SESION_CERRADA');
   cambiarUsuaria.mockRestore();
 
   vi.spyOn(base.sesion, 'updateMany').mockResolvedValueOnce({ count: 0 });
-  expect((await cambiarContrasena()).body.codigo).toBe('SIN_SESION');
+  expect((await cambiarContrasena()).body.codigo).toBe('SESION_CERRADA');
   expect(await leerAsuntos()).not.toContain('La contraseña de tu oficina ha cambiado');
 });
 
@@ -328,7 +328,7 @@ it('si su sesión se cierra a la vez, no llega a cerrar las demás', async () =>
   await entrar();
   vi.spyOn(SesionesRepository.prototype, 'buscarDispositivo').mockResolvedValueOnce(null);
 
-  expect((await navegador.borrar('/sesiones')).body.codigo).toBe('SIN_SESION');
+  expect((await navegador.borrar('/sesiones')).body.codigo).toBe('SESION_CERRADA');
 });
 
 it('al cerrar la propia sesión se quita su cookie', async () => {
@@ -360,6 +360,6 @@ it('si la sesión se cierra mientras pide códigos nuevos, los de antes no cambi
     false,
   );
 
-  expect((await pedirCodigos()).body.codigo).toBe('SIN_SESION');
+  expect((await pedirCodigos()).body.codigo).toBe('SESION_CERRADA');
   expect(base.codigoRecuperacion.filas).toEqual(antes);
 });

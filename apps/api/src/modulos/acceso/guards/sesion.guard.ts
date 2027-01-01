@@ -44,8 +44,8 @@ export class SesionGuard implements CanActivate {
 
   async #exigirSesion(peticion: PeticionConSesion, contexto: ExecutionContext): Promise<void> {
     const identificador = leerCookie(peticion.headers.cookie, COOKIES.sesion.nombre);
-    const sesion = identificador && (await this.sesiones.reconocer(identificador));
-    if (!sesion) throw new ErrorDeDominio('SIN_SESION');
+    if (!identificador) throw new ErrorDeDominio('SIN_SESION');
+    const sesion = await this.sesiones.reconocer(identificador);
     const exigeIdentificarse = this.reflector.get(ConIdentificacionReciente, contexto.getHandler());
     if (exigeIdentificarse && !sesion.estaIdentificada) {
       throw new ErrorDeDominio('HAY_QUE_IDENTIFICARSE');

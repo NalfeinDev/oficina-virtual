@@ -118,7 +118,7 @@ it('una sesión que se cierra mientras pide códigos de recuperación no los rec
 
   const respuesta = await intruso.enviar('/codigos-recuperacion');
 
-  expect(respuesta.body.codigo).toBe('SIN_SESION');
+  expect(respuesta.body.codigo).toBe('SESION_CERRADA');
   const entrando = api.navegador();
   await entrando.enviar('/entrar', { ...datos(), contrasena: NUEVA });
   expect((await entrando.enviar('/codigo', { codigo, confiar: false })).status).toBe(204);

@@ -53,7 +53,7 @@ export class RecuperacionService {
     const codigos = await this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
       if (!(await this.sesiones.sigueAbierta(usuariaId, id, transaccion))) {
-        throw new ErrorDeDominio('SIN_SESION');
+        throw new ErrorDeDominio('SESION_CERRADA');
       }
       const nuevos = await this.renovar(usuariaId, transaccion);
       await this.auditoria.anotar(

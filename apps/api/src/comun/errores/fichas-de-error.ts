@@ -23,6 +23,10 @@ export const FICHAS_DE_ERROR = {
     estado: HttpStatus.UNAUTHORIZED,
     mensaje: 'Tienes que entrar para ver esto.',
   },
+  SESION_CERRADA: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Esta sesión se ha cerrado. Entra otra vez y seguimos.',
+  },
   ORIGEN_NO_PERMITIDO: {
     estado: HttpStatus.FORBIDDEN,
     mensaje: 'Por seguridad, esto solo se puede hacer desde la propia oficina.',

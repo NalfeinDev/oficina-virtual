@@ -64,7 +64,7 @@ Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. 
 
 Cualquier ruta de la API exige una sesión, y las públicas se marcan una a una. Una prueba las recorre todas y falla si aparece una pública que no esté en la lista. Lo que modifica datos comprueba además que la petición salga de la propia web, y hay un límite de peticiones por IP.
 
-La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. Sin sesión, el navegador solo descarga la pantalla de acceso: el código de la oficina llega después de entrar.
+La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. Sin sesión, el navegador solo descarga la pantalla de acceso: el código de la oficina llega después de entrar. Si caduca con la oficina abierta, se vuelve a entrar encima, sin perder lo que hubiera a medias, y la petición que falló se repite una vez. Si se cerró desde otro dispositivo, lleva a la entrada y lo explica.
 
 La contraseña sola no abre nada: da un paso intermedio de 5 minutos que solo sirve para escribir el código de 6 cifras de una aplicación de autenticación. Cada código vale una vez, también si llegan dos peticiones iguales a la vez, porque gastarlo y abrir la sesión van en la misma transacción. Se puede confiar en un dispositivo durante 30 días para no escribir el código, pero nunca para saltarse la contraseña.
 

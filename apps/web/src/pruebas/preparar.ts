@@ -8,6 +8,15 @@ import { servidorSimulado } from './servidor-simulado';
 
 Object.defineProperty(Element.prototype, 'getAnimations', { value: () => [], writable: true });
 
+Object.assign(HTMLDialogElement.prototype, {
+  showModal(this: HTMLDialogElement) {
+    this.open = true;
+  },
+  close(this: HTMLDialogElement) {
+    this.open = false;
+  },
+});
+
 beforeAll(() => servidorSimulado.listen({ onUnhandledFrame: 'error' }));
 beforeEach(simularRelojDeFotogramas);
 beforeEach(() => {

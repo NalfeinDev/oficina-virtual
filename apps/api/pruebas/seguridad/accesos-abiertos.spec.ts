@@ -56,7 +56,8 @@ it('cierra otra, que cae en su siguiente petición, y repetirlo responde 404', a
 
   expect((await este.borrar(`/sesiones/${id}`)).status).toBe(204);
 
-  expect((await otra.leer('/sesion')).status).toBe(401);
+  const { status, body } = await otra.leer('/sesion');
+  expect([status, body.codigo]).toEqual([401, 'SESION_CERRADA']);
   expect((await este.leer('/sesion')).status).toBe(200);
   expect((await este.borrar(`/sesiones/${id}`)).body.codigo).toBe('NO_ENCONTRADO');
 });
@@ -234,7 +235,7 @@ it('salir cierra la sesión en el servidor, y salir otra vez no rompe nada', asy
   expect(respuestas.every(({ status }) => [204, 401].includes(status))).toBe(true);
   expect(este.cookies['__Host-sesion']).toBe('');
   copia.cookies['__Host-sesion'] = 'la-de-antes';
-  expect((await copia.enviar('/salir')).body.codigo).toBe('SIN_SESION');
+  expect((await copia.enviar('/salir')).body.codigo).toBe('SESION_CERRADA');
   expect(await api.contar('sesiones')).toBe(0);
 });
 

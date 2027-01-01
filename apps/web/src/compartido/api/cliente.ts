@@ -2,6 +2,7 @@ import { esquemaErrorDeApi } from '@oficina/contratos/comun/error-de-api';
 import type { z } from 'zod';
 
 import { ErrorDeApi } from './error-de-api';
+import { seHaRecuperadoLaSesion } from './recuperar-la-sesion';
 
 type Ruta = `/${string}`;
 
@@ -9,6 +10,7 @@ interface Peticion {
   metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   cuerpo?: unknown;
   signal?: AbortSignal;
+  sinRecuperarLaSesion?: boolean;
 }
 
 interface PeticionConRespuesta<Esquema extends z.ZodType> extends Peticion {
@@ -32,6 +34,15 @@ export async function enviar(ruta: Ruta, peticion: Peticion): Promise<void> {
 }
 
 async function conectar(ruta: Ruta, peticion: Peticion): Promise<Response> {
+  try {
+    return await intentar(ruta, peticion);
+  } catch (error) {
+    if (peticion.sinRecuperarLaSesion || !(await seHaRecuperadoLaSesion(error))) throw error;
+    return intentar(ruta, peticion);
+  }
+}
+
+async function intentar(ruta: Ruta, peticion: Peticion): Promise<Response> {
   const respuesta = await llamar(ruta, peticion);
   if (!respuesta.ok) throw await leerError(respuesta);
   return respuesta;

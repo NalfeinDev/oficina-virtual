@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { leerDireccionDeVuelta } from './direccion-de-vuelta';
+import { escribirDireccionDeVuelta, leerDireccionDeVuelta } from './direccion-de-vuelta';
 
 it.each([
   ['?volver=/gastos', '/gastos'],
@@ -17,4 +17,10 @@ it.each([
   ['?volver=javascript:alert(1)', '/'],
 ])('de «%s» se vuelve a %s', (busqueda, destino) => {
   expect(leerDireccionDeVuelta(new URLSearchParams(busqueda))).toBe(destino);
+});
+
+it.each(['/', '/gastos'])('la que se escribe para %s es la que se lee', (direccion) => {
+  expect(leerDireccionDeVuelta(new URLSearchParams(escribirDireccionDeVuelta(direccion)))).toBe(
+    direccion,
+  );
 });

@@ -1,16 +1,20 @@
 import { esquemaSesionActual, type SesionActual } from '@oficina/contratos/acceso/sesion';
 
 import { enviar, pedir } from '../../compartido/api/cliente';
-import { tieneCodigo } from '../../compartido/api/error-de-api';
+import { faltaLaSesion } from '../../compartido/api/recuperar-la-sesion';
 
 export function pedirSesion(signal: AbortSignal): Promise<SesionActual> {
   return pedir('/acceso/sesion', { esquema: esquemaSesionActual, signal });
 }
 
+export function comprobarLaSesion(): Promise<SesionActual> {
+  return pedir('/acceso/sesion', { esquema: esquemaSesionActual, sinRecuperarLaSesion: true });
+}
+
 export async function salir(): Promise<void> {
   try {
-    await enviar('/acceso/salir', { metodo: 'POST' });
+    await enviar('/acceso/salir', { metodo: 'POST', sinRecuperarLaSesion: true });
   } catch (error) {
-    if (!tieneCodigo(error, 'SIN_SESION')) throw error;
+    if (!faltaLaSesion(error)) throw error;
   }
 }

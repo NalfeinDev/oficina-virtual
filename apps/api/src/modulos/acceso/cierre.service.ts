@@ -51,7 +51,7 @@ export class CierreService {
       resumirIdentificador(sesion),
       transaccion,
     );
-    if (!sigueAbierta) throw new ErrorDeDominio('SIN_SESION');
+    if (!sigueAbierta) throw new ErrorDeDominio('SESION_CERRADA');
     await this.sesiones.borrarLasDemas(usuariaId, id, transaccion);
     await this.#olvidarLoPendiente(usuariaId, transaccion);
     return { sesion, conocido: await this.volverAConocer(usuariaId, transaccion) };
