@@ -15,7 +15,7 @@ function irSinRecargar(page: Page, direccion: string) {
 
 prueba('sin red se ve la escena de Hugo, que ya estaba cargada', async ({ page, context }) => {
   await page.goto('/entrar');
-  const precargada = page.locator('[hidden] img');
+  const precargada = page.locator('[hidden] img').first();
   await expect.poll(() => precargada.evaluate(medirAncho)).toBeGreaterThan(0);
 
   await context.setOffline(true);

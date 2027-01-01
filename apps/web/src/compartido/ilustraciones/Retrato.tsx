@@ -21,7 +21,10 @@ export function Retrato({ de, tamanio }: PropiedadesRetrato) {
 
   return (
     <span
-      className={cn('block shrink-0 overflow-hidden rounded-full', clase)}
+      className={cn(
+        'block shrink-0 overflow-hidden rounded-full has-data-sin-ilustracion:hidden',
+        clase,
+      )}
       style={{ backgroundColor: pedirFondoDelRetrato(de) }}
     >
       <Ilustracion

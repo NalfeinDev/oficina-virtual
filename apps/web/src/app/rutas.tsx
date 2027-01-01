@@ -1,4 +1,3 @@
-import { lazy } from 'react';
 import type { RouteObject } from 'react-router';
 
 import { PaginaAlta } from '../acceso/alta/PaginaAlta';
@@ -6,39 +5,34 @@ import { PaginaCodigoUsado } from '../acceso/entrar/PaginaCodigoUsado';
 import { PaginaEntrar } from '../acceso/entrar/PaginaEntrar';
 import { PaginaContrasenaOlvidada } from '../acceso/olvidada/PaginaContrasenaOlvidada';
 import { PaginaRestablecer } from '../acceso/restablecer/PaginaRestablecer';
+import { cargarAparte } from '../compartido/trozos/cargar-aparte';
 import { ConIdentificacion } from '../configuracion/identificacion/ConIdentificacion';
 import { AbriendoLaOficina } from './AbriendoLaOficina';
 import { ConSesion } from './ConSesion';
 import { ErrorInesperado } from './ErrorInesperado';
 import { PaginaQueNoExiste } from './PaginaQueNoExiste';
 
-const PaginaOficina = lazy(async () => {
-  const { PaginaOficina: Pagina } = await import('./PaginaOficina');
-  return { default: Pagina };
-});
+const PaginaOficina = cargarAparte(async () => (await import('./PaginaOficina')).PaginaOficina);
 
-const PaginaConfiguracion = lazy(async () => {
-  const { PaginaConfiguracion: Pagina } = await import('../configuracion/PaginaConfiguracion');
-  return { default: Pagina };
-});
+const PaginaConfiguracion = cargarAparte(
+  async () => (await import('../configuracion/PaginaConfiguracion')).PaginaConfiguracion,
+);
 
-const PaginaCambiarContrasena = lazy(async () => {
-  const { PaginaCambiarContrasena: Pagina } =
-    await import('../configuracion/seguridad/contrasena/PaginaCambiarContrasena');
-  return { default: Pagina };
-});
+const PaginaCambiarContrasena = cargarAparte(
+  async () =>
+    (await import('../configuracion/seguridad/contrasena/PaginaCambiarContrasena'))
+      .PaginaCambiarContrasena,
+);
 
-const PaginaCambiarDeMovil = lazy(async () => {
-  const { PaginaCambiarDeMovil: Pagina } =
-    await import('../configuracion/seguridad/movil/PaginaCambiarDeMovil');
-  return { default: Pagina };
-});
+const PaginaCambiarDeMovil = cargarAparte(
+  async () =>
+    (await import('../configuracion/seguridad/movil/PaginaCambiarDeMovil')).PaginaCambiarDeMovil,
+);
 
-const PaginaCrearCodigos = lazy(async () => {
-  const { PaginaCrearCodigos: Pagina } =
-    await import('../configuracion/seguridad/codigos/PaginaCrearCodigos');
-  return { default: Pagina };
-});
+const PaginaCrearCodigos = cargarAparte(
+  async () =>
+    (await import('../configuracion/seguridad/codigos/PaginaCrearCodigos')).PaginaCrearCodigos,
+);
 
 const RUTAS_DE_DESARROLLO: RouteObject[] = import.meta.env.DEV
   ? [

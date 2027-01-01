@@ -21,6 +21,7 @@ export function TarjetaConPersonaje({
       className={cn(
         'grid grid-cols-[minmax(0,30rem)] grid-rows-[repeat(2,minmax(0,min(13.5rem,46vw)))_auto] content-center-safe justify-center overflow-y-auto bajo:grid-cols-[minmax(0,40rem)]',
         className,
+        'has-[[data-personaje]_[data-sin-ilustracion]]:grid-rows-[0_2rem_auto]',
       )}
     >
       <div
@@ -30,7 +31,10 @@ export function TarjetaConPersonaje({
           esDeCristal ? CRISTAL : 'bg-superficie',
         )}
       />
-      <div className="relative col-start-1 row-span-2 row-start-1 animate-asomarse motion-reduce:animate-none">
+      <div
+        data-personaje
+        className="relative col-start-1 row-span-2 row-start-1 animate-asomarse motion-reduce:animate-none"
+      >
         {personaje}
       </div>
       <div className="relative col-start-1 row-start-3 animate-tarjeta px-6 pt-3 pb-6 motion-reduce:animate-none lateral:px-10 lateral:pb-10 bajo:pt-2 bajo:pb-6">

@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useState } from 'react';
 
 import { buscarArchivo } from './archivos';
 
@@ -17,6 +17,11 @@ export function Ilustracion({
   sizes,
   ...propiedades
 }: PropiedadesIlustracion) {
+  const [haFallado, setHaFallado] = useState(false);
+  if (haFallado) {
+    return <img data-sin-ilustracion alt={alt} hidden={!alt} className="sr-only" />;
+  }
+
   const [menor] = Object.keys(versiones);
   const enumerar = (formato: Formato) =>
     Object.entries(versiones)
@@ -32,6 +37,7 @@ export function Ilustracion({
         sizes={sizes}
         srcSet={enumerar('webp')}
         src={buscarArchivo(`${ruta}-${menor}.webp`)}
+        onError={() => setHaFallado(true)}
         {...propiedades}
       />
     </picture>

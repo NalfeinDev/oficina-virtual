@@ -1,7 +1,8 @@
 import { esquemaErrorDeApi } from '@oficina/contratos/comun/error-de-api';
 import type { z } from 'zod';
 
-import { ErrorDeApi } from './error-de-api';
+import { apuntarConexion } from './conexion';
+import { ErrorDeApi, esFalloDeConexion } from './error-de-api';
 import { seHaRecuperadoLaSesion } from './recuperar-la-sesion';
 
 type Ruta = `/${string}`;
@@ -43,9 +44,15 @@ async function conectar(ruta: Ruta, peticion: Peticion): Promise<Response> {
 }
 
 async function intentar(ruta: Ruta, peticion: Peticion): Promise<Response> {
-  const respuesta = await llamar(ruta, peticion);
-  if (!respuesta.ok) throw await leerError(respuesta);
-  return respuesta;
+  try {
+    const respuesta = await llamar(ruta, peticion);
+    if (!respuesta.ok) throw await leerError(respuesta);
+    apuntarConexion(true);
+    return respuesta;
+  } catch (error) {
+    if (error instanceof ErrorDeApi) apuntarConexion(!esFalloDeConexion(error));
+    throw error;
+  }
 }
 
 async function llamar(ruta: Ruta, { metodo = 'GET', cuerpo, signal }: Peticion): Promise<Response> {

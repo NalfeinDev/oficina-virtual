@@ -15,28 +15,39 @@ export async function abrirConRedLenta(
   direccion: string,
   haTerminado: () => Promise<unknown>,
 ): Promise<Color[]> {
-  const fotogramas: string[] = [];
   const navegador = await page.context().newCDPSession(page);
   await navegador.send('Network.enable');
   await navegador.send('Network.setCacheDisabled', { cacheDisabled: true });
   await navegador.send('Network.emulateNetworkConditions', RED_LENTA);
   await page.goto('about:blank');
   await page.setContent(ANTES_DE_ABRIR);
-  grabar(navegador, fotogramas);
+  const grabacion = grabar(navegador);
   await navegador.send('Page.startScreencast', { format: 'png', everyNthFrame: 1 });
 
   await page.goto(direccion, { waitUntil: 'commit' });
   await haTerminado();
   await navegador.send('Page.stopScreencast');
+  const fotogramas = await grabacion.parar();
   await navegador.detach();
   return leerEsquinas(page, fotogramas);
 }
 
-function grabar(navegador: CDPSession, fotogramas: string[]): void {
-  navegador.on('Page.screencastFrame', ({ data, sessionId }) => {
+function grabar(navegador: CDPSession) {
+  const fotogramas: string[] = [];
+  const recibidos: Promise<unknown>[] = [];
+  const apuntar = ({ data, sessionId }: { data: string; sessionId: number }) => {
     fotogramas.push(data);
-    void navegador.send('Page.screencastFrameAck', { sessionId });
-  });
+    recibidos.push(navegador.send('Page.screencastFrameAck', { sessionId }));
+  };
+  navegador.on('Page.screencastFrame', apuntar);
+
+  return {
+    parar: async () => {
+      navegador.off('Page.screencastFrame', apuntar);
+      await Promise.all(recibidos);
+      return fotogramas;
+    },
+  };
 }
 
 async function leerEsquinas(page: Page, fotogramas: string[]): Promise<Color[]> {

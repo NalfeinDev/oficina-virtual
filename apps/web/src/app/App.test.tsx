@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
 import { fallarCon, simularSesion } from '../pruebas/api-simulada';
@@ -11,11 +11,23 @@ it('al abrir la web sin sesión, lo primero es entrar', async () => {
   expect(await screen.findByRole('button', { name: 'Entrar' })).toBeVisible();
 });
 
-it('la imagen de «sin conexión» se carga al abrir, antes de que haga falta', () => {
+it('lo que hace falta cuando algo falla se trae al acabar la carga, sin estorbarla', async () => {
   simularSesion(fallarCon('SIN_SESION'));
   const { container } = render(<App />);
 
-  const imagen = container.querySelector('[hidden] img');
-  expect(imagen).toHaveAttribute('src', expect.stringContaining('hugo-conexion'));
-  expect(imagen).not.toHaveAttribute('loading', 'lazy');
+  const traidas = () => [...container.querySelectorAll<HTMLImageElement>('[hidden] img')];
+  expect(traidas()).toEqual([]);
+  await waitFor(() => expect(traidas()).toHaveLength(6), { timeout: 2_000 });
+
+  for (const nombre of [
+    'hugo-conexion',
+    'kiro-papeles',
+    'ignacio-caido',
+    'hugo',
+    'kiro',
+    'ignacio',
+  ]) {
+    expect(traidas().some(({ src }) => src.includes(`/${nombre}-`))).toBe(true);
+  }
+  expect(traidas().some(({ loading }) => loading === 'lazy')).toBe(false);
 });

@@ -3,7 +3,7 @@ import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 
 import { crearClienteDeConsultas } from '../compartido/api/cliente-de-consultas';
-import { EscenaSinConexionYaCargada } from './EscenaSinConexionYaCargada';
+import { IlustracionesDeLosFallos } from './IlustracionesDeLosFallos';
 import { rutas } from './rutas';
 
 const clienteDeConsultas = crearClienteDeConsultas();
@@ -13,7 +13,7 @@ export function App() {
   return (
     <QueryClientProvider client={clienteDeConsultas}>
       <RouterProvider router={enrutador} />
-      <EscenaSinConexionYaCargada />
+      <IlustracionesDeLosFallos />
     </QueryClientProvider>
   );
 }
