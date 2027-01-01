@@ -4,7 +4,8 @@ const CLAVE_CON_ESPACIOS = /^[A-Z2-7]{4}( [A-Z2-7]{4}){7}$/;
 
 export async function leerLaClave(page: Page, esMovil: boolean): Promise<string> {
   if (!esMovil) await page.getByRole('button', { name: 'No puedo escanearlo' }).click();
-  return (await page.getByText(CLAVE_CON_ESPACIOS).innerText()).replaceAll(' ', '');
+  const clave = await page.getByText(CLAVE_CON_ESPACIOS).textContent();
+  return (clave ?? '').replaceAll(' ', '');
 }
 
 export async function pasarAEscribirElCodigo(page: Page, esMovil: boolean) {

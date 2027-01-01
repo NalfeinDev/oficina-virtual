@@ -5,6 +5,7 @@ import { type INestApplication, Logger } from '@nestjs/common';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { arrancar } from './arranque.js';
+import { EnviosService } from './infraestructura/correo-saliente/envios.service.js';
 
 const DIRECCION = '127.0.0.1';
 const ENTORNO = {
@@ -74,6 +75,22 @@ it('publicada, no arranca si finge la IP, y dice qué quitar', async () => {
     expect.stringMatching(/IP_DE_PRUEBA.*En producción, quítala/),
   );
   expect(process.exitCode).toBe(1);
+});
+
+it('al apagarse espera a los correos que están saliendo', async () => {
+  const terminar = vi.spyOn(process, 'kill').mockReturnValue(true);
+  ocupante.close();
+  await once(ocupante, 'close');
+  aplicacion = await arrancar({ ...ENTORNO, PUERTO: puerto });
+  const carta = Promise.withResolvers<never>();
+  aplicacion?.get(EnviosService).encargar(() => carta.promise);
+
+  process.emit('SIGTERM', 'SIGTERM');
+  await expect(fetch(`http://${DIRECCION}:${puerto}/api/servicio/estado`)).resolves.toBeDefined();
+  expect(terminar).not.toHaveBeenCalled();
+  carta.reject(new Error('No sale'));
+
+  await vi.waitFor(() => expect(terminar).toHaveBeenCalledWith(process.pid, 'SIGTERM'));
 });
 
 it('no esconde los demás errores, como un puerto ocupado', async () => {

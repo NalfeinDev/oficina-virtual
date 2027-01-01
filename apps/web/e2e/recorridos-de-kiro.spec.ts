@@ -67,7 +67,7 @@ for (const [width, height, ancho] of [
 prueba(
   'si falta alto, Kiro se encoge o se va, y el formulario sigue a la vista',
   async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 664 });
+    await page.setViewportSize({ width: 390, height: 600 });
     await page.goto('/entrar');
     await expect(botonEntrar(page)).toBeInViewport({ ratio: 1 });
     const { kiro } = await medir(page);
@@ -116,7 +116,7 @@ prueba('con menos movimiento, el cambio es directo', async ({ page }) => {
 });
 
 interface Fotograma {
-  ms: number;
+  msDesdeElUltimoFoco: number;
   altura: number;
   opacidades: number[];
   boton: number;
@@ -132,14 +132,16 @@ async function grabarElGesto(page: Page, pasos: string[], pausaEnMs: number) {
       const fotogramas: Fotograma[] = [];
       const inicio = performance.now();
       const pendientes = [...ids];
-      while (performance.now() - inicio < 1500) {
+      let ultimoFoco = inicio;
+      while (pendientes.length > 0 || performance.now() - ultimoFoco < 1500) {
         const ms = performance.now() - inicio;
         if (pendientes[0] && ms >= (ids.length - pendientes.length) * pausa) {
           document.querySelector<HTMLElement>(pendientes.shift() ?? '')?.focus();
+          ultimoFoco = performance.now();
         }
         await new Promise(requestAnimationFrame);
         fotogramas.push({
-          ms,
+          msDesdeElUltimoFoco: performance.now() - ultimoFoco,
           altura: new DOMMatrix(getComputedStyle(gesto).transform).f,
           opacidades: posturas.map((postura) => Number(getComputedStyle(postura).opacity)),
           boton: boton.getBoundingClientRect().top,
@@ -187,7 +189,9 @@ prueba(
     );
 
     for (const { opacidades } of fotogramas) expect(Math.max(...opacidades)).toBe(1);
-    expect(fotogramas.filter(({ ms }) => ms > 1250).every(({ altura }) => altura === 0)).toBe(true);
+    const yaQuietos = fotogramas.filter(({ msDesdeElUltimoFoco }) => msDesdeElUltimoFoco > 750);
+    expect(yaQuietos.length).toBeGreaterThan(0);
+    expect(yaQuietos.every(({ altura }) => altura === 0)).toBe(true);
     await comprobarQueMira(page, true);
   },
 );

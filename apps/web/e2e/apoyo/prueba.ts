@@ -11,10 +11,10 @@ export const prueba = pruebaBase.extend<{
   politica: string[];
 }>({
   politica: [
-    async ({ context }, usar) => {
+    async ({ context }, usar, informe) => {
       const incumplimientos = await vigilarLaPolitica(context);
       await usar(incumplimientos);
-      expect(incumplimientos).toEqual([]);
+      if (informe.status === informe.expectedStatus) expect(incumplimientos).toEqual([]);
     },
     { auto: true },
   ],
