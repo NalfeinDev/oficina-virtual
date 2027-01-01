@@ -1,4 +1,5 @@
 import { createSecretKey, type KeyObject } from 'node:crypto';
+import { BlockList, isIPv6 } from 'node:net';
 
 import { z } from 'zod';
 
@@ -6,6 +7,15 @@ export const PUERTO_DE_LA_BASE_POR_DEFECTO = 5433;
 
 const PUERTO_MAXIMO = 65_535;
 const SEPARADOR = ',';
+
+const REDES_PRIVADAS = [
+  ['10.0.0.0', 8],
+  ['172.16.0.0', 12],
+  ['192.168.0.0', 16],
+  ['127.0.0.0', 8],
+  ['fc00::', 7],
+  ['fe80::', 10],
+] as const;
 
 const esquemaPuerto = z
   .string()
@@ -48,7 +58,9 @@ const ACLARACIONES: Record<string, string> = {
     ': es la IP del proxy, y sin ella todas las visitas contarían como una sola',
 };
 
-const SOLO_EN_DESARROLLO: Record<string, string> = {
+const PORQUES: Record<string, string> = {
+  PROXIES_DE_CONFIANZA:
+    ': solo admite IP sueltas o rangos de una red privada. Con un rango público, cualquiera de él podría fingir desde dónde entra',
   IP_DE_PRUEBA: ': tiene que ser una IP, y solo sirve en desarrollo. En producción, quítala',
 };
 
@@ -95,7 +107,15 @@ const esquemaEntorno = z
       .string()
       .default('')
       .transform((lista) => lista.split(SEPARADOR).filter(Boolean))
-      .pipe(z.array(z.union([z.ipv4(), z.ipv6(), z.cidrv4(), z.cidrv6()]))),
+      .pipe(
+        z.array(
+          z.union([
+            z.ipv4(),
+            z.ipv6(),
+            z.union([z.cidrv4(), z.cidrv6()]).refine(esDeUnaRedPrivada),
+          ]),
+        ),
+      ),
     IP_DE_PRUEBA: z
       .union([z.ipv4(), z.ipv6(), z.literal('').transform(() => undefined)])
       .optional(),
@@ -125,6 +145,17 @@ function diceCualEsSuProxy({ ORIGEN_PUBLICO, PROXIES_DE_CONFIANZA }: Publicacion
 
 function soloFingeLaIpEnEsteEquipo({ ORIGEN_PUBLICO, IP_DE_PRUEBA }: Publicacion): boolean {
   return !IP_DE_PRUEBA || Boolean(ORIGEN_PUBLICO?.startsWith('http://localhost'));
+}
+
+function esDeUnaRedPrivada(rango: string): boolean {
+  const [ip = '', bits] = rango.split('/');
+  return REDES_PRIVADAS.some(([red, bitsDeLaRed]) => {
+    if (isIPv6(ip) !== isIPv6(red) || Number(bits) < bitsDeLaRed) return false;
+    const familia = isIPv6(red) ? 'ipv6' : 'ipv4';
+    const direcciones = new BlockList();
+    direcciones.addSubnet(red, bitsDeLaRed, familia);
+    return direcciones.check(ip, familia);
+  });
 }
 
 function sonDistintas(valores: unknown[]): boolean {
@@ -161,6 +192,6 @@ function describirServidorDeCorreo(direccion: URL): ServidorDeCorreo {
 }
 
 function describirProblema(nombre: string, valor: string | undefined): string {
-  if (valor) return `${nombre} no es válida${SOLO_EN_DESARROLLO[nombre] ?? ''}.`;
+  if (valor) return `${nombre} no es válida${PORQUES[nombre] ?? ''}.`;
   return `Falta ${nombre}${ACLARACIONES[nombre] ?? ''}.`;
 }

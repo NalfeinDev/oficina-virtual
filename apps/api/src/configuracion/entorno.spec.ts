@@ -217,14 +217,42 @@ describe('leerEntorno', () => {
     ).toEqual(['10.0.0.1', 'fd00::/8']);
   });
 
-  it.each(['true', '1', '*', '10.0.0.1;10.0.0.2'])(
-    'no admite confiar en cualquiera: "%s"',
-    (proxies) => {
-      expect(mensajeDeError({ ...ENTORNO_VALIDO, PROXIES_DE_CONFIANZA: proxies })).toBe(
-        'Revisa las variables de entorno. PROXIES_DE_CONFIANZA no es válida.',
-      );
-    },
-  );
+  it.each([
+    '203.0.113.7,2001:db8::1',
+    '10.0.0.0/8,10.1.2.0/24',
+    '172.16.0.0/12,172.31.255.0/24',
+    '203.0.113.7,192.168.1.0/24',
+    '127.0.0.0/8',
+    'fc00::/7,fd12:3456::/32,fe80::/10',
+  ])('admite IP sueltas y rangos privados: "%s"', (proxies) => {
+    expect(
+      leerEntorno({ ...ENTORNO_VALIDO, PROXIES_DE_CONFIANZA: proxies }).PROXIES_DE_CONFIANZA,
+    ).toEqual(proxies.split(','));
+  });
+
+  it.each([
+    'true',
+    '1',
+    '*',
+    '10.0.0.1;10.0.0.2',
+    '0.0.0.0/0',
+    '10.0.0.0/7',
+    '172.16.0.0/11',
+    '172.32.0.0/16',
+    '192.168.0.0/15',
+    '203.0.113.0/24',
+    '::/0',
+    '2001:db8::/32',
+    'fc00::/6',
+    '::ffff:0:0/96',
+    '10.0.0.1,203.0.113.0/24',
+  ])('no admite confiar en cualquiera, y dice por qué: "%s"', (proxies) => {
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, PROXIES_DE_CONFIANZA: proxies })).toBe(
+      'Revisa las variables de entorno. PROXIES_DE_CONFIANZA no es válida: ' +
+        'solo admite IP sueltas o rangos de una red privada. ' +
+        'Con un rango público, cualquiera de él podría fingir desde dónde entra.',
+    );
+  });
 
   it('rechaza una dirección que no es una IP', () => {
     expect(mensajeDeError({ ...ENTORNO_VALIDO, DIRECCION: 'valor-secreto' })).toBe(
