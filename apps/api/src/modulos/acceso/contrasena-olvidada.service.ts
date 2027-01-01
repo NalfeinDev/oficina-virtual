@@ -97,7 +97,7 @@ export class ContrasenaOlvidadaService {
     const { usuariaId } = enlace;
     const datos = await this.usuarias.leerPresentacion(usuariaId);
     await this.contrasenaNueva.exigirQueSeaSegura(contrasena, datos);
-    const nueva = await this.contrasenas.crear(contrasena);
+    const nueva = await this.contrasenas.crear(contrasena, { ip, cola: 'reconocidos' });
     const propios = this.intentos.contadoresPropios('restablecer', usuariaId);
     const contadores = [
       ...propios,

@@ -130,9 +130,9 @@ async function alRenovarElHash(mientras: () => Promise<unknown>): Promise<void> 
   await abrir(anadirClave(pimientas, 2));
   const contrasenas = aplicacion.get(ContrasenasService, { strict: false });
   const crear = contrasenas.crear.bind(contrasenas);
-  vi.spyOn(contrasenas, 'crear').mockImplementationOnce(async (contrasena) => {
+  vi.spyOn(contrasenas, 'crear').mockImplementationOnce(async (...argumentos) => {
     await mientras();
-    return crear(contrasena);
+    return crear(...argumentos);
   });
 }
 

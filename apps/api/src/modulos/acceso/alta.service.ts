@@ -82,7 +82,11 @@ export class AltaService {
     return { paso: await this.pasos.empezarAlta(enlace), datos: { nombre, correo } };
   }
 
-  async elegirContrasena(paso: Paso, contrasena: string): Promise<SecretoNuevo> {
+  async elegirContrasena(
+    paso: Paso,
+    contrasena: string,
+    origen: OrigenDeLaPeticion,
+  ): Promise<SecretoNuevo> {
     const { nombre, correo } = await this.usuarias.leerPresentacion(paso.usuariaId);
     try {
       await this.contrasenaNueva.exigirQueSeaSegura(contrasena, { nombre, correo });
@@ -91,7 +95,10 @@ export class AltaService {
       throw error;
     }
 
-    const guardada = await this.contrasenas.crear(contrasena);
+    const guardada = await this.contrasenas.crear(contrasena, {
+      ip: origen.ip,
+      cola: 'reconocidos',
+    });
     const secreto = crearSecretoTotp();
     await this.contenidoDelPaso.guardarCredenciales(paso, {
       ...guardada,

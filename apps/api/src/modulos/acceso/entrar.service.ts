@@ -8,7 +8,7 @@ import { AuditoriaRepository } from './auditoria.repository.js';
 import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import type { CookiesAnteriores } from './codigo.service.js';
 import { ConocidosService } from './conocidos.service.js';
-import { ContrasenasService } from './contrasenas.service.js';
+import { ContrasenasService, type QuienEspera } from './contrasenas.service.js';
 import { DispositivosService } from './dispositivos.service.js';
 import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import type { Contador } from './intentos.repository.js';
@@ -42,31 +42,34 @@ export class EntrarService {
     anteriores: CookiesAnteriores,
   ): Promise<Entrada> {
     const cuenta = await this.usuarias.buscarActiva(correo);
-    const contadores = await this.#elegirContadores(correo, cuenta?.usuariaId, origen, anteriores);
+    const navegador = await this.#reconocerNavegador(cuenta?.usuariaId, anteriores);
+    const { ip } = origen;
+    const contadores = this.intentos.contadoresDeLaContrasena({ correo, ip, ...navegador });
+    const esDeElla = navegador.dispositivoId ?? navegador.conocidoId;
+    const quien: QuienEspera = { ip, cola: esDeElla ? 'reconocidos' : 'desconocidos' };
 
     const reconocida = await this.intentos.intentar(
       contadores,
-      async () => ((await this.contrasenas.comprobar(contrasena, cuenta)) ? cuenta : undefined),
+      async () =>
+        (await this.contrasenas.comprobar(contrasena, cuenta, quien)) ? cuenta : undefined,
       () => this.fallosAlEntrar.apuntar({ correo, usuariaId: cuenta?.usuariaId }, origen),
     );
     if (!reconocida) return this.#rechazar(cuenta?.usuariaId, origen);
 
-    const alDia = await this.#ponerAlDia(reconocida, contrasena);
+    const alDia = await this.#ponerAlDia(reconocida, contrasena, quien);
     const entrada = alDia && (await this.#abrir(alDia, origen, anteriores, contadores));
     return entrada ?? this.#rechazar(reconocida.usuariaId, origen);
   }
 
-  async #elegirContadores(
-    correo: string,
+  async #reconocerNavegador(
     usuariaId: string | undefined,
-    { ip }: OrigenDeLaPeticion,
     { dispositivo, conocido }: CookiesAnteriores,
-  ): Promise<Contador[]> {
+  ) {
     const [dispositivoId, conocidoId] = await Promise.all([
       this.dispositivos.reconocer(usuariaId, dispositivo),
       this.conocidos.reconocer(usuariaId, conocido),
     ]);
-    return this.intentos.contadoresDeLaContrasena({ correo, ip, dispositivoId, conocidoId });
+    return { dispositivoId, conocidoId };
   }
 
   async #rechazar(
@@ -77,15 +80,19 @@ export class EntrarService {
     throw new ErrorDeDominio('CREDENCIALES_NO_VALIDAS');
   }
 
-  async #ponerAlDia(cuenta: CuentaActiva, contrasena: string): Promise<CuentaActiva | undefined> {
+  async #ponerAlDia(
+    cuenta: CuentaActiva,
+    contrasena: string,
+    quien: QuienEspera,
+  ): Promise<CuentaActiva | undefined> {
     if (!this.contrasenas.estaAnticuada(cuenta)) return cuenta;
     const { usuariaId, contrasenaHash } = cuenta;
-    const nueva = await this.contrasenas.crear(contrasena);
+    const nueva = await this.contrasenas.crear(contrasena, quien);
     if (await this.usuarias.cambiarContrasena(usuariaId, contrasenaHash, nueva)) {
       return { usuariaId, ...nueva };
     }
     const actual = await this.usuarias.leerCuenta(usuariaId);
-    return (await this.contrasenas.comprobar(contrasena, actual)) ? actual : undefined;
+    return (await this.contrasenas.comprobar(contrasena, actual, quien)) ? actual : undefined;
   }
 
   #abrir(

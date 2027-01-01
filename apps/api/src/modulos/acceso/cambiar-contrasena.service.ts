@@ -31,15 +31,16 @@ export class CambiarContrasenaService {
     origen: OrigenDeLaPeticion,
   ): Promise<NavegadorQueSigue> {
     const { usuariaId } = sesion;
+    const quien = { ip: origen.ip, cola: 'reconocidos' } as const;
     const cuenta = await this.usuarias.leerCuenta(usuariaId);
     await this.contrasenaNueva.exigirQueSeaSegura(contrasena, cuenta);
-    if (await this.contrasenas.comprobar(contrasena, cuenta)) {
+    if (await this.contrasenas.comprobar(contrasena, cuenta, quien)) {
       throw new ErrorDeDominio('DATOS_NO_VALIDOS', {
         campos: { contrasena: ['Es la misma que ya tienes. Elige otra.'] },
       });
     }
 
-    const nueva = await this.contrasenas.crear(contrasena);
+    const nueva = await this.contrasenas.crear(contrasena, quien);
     const navegador = await this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
       const haCambiado = await this.usuarias.cambiarContrasena(

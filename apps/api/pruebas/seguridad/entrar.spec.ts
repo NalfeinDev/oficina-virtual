@@ -148,12 +148,13 @@ it('tras 24 horas sin fallos se empieza de cero', async () => {
   expect(await leerFallos('cuenta_origen')).toEqual([4]);
 });
 
-it('20 fallos a la vez desde una IP cuentan 20, y el siguiente espera', async () => {
-  const correos = Array.from({ length: 20 }, (_, i) => `nadie${i}@ejemplo.test`);
+it('20 fallos desde una IP, de cinco en cinco a la vez, cuentan 20, y el siguiente espera', async () => {
+  for (let tanda = 0; tanda < 4; tanda += 1) {
+    const correos = Array.from({ length: 5 }, (_, i) => `nadie${tanda}-${i}@ejemplo.test`);
+    const respuestas = await Promise.all(correos.map((correo) => entrar(MALA, correo)));
+    expect(respuestas.map(({ status }) => status)).toEqual(correos.map(() => 401));
+  }
 
-  const respuestas = await Promise.all(correos.map((correo) => entrar(MALA, correo)));
-
-  expect(respuestas.map(({ status }) => status)).toEqual(correos.map(() => 401));
   expect(await leerFallos('ip')).toEqual([20]);
   expect((await entrar(CONTRASENA)).status).toBe(429);
 });

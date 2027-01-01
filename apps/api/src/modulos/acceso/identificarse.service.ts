@@ -75,7 +75,10 @@ export class IdentificarseService {
     const medio = await this.intentos.intentar(
       contadores,
       async () => {
-        esBuenaLaContrasena = await this.contrasenas.comprobar(contrasena, cuenta);
+        esBuenaLaContrasena = await this.contrasenas.comprobar(contrasena, cuenta, {
+          ip: origen.ip,
+          cola: 'reconocidos',
+        });
         return this.#gastarCodigo(sesion, { codigo, esBuenaLaContrasena, contadores, peticionId });
       },
       async (eraElUltimo) => {

@@ -23,7 +23,9 @@ export interface UsuariaDePruebas {
 
 export async function crearUsuaria(aplicacion: INestApplication): Promise<UsuariaDePruebas> {
   const { CLAVES_DE_CIFRADO } = aplicacion.get<Entorno>(ENTORNO, { strict: false });
-  const guardada = await aplicacion.get(ContrasenasService, { strict: false }).crear(CONTRASENA);
+  const guardada = await aplicacion
+    .get(ContrasenasService, { strict: false })
+    .crear(CONTRASENA, { ip: '127.0.0.1', cola: 'reconocidos' });
   const usuaria = {
     id: randomUUID(),
     correo: `${randomBytes(8).toString('hex')}@ejemplo.test`,
