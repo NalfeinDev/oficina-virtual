@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+import { NOMBRE_LARGO, VARIOS_ACCESOS } from './apoyo/accesos-inventados.js';
 import { calcularCodigo } from './apoyo/codigos.js';
 import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
@@ -34,44 +35,6 @@ async function comprobarElTitulo(page: Page, name: string, nivel = 1) {
   expect(lineas, `«${name}» ocupa una línea`).toBe(1);
   expect(letra, `la letra de «${name}»`).toBeGreaterThanOrEqual(LETRA_MINIMA);
 }
-
-const NOMBRE_LARGO = 'Un navegador con un nombre larguísimo en Linux';
-const sesion = (sitio: string | null) => ({
-  creadaEn: '2026-12-01T10:00:00.000Z',
-  ultimoUsoEn: '2026-12-30T21:45:00.000Z',
-  sitio,
-});
-const confianza = {
-  id: '0197c9a0-0000-7000-8000-000000000003',
-  caducaEn: '2030-01-20T10:00:00.000Z',
-};
-const otro = {
-  id: '0197c9a0-0000-7000-8000-000000000002',
-  dispositivo: NOMBRE_LARGO,
-  sesion: sesion('cerca de Oviedo, Asturias (aproximado)'),
-  confianza: null,
-  esElActual: false,
-  esDeEsteDispositivo: false,
-  otrasDelDispositivo: 0,
-};
-const VARIOS_ACCESOS = {
-  elementos: [
-    {
-      ...otro,
-      id: '0197c9a0-0000-7000-8000-000000000001',
-      dispositivo: 'Chrome en Android',
-      sesion: sesion(null),
-      esElActual: true,
-      esDeEsteDispositivo: true,
-    },
-    otro,
-    { ...otro, id: confianza.id, dispositivo: 'Firefox en Linux', sesion: null, confianza },
-  ],
-  pagina: 1,
-  elementosPorPagina: 10,
-  totalElementos: 3,
-  totalPaginas: 1,
-};
 
 const medir = async (elemento: Locator) => {
   const caja = await elemento.boundingBox();

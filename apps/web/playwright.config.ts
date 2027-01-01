@@ -11,7 +11,7 @@ export default defineConfig({
   testDir: 'e2e',
   globalSetup: ['./e2e/apoyo/base-de-datos.ts', './e2e/apoyo/navegador.ts'],
   workers: 1,
-  snapshotPathTemplate: '{testDir}/capturas-de-ordenador/{arg}{ext}',
+  snapshotPathTemplate: '{testDir}/{arg}{ext}',
   forbidOnly: Boolean(process.env['CI']),
   reporter: 'list',
   use: {

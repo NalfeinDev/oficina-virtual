@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { caducarLasSesiones, volverALaPestana } from './apoyo/caducidad.js';
+import { PIXELES_QUE_PUEDEN_BAILAR, prepararParaLaFoto } from './apoyo/capturas.js';
 import { calcularCodigo } from './apoyo/codigos.js';
 import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
@@ -15,8 +16,7 @@ const TAMANIOS = [
   { width: 1440, height: 900 },
   { width: 1366, height: 768 },
 ] as const;
-const CODIGO_DE_EJEMPLO = 'ABCD-1234-WXYZ';
-const PIXELES_QUE_PUEDEN_BAILAR = 40;
+const CARPETA = 'capturas-de-ordenador';
 
 const pulsar = (page: Page, name: string) => page.getByRole('button', { name }).click();
 const casillas = (page: Page) => page.getByLabel('Código de 6 cifras');
@@ -24,25 +24,12 @@ const contrasena = (page: Page) => page.locator('[autocomplete$=password]:visibl
 const verElTitulo = (page: Page, name: string | RegExp) =>
   expect(page.getByRole('heading', { name })).toBeVisible();
 
-async function prepararParaLaFoto(page: Page) {
-  await page.evaluate(async (codigo) => {
-    for (const elemento of document.querySelectorAll<HTMLElement>('.fixed > picture, canvas')) {
-      elemento.style.visibility = 'hidden';
-    }
-    for (const elemento of document.querySelectorAll('li.select-all')) {
-      elemento.textContent = codigo;
-    }
-    await document.fonts.ready;
-    await Promise.all([...document.images].map((imagen) => imagen.decode().catch(() => undefined)));
-  }, CODIGO_DE_EJEMPLO);
-}
-
 async function comparar(page: Page, nombre: string) {
   for (const tamanio of TAMANIOS) {
     await page.setViewportSize(tamanio);
     if (await page.locator('canvas').count()) await esperarQuieta(page);
     await prepararParaLaFoto(page);
-    await expect.soft(page).toHaveScreenshot(`${nombre}-${tamanio.width}.png`, {
+    await expect.soft(page).toHaveScreenshot([CARPETA, `${nombre}-${tamanio.width}.png`], {
       maxDiffPixels: PIXELES_QUE_PUEDEN_BAILAR,
       mask: [page.getByRole('img', { name: /Código QR/ })],
     });
@@ -55,7 +42,7 @@ async function compararLaVentana(page: Page, nombre: string) {
   await prepararParaLaFoto(page);
   await expect
     .soft(ventana)
-    .toHaveScreenshot(`${nombre}.png`, { maxDiffPixels: PIXELES_QUE_PUEDEN_BAILAR });
+    .toHaveScreenshot([CARPETA, `${nombre}.png`], { maxDiffPixels: PIXELES_QUE_PUEDEN_BAILAR });
 }
 
 prueba.beforeEach(async ({ page }) => {
