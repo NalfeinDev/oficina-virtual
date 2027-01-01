@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Route } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
 import { prueba, pruebaConSesion } from './apoyo/prueba.js';
@@ -11,6 +11,10 @@ const OTRA_VERSION = '<script type="module" src="/assets/index-otra.js"></script
 const medirAncho = (imagen: HTMLImageElement) => imagen.naturalWidth;
 const abrirConfiguracion = (page: Page) =>
   page.getByRole('link', { name: 'Configuración' }).press('Enter');
+
+const cortar = (ruta: Route) => ruta.abort('internetdisconnected');
+const esperarAQueFalleLaVersion = (page: Page) =>
+  page.waitForEvent('requestfailed', (peticion) => new URL(peticion.url()).pathname === '/');
 
 async function abrirLaOficina(page: Page) {
   await page.goto('/gastos');
@@ -38,11 +42,42 @@ pruebaConSesion(
     const hugo = page.getByRole('img', { name: /^Hugo/ });
     await expect.poll(() => hugo.evaluate(medirAncho)).toBeGreaterThan(0);
     await comprobarQueCabe(page);
+    const haFallado = esperarAQueFalleLaVersion(page);
     await page.getByRole('button', { name: 'Reintentar' }).click();
+    await haFallado;
     await expect(page.getByRole('heading', { level: 1 })).toContainText('No hay conexión');
 
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Reintentar' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Seguridad' })).toBeVisible();
+    await expect(page).toHaveURL('/configuracion');
+    if (browserName === 'chromium') {
+      expect(await page.evaluate(() => 'sigueSiendoLaMisma' in window)).toBe(true);
+    }
+  },
+);
+
+pruebaConSesion(
+  'si la red vuelve con el reintento a medias, Configuración se abre sola',
+  async ({ page, browserName }) => {
+    await abrirLaOficina(page);
+    await page.evaluate(() => Object.assign(window, { sigueSiendoLaMisma: true }));
+    await page.route(TROZO_DE_CONFIGURACION, cortar);
+    await page.route('/', cortar);
+    await abrirConfiguracion(page);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('No hay conexión');
+
+    const { promise: haVuelto, resolve: volver } = Promise.withResolvers<void>();
+    await page.route(TROZO_DE_CONFIGURACION, async (ruta) => {
+      await haVuelto;
+      await ruta.continue();
+    });
+    const haPedido = page.waitForRequest(TROZO_DE_CONFIGURACION);
+    await page.getByRole('button', { name: 'Reintentar' }).click();
+    await haPedido;
+    await page.unroute('/');
+    volver();
+
     await expect(page.getByRole('heading', { level: 1, name: 'Seguridad' })).toBeVisible();
     await expect(page).toHaveURL('/configuracion');
     if (browserName === 'chromium') {
