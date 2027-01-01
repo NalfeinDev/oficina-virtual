@@ -1,4 +1,5 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
+import { cn } from 'cn';
 import type { RefObject } from 'react';
 
 import { type LugarConRotulo, LUGARES_CON_ROTULO } from './lugares-con-rotulo';
@@ -6,14 +7,18 @@ import { type LugarConRotulo, LUGARES_CON_ROTULO } from './lugares-con-rotulo';
 interface PropiedadesRotulos {
   contenedor: RefObject<HTMLDivElement | null>;
   elegido?: Departamento | undefined;
+  estaLaListaAbierta?: boolean;
 }
 
-export function Rotulos({ contenedor, elegido }: PropiedadesRotulos) {
+export function Rotulos({ contenedor, elegido, estaLaListaAbierta = false }: PropiedadesRotulos) {
   return (
     <div
       ref={contenedor}
       aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+      className={cn(
+        'pointer-events-none absolute inset-0 overflow-hidden select-none',
+        estaLaListaAbierta && 'max-md:opacity-0',
+      )}
     >
       {LUGARES_CON_ROTULO.map((lugar) => (
         <div

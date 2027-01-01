@@ -42,6 +42,7 @@ export function OficinaVista({ elegido, claveDelViaje, alElegir }: PropiedadesOf
           claveDelViaje={claveDelViaje}
           barra={lista.barra}
           tapadoALaIzquierda={lista.pixelesOcupados}
+          estaLaListaAbierta={lista.estaAbierta}
           alElegir={alElegir}
           alVerTodo={verTodo}
         />

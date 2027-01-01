@@ -25,6 +25,7 @@ interface PropiedadesOficinaEn3D {
   claveDelViaje: string;
   barra: Barra;
   tapadoALaIzquierda: number;
+  estaLaListaAbierta: boolean;
   alElegir: (departamento: Departamento | undefined) => void;
   alVerTodo: () => void;
 }
@@ -34,6 +35,7 @@ export function OficinaEn3D({
   claveDelViaje,
   barra,
   tapadoALaIzquierda,
+  estaLaListaAbierta,
   alElegir,
   alVerTodo,
 }: PropiedadesOficinaEn3D) {
@@ -72,7 +74,11 @@ export function OficinaEn3D({
             <ElegirZonas contenedorDeRotulos={contenedorDeRotulos} alElegir={alElegir} />
           </Canvas>
         </div>
-        <Rotulos contenedor={contenedorDeRotulos} elegido={elegido} />
+        <Rotulos
+          contenedor={contenedorDeRotulos}
+          elegido={elegido}
+          estaLaListaAbierta={estaLaListaAbierta}
+        />
       </figure>
       <div
         className={cn(

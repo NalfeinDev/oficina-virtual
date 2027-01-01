@@ -33,7 +33,7 @@ export function MarcoDeAjustes({ titulo, volver, accion, children }: Propiedades
             >
               <ArrowLeft aria-hidden className="size-6" />
             </Link>
-            <div className="min-w-0 flex-1 truncate text-pagina font-extrabold">
+            <div className="min-w-0 flex-1 text-pagina font-extrabold max-md:line-clamp-2 max-md:wrap-anywhere md:truncate">
               <TituloConFoco>{titulo}</TituloConFoco>
             </div>
             {accion}
