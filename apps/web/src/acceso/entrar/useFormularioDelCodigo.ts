@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 
 import { tieneCodigo } from '../../compartido/api/error-de-api';
 import { useEnviarCodigo } from '../acceso.consultas';
+import type { MedioDelCodigo } from '../CampoDelCodigo';
 
 interface Destinos {
   irALaOficina: () => void;
@@ -12,7 +13,7 @@ interface Destinos {
 }
 
 export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: Destinos) {
-  const [conRecuperacion, setConRecuperacion] = useState(false);
+  const [medio, setMedio] = useState<MedioDelCodigo>('movil');
   const { register, handleSubmit, setFocus, resetField, formState } = useForm({
     resolver: zodResolver(esquemaCodigo),
     defaultValues: { codigo: '', confiar: false },
@@ -35,7 +36,7 @@ export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: 
   function cambiarDeMedio() {
     resetField('codigo');
     reset();
-    setConRecuperacion(!conRecuperacion);
+    setMedio(medio === 'movil' ? 'recuperacion' : 'movil');
     setFocus('codigo');
   }
 
@@ -46,7 +47,7 @@ export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: 
     estaEnviando: isPending,
     error: haCaducado(error) ? null : error,
     olvidarError: reset,
-    conRecuperacion,
+    medio,
     cambiarDeMedio,
   };
 }

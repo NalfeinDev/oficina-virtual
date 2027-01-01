@@ -1,6 +1,8 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
 import {
+  type ComprobarEnlace,
   type ContrasenaOlvidada,
+  esquemaComprobarEnlace,
   esquemaContrasenaOlvidada,
   esquemaRestablecer,
   type Restablecer,
@@ -26,6 +28,17 @@ export class ContrasenaOlvidadaController {
     @Origen() origen: OrigenDeLaPeticion,
   ): Promise<void> {
     return this.olvidada.pedirEnlace(correo, origen);
+  }
+
+  @Publica()
+  @LimiteEstricto()
+  @Post('comprobar-enlace')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  comprobarEnlace(
+    @Body({ schema: esquemaComprobarEnlace }) { secreto }: ComprobarEnlace,
+    @Origen() origen: OrigenDeLaPeticion,
+  ): Promise<void> {
+    return this.olvidada.comprobarEnlace(secreto, origen);
   }
 
   @Publica()

@@ -39,6 +39,10 @@ export const FICHAS_DE_ERROR = {
     estado: HttpStatus.UNAUTHORIZED,
     mensaje: 'Ese código no es correcto o ya se ha usado. Prueba con el siguiente.',
   },
+  CODIGO_YA_USADO: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Ese código ya se ha usado. Espera al siguiente, tarda menos de 30 segundos.',
+  },
   PASO_CADUCADO: {
     estado: HttpStatus.UNAUTHORIZED,
     mensaje:

@@ -29,6 +29,7 @@ const RUTAS_PUBLICAS = [
   'POST /acceso/entrar',
   'POST /acceso/alta/abrir',
   'POST /acceso/contrasena/olvidada',
+  'POST /acceso/contrasena/comprobar-enlace',
   'POST /acceso/contrasena/restablecer',
   'GET /servicio/estado',
 ];
@@ -37,6 +38,7 @@ const RUTAS_CON_LIMITE_ESTRICTO = [
   'POST /acceso/alta/abrir',
   'POST /acceso/alta/contrasena',
   'POST /acceso/contrasena/olvidada',
+  'POST /acceso/contrasena/comprobar-enlace',
   'POST /acceso/contrasena/restablecer',
 ];
 const LIMITES_POR_HORA = {

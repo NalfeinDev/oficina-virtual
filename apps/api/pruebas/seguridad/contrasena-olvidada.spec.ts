@@ -1,3 +1,5 @@
+import { setTimeout as esperar } from 'node:timers/promises';
+
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { ContrasenasFiltradasService } from '../../src/infraestructura/contrasenas-filtradas/contrasenas-filtradas.service.js';
@@ -9,6 +11,9 @@ import { codigoDe, CONTRASENA, otroCodigo } from '../fabricas/usuaria.js';
 const NUEVA = 'siete barcos de papel';
 const MINUTO = 60_000;
 const MEDIO_MINUTO = 30_000;
+const PAREJAS_DE_PETICIONES = 15;
+const MS_DE_UN_CORREO_LENTO = 150;
+const MS_QUE_NO_DELATAN = 15;
 const ENLACE = /https:\/\/oficina\.test\/restablecer#([\w-]{43})/;
 
 const api = prepararApiConBase();
@@ -36,6 +41,25 @@ async function recibirSecreto(): Promise<string> {
 
 const restablecer = (secreto: string, codigo = codigoDe(api.usuaria, api.ahora)) =>
   api.navegador().enviar('/contrasena/restablecer', { secreto, codigo, contrasena: NUEVA });
+
+const comprobar = (secreto: string) =>
+  api.navegador().enviar('/contrasena/comprobar-enlace', { secreto });
+
+const NO_VALE = ['ENLACE_NO_VALIDO', 'ENLACE_NO_VALIDO'];
+
+const comprobarYGuardar = async (secreto: string) => [
+  (await comprobar(secreto)).body.codigo,
+  (await restablecer(secreto)).body.codigo,
+];
+
+async function cronometrar(correo: string, ip: string): Promise<number> {
+  const empieza = performance.now();
+  expect((await pedir(correo, ip)).status).toBe(204);
+  return performance.now() - empieza;
+}
+
+const calcularMediana = (valores: number[]) =>
+  valores.toSorted((a, b) => a - b)[Math.floor(valores.length / 2)] ?? Infinity;
 
 const entrar = (contrasena: string) =>
   api.navegador().enviar('/entrar', { correo: api.usuaria.correo, contrasena });
@@ -115,6 +139,7 @@ it('si el correo de la cuenta real tarda, la respuesta no espera', async () => {
 
 it.each([
   ['correo', '/contrasena/olvidada', { correo: '' }],
+  ['secreto', '/contrasena/comprobar-enlace', { secreto: '' }],
   ['secreto', '/contrasena/restablecer', { secreto: '', codigo: '123456', contrasena: NUEVA }],
   ['codigo', '/contrasena/restablecer', { secreto: 'algo', codigo: '', contrasena: NUEVA }],
   ['contrasena', '/contrasena/restablecer', { secreto: 'algo', codigo: '123456', contrasena: '' }],
@@ -188,10 +213,119 @@ it('el mismo enlace, dos veces a la vez, cambia la contraseña una sola', async 
   expect(rows).toHaveLength(9);
 });
 
-it('un enlace de alta no sirve para restablecer', async () => {
-  const secreto = await crearEnlace(api.aplicacion, api.usuaria.id, 'alta');
+it('comprobar el enlace no lo gasta, y solo dice si vale', async () => {
+  const secreto = await recibirSecreto();
 
-  expect((await restablecer(secreto)).body.codigo).toBe('ENLACE_NO_VALIDO');
+  for (let i = 0; i < 3; i += 1) {
+    const respuesta = await comprobar(secreto);
+    expect(respuesta.status).toBe(204);
+    expect(respuesta.text).toBe('');
+    expect(respuesta.headers['set-cookie']).toBeUndefined();
+  }
+  expect((await restablecer(secreto)).status).toBe(204);
+});
+
+it.each([
+  ['usado', (secreto: string) => restablecer(secreto)],
+  ['caducado', async () => api.pasar(15 * MINUTO)],
+  ['anulado por otro', () => recibirSecreto()],
+])('un enlace %s no vale ni al comprobarlo ni al guardar', async (_, estropear) => {
+  const secreto = await recibirSecreto();
+  await estropear(secreto);
+
+  expect(await comprobarYGuardar(secreto)).toEqual(NO_VALE);
+});
+
+it('manipulado, inventado o de alta responde igual que uno caducado', async () => {
+  const secreto = await recibirSecreto();
+  const otraLetra = secreto.startsWith('a') ? 'b' : 'a';
+  const malos = [
+    otraLetra + secreto.slice(1),
+    secreto.slice(0, -1),
+    `${secreto}a`,
+    await crearEnlace(api.aplicacion, api.usuaria.id, 'alta'),
+  ];
+
+  for (const malo of malos) expect(await comprobarYGuardar(malo)).toEqual(NO_VALE);
+  expect((await restablecer(secreto)).status).toBe(204);
+});
+
+it('probar enlaces a ciegas acaba esperando, también al comprobar', async () => {
+  const secreto = await recibirSecreto();
+  const respuestas = [];
+  for (let i = 0; i < 20; i += 1) respuestas.push(await comprobar(`inventado-${i}`));
+
+  expect(respuestas[0]?.body.codigo).toBe('ENLACE_NO_VALIDO');
+  expect(respuestas.at(-1)?.status).toBe(429);
+  expect((await comprobar(secreto)).status).toBe(429);
+});
+
+it('cinco códigos malos hacen esperar, y después el enlace sigue valiendo', async () => {
+  const secreto = await recibirSecreto();
+  const malo = otroCodigo(codigoDe(api.usuaria, api.ahora));
+  for (let i = 0; i < 5; i += 1) expect((await restablecer(secreto, malo)).status).toBe(401);
+  expect((await restablecer(secreto)).status).toBe(429);
+
+  api.pasar(MEDIO_MINUTO);
+  expect((await restablecer(secreto)).status).toBe(204);
+});
+
+it('no abre ninguna sesión, y para entrar hace falta otro código', async () => {
+  const navegador = await api.entrarDelTodo({ confiar: true });
+  api.pasar(MEDIO_MINUTO);
+  const codigo = codigoDe(api.usuaria, api.ahora);
+  const datos = { secreto: await recibirSecreto(), codigo, contrasena: NUEVA };
+  expect((await navegador.enviar('/contrasena/restablecer', datos)).status).toBe(204);
+  expect(await api.contar('sesiones')).toBe(0);
+
+  const { correo } = api.usuaria;
+  expect((await navegador.enviar('/entrar', { correo, contrasena: NUEVA })).body).toEqual({
+    siguiente: 'codigo',
+  });
+  const repetido = await navegador.enviar('/codigo', { codigo, confiar: false });
+  expect(repetido.body.codigo).toBe('CODIGO_YA_USADO');
+  api.pasar(MEDIO_MINUTO);
+  const siguiente = { codigo: codigoDe(api.usuaria, api.ahora), confiar: false };
+  expect((await navegador.enviar('/codigo', siguiente)).status).toBe(204);
+});
+
+it('a quien solo tiene el enlace no se le dice que un código ya se ha usado', async () => {
+  await api.entrarDelTodo();
+  const secreto = await recibirSecreto();
+  const usado = codigoDe(api.usuaria, api.ahora);
+
+  const respuestas = [
+    await restablecer(secreto, usado),
+    await restablecer(secreto, otroCodigo(usado)),
+  ];
+
+  expect(respuestas.map(({ body }) => body.codigo)).toEqual([
+    'CODIGO_NO_VALIDO',
+    'CODIGO_NO_VALIDO',
+  ]);
+});
+
+it('la carta lleva el enlace también en HTML, sin nada de fuera', async () => {
+  const secreto = await recibirSecreto();
+  const [carta] = await api.leerCartas();
+
+  const direcciones = carta?.html.match(/https?:[^"<\s]+/g) ?? [];
+  expect(new Set(direcciones)).toEqual(new Set([`https://oficina.test/restablecer#${secreto}`]));
+  expect(carta?.html).not.toMatch(/<img|<link|<script|<iframe|url\(|@import/i);
+});
+
+it('tarda lo mismo exista o no la cuenta, aunque el correo vaya lento', async () => {
+  vi.spyOn(api.buzon, 'enviar').mockImplementation(() => esperar(MS_DE_UN_CORREO_LENTO));
+  const tiempos = { real: [] as number[], inventado: [] as number[] };
+  for (let i = 0; i < PAREJAS_DE_PETICIONES; i += 1) {
+    const { correo } = await api.crearOtraUsuaria();
+    tiempos.real.push(await cronometrar(correo, `203.0.113.${i + 1}`));
+    await api.leerCartas();
+    tiempos.inventado.push(await cronometrar(`nadie${i}@ejemplo.test`, `203.0.113.${i + 101}`));
+  }
+
+  const diferencia = Math.abs(calcularMediana(tiempos.real) - calcularMediana(tiempos.inventado));
+  expect(diferencia).toBeLessThan(MS_QUE_NO_DELATAN);
 });
 
 it('si falla al guardar, la contraseña sigue y no se gastan ni el enlace ni el código', async () => {

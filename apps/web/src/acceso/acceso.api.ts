@@ -6,6 +6,11 @@ import {
   type TerminarAlta,
 } from '@oficina/contratos/acceso/alta';
 import type { Codigo } from '@oficina/contratos/acceso/codigo';
+import type {
+  ComprobarEnlace,
+  ContrasenaOlvidada,
+  Restablecer,
+} from '@oficina/contratos/acceso/cuenta';
 import {
   type Entrar,
   esquemaResultadoDeEntrar,
@@ -47,4 +52,16 @@ export function enviarPrimerCodigo(cuerpo: TerminarAlta): Promise<CodigosDeRecup
     cuerpo,
     esquema: esquemaCodigosDeRecuperacion,
   });
+}
+
+export function pedirOtraContrasena(cuerpo: ContrasenaOlvidada): Promise<void> {
+  return enviar('/acceso/contrasena/olvidada', { metodo: 'POST', cuerpo });
+}
+
+export function comprobarEnlace(cuerpo: ComprobarEnlace, signal: AbortSignal): Promise<void> {
+  return enviar('/acceso/contrasena/comprobar-enlace', { metodo: 'POST', cuerpo, signal });
+}
+
+export function restablecerContrasena(cuerpo: Restablecer): Promise<void> {
+  return enviar('/acceso/contrasena/restablecer', { metodo: 'POST', cuerpo });
 }

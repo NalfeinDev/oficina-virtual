@@ -4,7 +4,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { BuzonDePruebas } from '../../../pruebas/apoyo/buzon-de-pruebas.js';
 import { EnviosService } from './envios.service.js';
 
-const CARTA = { para: 'vera@ejemplo.test', asunto: 'Hola', texto: 'Qué tal' };
+const CARTA = {
+  para: 'vera@ejemplo.test',
+  asunto: 'Hola',
+  texto: 'Qué tal',
+  html: '<p>Qué tal</p>',
+};
 
 vi.mock('node:timers/promises', () => ({ setTimeout: () => Promise.resolve() }));
 

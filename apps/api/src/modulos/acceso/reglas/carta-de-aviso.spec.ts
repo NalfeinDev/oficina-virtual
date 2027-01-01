@@ -15,13 +15,14 @@ it.each([
   'codigos_de_recuperacion_nuevos',
   'codigo_de_recuperacion_usado',
 ] as const)('%s dice qué ha pasado, cuándo y qué hacer si no ha sido ella, sin enlaces', (tipo) => {
-  const { asunto, texto } = escribirAviso(tipo, { cuando: CUANDO });
+  const { asunto, texto, html } = escribirAviso(tipo, { cuando: CUANDO });
 
   expect(asunto).not.toBe('');
   expect(texto).toMatch(/^Hola:\n\n.+/);
   expect(texto).toContain('Cuándo: viernes, 1 de enero de 2027, 0:30 (hora de Madrid)');
   expect(texto).toContain('¿No has sido tú? ');
   expect(texto).not.toMatch(/https?:|<|Desde:/);
+  expect(html).not.toMatch(/https?:|href|<a|Desde:/);
 });
 
 it('el horario de verano también se tiene en cuenta', () => {
@@ -35,18 +36,21 @@ it.each([
   ['', 'Desde: Dispositivo desconocido'],
   ['<b>hola</b>\r\nBcc: leo@ejemplo.test', 'Desde: Dispositivo desconocido'],
 ])('del navegador «%s» solo sale un nombre conocido', (navegador, linea) => {
-  const { texto } = escribirAviso('dispositivo_nuevo', { cuando: CUANDO, navegador });
+  const { texto, html } = escribirAviso('dispositivo_nuevo', { cuando: CUANDO, navegador });
 
   expect(texto.split('\n')).toContain(linea);
-  expect(texto).not.toContain('Bcc');
+  expect(texto + html).not.toMatch(/Bcc|<b>/);
 });
 
 it('la carta de recuperar es la única con enlace, y dice cuánto vale', () => {
   const enlace = 'https://oficina.test/restablecer#secreto';
-  const { texto } = escribirCartaDeRecuperar(enlace, CUANDO);
+  const { texto, html } = escribirCartaDeRecuperar(enlace, CUANDO);
 
   expect(texto.split('\n')).toContain(enlace);
-  expect(texto).toContain('Vale 15 minutos y una sola vez.');
+  expect(html).toContain(`href="${enlace}"`);
+  for (const version of [texto, html]) {
+    expect(version).toContain('El enlace dura 15 minutos y vale una sola vez.');
+  }
   expect(texto).toContain('Cuándo: viernes, 1 de enero de 2027, 0:30 (hora de Madrid)');
   expect(texto).toContain('¿No has sido tú? No tienes que hacer nada');
 });

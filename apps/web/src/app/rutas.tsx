@@ -3,7 +3,8 @@ import type { RouteObject } from 'react-router';
 
 import { PaginaAlta } from '../acceso/alta/PaginaAlta';
 import { PaginaEntrar } from '../acceso/entrar/PaginaEntrar';
-import { PaginaContrasenaOlvidada } from '../acceso/PaginaContrasenaOlvidada';
+import { PaginaContrasenaOlvidada } from '../acceso/olvidada/PaginaContrasenaOlvidada';
+import { PaginaRestablecer } from '../acceso/restablecer/PaginaRestablecer';
 import { AbriendoLaOficina } from './AbriendoLaOficina';
 import { ConSesion } from './ConSesion';
 import { ErrorInesperado } from './ErrorInesperado';
@@ -34,6 +35,7 @@ export const rutas: RouteObject[] = [
       { path: '/entrar', Component: PaginaEntrar },
       { path: '/alta', Component: PaginaAlta },
       { path: '/contrasena-olvidada', Component: PaginaContrasenaOlvidada },
+      { path: '/restablecer', Component: PaginaRestablecer },
       ...RUTAS_DE_DESARROLLO,
       {
         Component: ConSesion,

@@ -5,6 +5,7 @@ import { Campo } from '../../compartido/formularios/Campo';
 import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { CampoContrasena } from '../../compartido/formularios/CampoContrasena';
 import { Button } from '../../compartido/interfaz/button';
+import { AYUDA_DE_LA_CONTRASENA } from '../ayuda-de-la-contrasena';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
 import { NumeroDePaso } from './NumeroDePaso';
 import type { useFormularioDeContrasenaNueva } from './useFormularioDeContrasenaNueva';
@@ -40,7 +41,7 @@ export function PasoElegirContrasena({ cuenta, formulario }: PropiedadesPasoEleg
         <CampoConAviso aviso={errorGeneral ? redactarError(errorGeneral) : aviso}>
           <CampoContrasena
             etiqueta="Contraseña nueva"
-            ayuda="Al menos 15 caracteres. Vale una frase que recuerdes, o la que te proponga tu móvil. Guárdala cuando te lo ofrezca."
+            ayuda={AYUDA_DE_LA_CONTRASENA}
             autoComplete="new-password"
             error={errorDeLaContrasena}
             {...register('contrasena')}

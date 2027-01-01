@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { expect } from '@playwright/test';
 
-import { DIRECCION_LOCAL, PUERTO_API, URL_API, URL_WEB } from './puertos.js';
+import { DIRECCION_LOCAL, PUERTO_API, PUERTO_CORREO, URL_API, URL_WEB } from './puertos.js';
 
 export const CARPETA_API = fileURLToPath(new URL('../../../api/', import.meta.url));
 const URL_ESTADO = `${URL_API}/servicio/estado`;
@@ -14,7 +14,7 @@ export const ENTORNO_DE_LA_API = {
   PUERTO: String(PUERTO_API),
   ORIGEN_PUBLICO: URL_WEB,
   PROXIES_DE_CONFIANZA: DIRECCION_LOCAL,
-  CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
+  CORREO_SALIENTE: `smtp://${DIRECCION_LOCAL}:${PUERTO_CORREO}`,
   CORREO_REMITENTE: 'oficina@ejemplo.test',
 };
 

@@ -17,6 +17,9 @@ export const ESCENAS = {
     'Vera, medio dormida en su silla, con una llave en la mano y un despertador al lado.',
   'clara-caducada': 'Clara se tapa la nariz y sujeta de lejos un sobre viejo con telarañas.',
   'clara-rota': 'Clara, de rodillas, busca bajo la alfombra el trozo que le falta a una carta.',
+  'clara-avion': 'Clara, feliz, lanza un avión de papel mientras vuelan sobres a su alrededor.',
+  'vera-llave':
+    'Vera guiña un ojo y levanta una llave dorada, apoyada en un gran candado, junto a un cubo con llaves viejas.',
 } as const;
 
 export type NombreDeEscena = keyof typeof ESCENAS;

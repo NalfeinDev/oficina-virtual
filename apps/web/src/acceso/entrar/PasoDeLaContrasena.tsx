@@ -6,9 +6,9 @@ import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Campo } from '../../compartido/formularios/Campo';
 import { CampoContrasena } from '../../compartido/formularios/CampoContrasena';
 import { Button } from '../../compartido/interfaz/button';
+import { PersonajeAsomado } from '../asomado/PersonajeAsomado';
+import { useFocoDentro } from '../asomado/useFocoDentro';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
-import { KiroAsomado } from './kiro/KiroAsomado';
-import { useFocoDentro } from './kiro/useFocoDentro';
 import type { useFormularioDeContrasena } from './useFormularioDeContrasena';
 
 const HA_CADUCADO =
@@ -42,7 +42,13 @@ function FormularioDeContrasena({ formulario, haCaducado }: PropiedadesPasoDeLaC
     <MarcoDeAcceso
       titulo="Tu oficina te espera"
       frase="Entra y vemos qué hay para hoy."
-      asomado={<KiroAsomado debeTaparse={tieneElFoco} />}
+      asomado={
+        <PersonajeAsomado
+          personaje="kiro-asomado"
+          tapado="kiro-sinmirar"
+          debeTaparse={tieneElFoco}
+        />
+      }
     >
       <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-1">
         <Campo

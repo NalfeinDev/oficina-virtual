@@ -1,7 +1,6 @@
 import type { Carta } from '../../../infraestructura/correo-saliente/correo-saliente.js';
+import { maquetarCarta } from '../../../infraestructura/correo-saliente/maquetar-carta.js';
 import { describirDispositivo } from './describir-dispositivo.js';
-
-const FIRMA = 'Un abrazo,\nClara, desde tu oficina';
 
 const CON_LA_PUERTA_DE_SIEMPRE =
   'Entra en la oficina como siempre, escribiendo tú la dirección, y cambia la contraseña';
@@ -81,16 +80,26 @@ interface Detalles {
 }
 
 export function escribirCartaDeRecuperar(enlace: string, cuando: Date): Omit<Carta, 'para'> {
-  const parrafos = [
-    'Hola:',
-    'Alguien ha pedido cambiar la contraseña de tu oficina porque no la recuerda. Si has sido tú, abre este enlace y elige una nueva:',
-    enlace,
-    'Vale 15 minutos y una sola vez. Ten el móvil cerca, porque también te pedirá el código. Si no lo tienes, sirve uno de tus códigos de recuperación.',
-    escribirCuando(cuando),
-    '¿No has sido tú? No tienes que hacer nada: tu contraseña sigue siendo la misma y, sin tu código, este enlace no sirve. No se lo pases a nadie.',
-    FIRMA,
-  ];
-  return { asunto: 'Elige una contraseña nueva para tu oficina', texto: parrafos.join('\n\n') };
+  return maquetarCarta('Elige una contraseña nueva para tu oficina', [
+    {
+      tipo: 'parrafo',
+      texto:
+        'Alguien ha pedido cambiar la contraseña de tu oficina porque no la recuerda. Si has sido tú, abre este enlace y elige una nueva:',
+    },
+    { tipo: 'boton', texto: 'Elegir una contraseña nueva', enlace },
+    { tipo: 'destacado', texto: 'El enlace dura 15 minutos y vale una sola vez.' },
+    {
+      tipo: 'parrafo',
+      texto:
+        'Ten el móvil cerca, porque también te pedirá el código. Si no lo tienes, sirve uno de tus códigos de recuperación.',
+    },
+    { tipo: 'datos', lineas: [escribirCuando(cuando)] },
+    {
+      tipo: 'parrafo',
+      texto:
+        '¿No has sido tú? No tienes que hacer nada: tu contraseña sigue siendo la misma y, sin tu código, este enlace no sirve. No se lo pases a nadie.',
+    },
+  ]);
 }
 
 export function escribirAviso(
@@ -98,16 +107,13 @@ export function escribirAviso(
   { cuando, navegador }: Detalles,
 ): Omit<Carta, 'para'> {
   const { asunto, quePasa, siNoHaSidoElla } = AVISOS[tipo];
-  const datos = [escribirCuando(cuando)];
-  if (navegador !== undefined) datos.push(`Desde: ${describirDispositivo(navegador)}`);
-  const parrafos = [
-    'Hola:',
-    quePasa,
-    datos.join('\n'),
-    `¿No has sido tú? ${siNoHaSidoElla}`,
-    FIRMA,
-  ];
-  return { asunto, texto: parrafos.join('\n\n') };
+  const lineas = [escribirCuando(cuando)];
+  if (navegador !== undefined) lineas.push(`Desde: ${describirDispositivo(navegador)}`);
+  return maquetarCarta(asunto, [
+    { tipo: 'parrafo', texto: quePasa },
+    { tipo: 'datos', lineas },
+    { tipo: 'parrafo', texto: `¿No has sido tú? ${siNoHaSidoElla}` },
+  ]);
 }
 
 function escribirCuando(cuando: Date): string {

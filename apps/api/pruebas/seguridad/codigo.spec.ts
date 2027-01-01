@@ -82,10 +82,36 @@ it('el mismo código no sirve otra vez, y el siguiente sí', async () => {
   const paso = await pedirPaso();
   const repetido = await escribirCodigo(codigo, paso);
   expect(repetido.status).toBe(401);
-  expect(repetido.body.codigo).toBe('CODIGO_NO_VALIDO');
+  expect(repetido.body).toMatchObject({
+    codigo: 'CODIGO_YA_USADO',
+    mensaje: 'Ese código ya se ha usado. Espera al siguiente, tarda menos de 30 segundos.',
+  });
 
   api.pasar(INTERVALO);
   expect((await escribirCodigo(codigoActual(), paso)).status).toBe(204);
+});
+
+it('sin haber acertado la contraseña, nada dice que un código ya se ha usado', async () => {
+  const codigo = codigoActual();
+  await escribirCodigo(codigo, await pedirPaso());
+  const fallida = await api.enviar('/acceso/entrar', {
+    correo: api.usuaria.correo,
+    contrasena: 'cinco patos en bicicleta',
+  });
+
+  expect(fallida.headers['set-cookie']).toBeUndefined();
+  for (const probado of [codigo, otroCodigo(codigo)]) {
+    expect((await escribirCodigo(probado)).body.codigo).toBe('PASO_CADUCADO');
+  }
+});
+
+it('un código ya usado también cuenta como intento', async () => {
+  const codigo = codigoActual();
+  await escribirCodigo(codigo, await pedirPaso());
+  await escribirCodigo(codigo, await pedirPaso());
+
+  const { rows } = await api.base.query('SELECT fallos FROM accesos_pendientes');
+  expect(rows).toEqual([{ fallos: 1 }]);
 });
 
 it('el mismo código a la vez abre una sola sesión, con el mismo paso o con dos', async () => {

@@ -4,7 +4,12 @@ import { abrirServidorSmtp } from '../../../pruebas/apoyo/servidor-smtp.js';
 import { type Entorno, leerEntorno } from '../../configuracion/entorno.js';
 import { CorreoPorSmtp } from './correo-por-smtp.js';
 
-const CARTA = { para: 'vera@ejemplo.test', asunto: 'Aviso', texto: 'Una línea' };
+const CARTA = {
+  para: 'vera@ejemplo.test',
+  asunto: 'Aviso',
+  texto: 'Una línea',
+  html: '<p>Una línea</p>',
+};
 
 let smtp: Awaited<ReturnType<typeof abrirServidorSmtp>>;
 let entorno: Entorno;
@@ -26,26 +31,27 @@ beforeEach(async () => {
 
 afterEach(() => smtp.cerrar());
 
-it('entrega la carta como texto, con el remitente de la configuración', async () => {
+it('entrega la carta en texto y en HTML, con el remitente de la configuración', async () => {
   await new CorreoPorSmtp(entorno).enviar(CARTA);
 
   expect(smtp.recibido).toContain('MAIL FROM:<oficina@ejemplo.test>');
   expect(smtp.recibido).toContain('RCPT TO:<vera@ejemplo.test>');
-  expect(smtp.recibido.join('\n')).toContain('Content-Type: text/plain');
-  expect(smtp.recibido.join('\n')).not.toContain('text/html');
+  const todo = smtp.recibido.join('\n');
+  expect(todo).toContain('Content-Type: multipart/alternative');
+  expect(todo.indexOf('Content-Type: text/plain')).toBeLessThan(
+    todo.indexOf('Content-Type: text/html'),
+  );
 });
 
-it('un salto de línea o HTML no añaden cabeceras, destinatarios ni formato', async () => {
+it('un salto de línea en el asunto no añade cabeceras ni destinatarios', async () => {
   await new CorreoPorSmtp(entorno).enviar({
     ...CARTA,
     asunto: 'Aviso\r\nBcc: leo@ejemplo.test',
-    texto: '<img src=x>',
   });
 
   const todo = smtp.recibido.join('\n');
   expect(todo).not.toMatch(/^Bcc:/im);
   expect(smtp.recibido.filter((orden) => orden.startsWith('RCPT'))).toHaveLength(1);
-  expect(todo).toContain('Content-Type: text/plain');
 });
 
 it('si el servidor no cifra y no es de este equipo, no envía nada', async () => {

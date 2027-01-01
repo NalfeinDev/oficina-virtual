@@ -105,12 +105,21 @@ export const FALLOS = {
     explicacion: 'Tu cuenta ya está lista. ¿Sin códigos de recuperación? Créalos en Configuración.',
     boton: 'Ir a la oficina',
   },
-  recuperarEnObras: {
-    quien: 'tecnico',
-    escena: 'ignacio-mantenimiento',
-    frase: 'Estoy montando esta parte. En mi ordenador ya funciona.',
-    explicacion: 'Si no recuerdas la contraseña, escríbeme y te ayudo a entrar.',
-    boton: 'Volver',
+  correoEnviado: {
+    quien: 'correo',
+    escena: 'clara-avion',
+    frase: '¡Allá va! Mira tu correo en un minuto, y también en el spam.',
+    explicacion:
+      'Si ese correo es el de tu cuenta, te llegará un enlace. Dura 15 minutos y vale una sola vez.',
+    boton: 'Volver a entrar',
+  },
+  contrasenaCambiada: {
+    quien: 'hogar',
+    escena: 'vera-llave',
+    frase: 'Cerradura nueva. Con la llave vieja ya no entra nadie.',
+    explicacion:
+      'Se han cerrado todas las sesiones. Entra con la contraseña nueva y el próximo código.',
+    boton: 'Ir a entrar',
   },
 } as const satisfies Record<string, FichaDeFallo>;
 

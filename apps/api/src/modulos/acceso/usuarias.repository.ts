@@ -58,7 +58,10 @@ export class UsuariasRepository {
     });
   }
 
-  async leerSegundoFactor(usuariaId: string, transaccion: Transaccion): Promise<SegundoFactor> {
+  async leerSegundoFactor(
+    usuariaId: string,
+    transaccion: Transaccion = this.prisma,
+  ): Promise<SegundoFactor> {
     const { totpCifrado, totpUltimoIntervalo } = await transaccion.usuaria.findUniqueOrThrow({
       where: { id: usuariaId },
       select: { totpCifrado: true, totpUltimoIntervalo: true },

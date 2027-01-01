@@ -1,15 +1,25 @@
 import { cn } from 'cn';
 
-import { Ilustracion } from '../../../compartido/ilustraciones/Ilustracion';
-import { SOMBRA_DE_SILUETA } from '../../../compartido/ilustraciones/sombra';
-import { useEstaVisible } from '../../../compartido/movimiento/useEstaVisible';
+import { Ilustracion } from '../../compartido/ilustraciones/Ilustracion';
+import { SOMBRA_DE_SILUETA } from '../../compartido/ilustraciones/sombra';
+import { useEstaVisible } from '../../compartido/movimiento/useEstaVisible';
 import { GESTO } from './gesto';
-import { useGestoDeKiro } from './useGestoDeKiro';
+import { useGestoDeTaparse } from './useGestoDeTaparse';
 
 const VERSIONES = { 240: '1x', 480: '2x' };
 
-export function KiroAsomado({ debeTaparse = false }: { debeTaparse?: boolean }) {
-  const { gesto, estaTapado, estilo } = useGestoDeKiro(debeTaparse);
+interface PropiedadesPersonajeAsomado {
+  personaje: string;
+  tapado?: string;
+  debeTaparse?: boolean;
+}
+
+export function PersonajeAsomado({
+  personaje,
+  tapado,
+  debeTaparse = false,
+}: PropiedadesPersonajeAsomado) {
+  const { gesto, estaTapado, estilo } = useGestoDeTaparse(debeTaparse);
   const estaVisible = useEstaVisible();
 
   return (
@@ -31,8 +41,8 @@ export function KiroAsomado({ debeTaparse = false }: { debeTaparse?: boolean }) 
           }}
           className="relative isolate size-full origin-[50%_92%] animate-respirar motion-reduce:animate-none"
         >
-          <Postura imagen="kiro-asomado" seVe={!estaTapado} />
-          <Postura imagen="kiro-sinmirar" seVe={estaTapado} />
+          <Postura imagen={personaje} seVe={!estaTapado} />
+          {tapado && <Postura imagen={tapado} seVe={estaTapado} />}
         </div>
       </div>
     </div>
@@ -40,7 +50,7 @@ export function KiroAsomado({ debeTaparse = false }: { debeTaparse?: boolean }) 
 }
 
 interface PropiedadesPostura {
-  imagen: 'kiro-asomado' | 'kiro-sinmirar';
+  imagen: string;
   seVe: boolean;
 }
 

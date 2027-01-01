@@ -1,9 +1,9 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
-import { usePrefiereMenosMovimiento } from '../../../compartido/movimiento/usePrefiereMenosMovimiento';
+import { usePrefiereMenosMovimiento } from '../../compartido/movimiento/usePrefiereMenosMovimiento';
 import { GESTO } from './gesto';
 
-export function useGestoDeKiro(debeTaparse: boolean) {
+export function useGestoDeTaparse(debeTaparse: boolean) {
   const prefiereMenosMovimiento = usePrefiereMenosMovimiento();
   const gesto = useRef<HTMLDivElement>(null);
   const [estaTapado, setEstaTapado] = useState(debeTaparse);

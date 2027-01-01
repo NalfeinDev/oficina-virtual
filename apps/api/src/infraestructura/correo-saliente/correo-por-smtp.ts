@@ -33,11 +33,12 @@ export class CorreoPorSmtp extends CorreoSaliente {
     );
   }
 
-  async enviar({ para, asunto, texto }: Carta): Promise<void> {
+  async enviar({ para, asunto, texto, html }: Carta): Promise<void> {
     await this.#transporte.sendMail({
       to: { name: '', address: para },
       subject: asunto,
       text: texto,
+      html,
     });
   }
 }

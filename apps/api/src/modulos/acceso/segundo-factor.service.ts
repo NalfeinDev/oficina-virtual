@@ -7,7 +7,7 @@ import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { RecuperacionService } from './recuperacion.service.js';
 import { leerSecretoTotp, lugarEnLaCuenta } from './reglas/secreto-totp.js';
-import { buscarIntervalo } from './reglas/totp.js';
+import { buscarIntervalo, esElUltimoUsado } from './reglas/totp.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
 const CIFRAS_DEL_CODIGO_DEL_MOVIL = 6;
@@ -42,11 +42,22 @@ export class SegundoFactorService {
     return 'recuperacion';
   }
 
+  async acabaDeUsarse(usuariaId: string, codigo: string): Promise<boolean> {
+    return esElUltimoUsado({ codigo, ...(await this.#leer(usuariaId)) });
+  }
+
   async #gastarElDelMovil(
     usuariaId: string,
     codigo: string,
     transaccion: Transaccion,
   ): Promise<boolean> {
+    const segundoFactor = await this.#leer(usuariaId, transaccion);
+    const intervalo = buscarIntervalo({ codigo, ...segundoFactor }, this.reloj.ahora());
+    if (intervalo === undefined) return false;
+    return this.usuarias.gastarIntervalo(usuariaId, intervalo, transaccion);
+  }
+
+  async #leer(usuariaId: string, transaccion?: Transaccion) {
     const { totpCifrado, totpUltimoIntervalo } = await this.usuarias.leerSegundoFactor(
       usuariaId,
       transaccion,
@@ -56,11 +67,6 @@ export class SegundoFactorService {
       totpCifrado,
       this.entorno.CLAVES_DE_CIFRADO,
     );
-    const intervalo = buscarIntervalo(
-      { codigo, secreto, ultimoIntervalo: totpUltimoIntervalo },
-      this.reloj.ahora(),
-    );
-    if (intervalo === undefined) return false;
-    return this.usuarias.gastarIntervalo(usuariaId, intervalo, transaccion);
+    return { secreto, ultimoIntervalo: totpUltimoIntervalo };
   }
 }

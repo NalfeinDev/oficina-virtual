@@ -45,7 +45,8 @@ const ESCENA_DE_CADA_FALLO: [Fallo, NombreDeEscena][] = [
   ['sinPermiso', 'vera-candado'],
   ['sesionCaducada', 'vera-dormida'],
   ['falloNuestro', 'ignacio-caido'],
-  ['recuperarEnObras', 'ignacio-mantenimiento'],
+  ['correoEnviado', 'clara-avion'],
+  ['contrasenaCambiada', 'vera-llave'],
 ];
 
 it('ninguna pantalla repite dibujo', () => {
@@ -74,10 +75,14 @@ describe.each([
     expect(buscarRetratos(screen.getByText(nombre))).toEqual([nombre.toLowerCase()]);
   });
 
-  it.each(['falloNuestro', 'recuperarEnObras'] as const)('«%s» lo firma Ignacio', (fallo) => {
+  it.each([
+    ['falloNuestro', 'Ignacio'],
+    ['correoEnviado', 'Clara'],
+    ['contrasenaCambiada', 'Vera'],
+  ] as const)('«%s» lo firma %s', (fallo, nombre) => {
     render(<Pantalla fallo={fallo} alPulsar={() => {}} />);
 
-    expect(screen.getByText('Ignacio')).toBeVisible();
+    expect(screen.getByText(nombre)).toBeVisible();
   });
 
   it('lo que se dice va sin comillas', () => {

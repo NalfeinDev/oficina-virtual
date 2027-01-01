@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { simularPreferenciaDeMovimiento } from '../../../pruebas/movimiento-de-prueba';
+import { simularPreferenciaDeMovimiento } from '../../pruebas/movimiento-de-prueba';
 import { GESTO } from './gesto';
-import { useGestoDeKiro } from './useGestoDeKiro';
+import { useGestoDeTaparse } from './useGestoDeTaparse';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -12,14 +12,14 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const pintar = () => renderHook(useGestoDeKiro, { initialProps: false });
+const pintar = () => renderHook(useGestoDeTaparse, { initialProps: false });
 const esperar = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 it.each([
   ['taparse', true],
   ['destaparse', false],
 ] as const)('al %s baja, cambia de imagen en lo más bajo y sube', async (gesto, debeTaparse) => {
-  const { result, rerender } = renderHook(useGestoDeKiro, { initialProps: !debeTaparse });
+  const { result, rerender } = renderHook(useGestoDeTaparse, { initialProps: !debeTaparse });
   const { bajarEnMs, subirEnMs } = GESTO[gesto];
 
   rerender(debeTaparse);

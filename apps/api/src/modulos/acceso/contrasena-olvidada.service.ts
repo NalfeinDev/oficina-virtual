@@ -68,15 +68,15 @@ export class ContrasenaOlvidadaService {
     );
   }
 
+  async comprobarEnlace(secreto: string, { ip }: OrigenDeLaPeticion): Promise<void> {
+    await this.#exigirEnlace(secreto, ip);
+  }
+
   async restablecer(
     { secreto, codigo, contrasena }: Restablecer,
     { ip, peticionId }: OrigenDeLaPeticion,
   ): Promise<void> {
-    const enlace = await this.intentos.intentar(this.intentos.contadoresDeLaIp(ip), () =>
-      this.enlaces.reconocer(secreto, 'recuperar_contrasena'),
-    );
-    if (!enlace) throw new ErrorDeDominio('ENLACE_NO_VALIDO');
-
+    const enlace = await this.#exigirEnlace(secreto, ip);
     const { usuariaId } = enlace;
     const datos = await this.usuarias.leerPresentacion(usuariaId);
     await this.contrasenaNueva.exigirQueSeaSegura(contrasena, datos);
@@ -94,6 +94,14 @@ export class ContrasenaOlvidadaService {
     if (!medio) await this.#rechazar(usuariaId, peticionId);
     this.avisos.avisar(usuariaId, 'contrasena_cambiada');
     if (medio === 'recuperacion') this.avisos.avisar(usuariaId, 'codigo_de_recuperacion_usado');
+  }
+
+  async #exigirEnlace(secreto: string, ip: string): Promise<EnlaceVivo> {
+    const enlace = await this.intentos.intentar(this.intentos.contadoresDeLaIp(ip), () =>
+      this.enlaces.reconocer(secreto, 'recuperar_contrasena'),
+    );
+    if (!enlace) throw new ErrorDeDominio('ENLACE_NO_VALIDO');
+    return enlace;
   }
 
   async #prepararCarta(usuariaId: string, correo: string): Promise<Carta> {

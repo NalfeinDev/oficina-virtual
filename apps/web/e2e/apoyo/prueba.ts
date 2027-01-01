@@ -1,12 +1,22 @@
 import { test as pruebaBase } from '@playwright/test';
 
 import { ApiDePruebas } from './api.js';
+import { BuzonDeCorreo } from './buzon.js';
 import { prepararCookieDeSesion, reutilizarOCrearCuenta } from './cuenta.js';
 
-export const prueba = pruebaBase.extend<{ api: ApiDePruebas }>({
-  api: [
+export const prueba = pruebaBase.extend<{ api: ApiDePruebas; buzon: BuzonDeCorreo }>({
+  buzon: [
     // oxlint-disable-next-line no-empty-pattern -- Playwright exige desestructurar aunque no se use nada
     async ({}, usar) => {
+      const buzon = new BuzonDeCorreo();
+      await buzon.abrir();
+      await usar(buzon);
+      await buzon.cerrar();
+    },
+    { auto: true },
+  ],
+  api: [
+    async ({ buzon: _buzon }, usar) => {
       const api = new ApiDePruebas();
       try {
         await api.arrancar();

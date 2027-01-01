@@ -83,7 +83,8 @@ export class CodigoService {
     await this.pasos.sumarFallo(paso);
     const { peticionId } = origen;
     await this.auditoria.anotar(usuariaId, { accion: 'entrar', resultado: 'fallido', peticionId });
-    throw new ErrorDeDominio('CODIGO_NO_VALIDO');
+    const yaSeHaUsado = await this.segundoFactor.acabaDeUsarse(usuariaId, codigo);
+    throw new ErrorDeDominio(yaSeHaUsado ? 'CODIGO_YA_USADO' : 'CODIGO_NO_VALIDO');
   }
 
   #abrir(entrada: EntradaConCodigo): Promise<AccesoAbierto | undefined> {

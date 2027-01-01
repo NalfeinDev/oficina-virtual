@@ -12,6 +12,7 @@ import {
   simularSesion,
   sinConexion,
 } from '../pruebas/api-simulada';
+import { mirarAKiro } from '../pruebas/mirar-a-kiro';
 import { pintarRutas } from '../pruebas/pintar-rutas';
 
 vi.mock(import('./PaginaOficina'), () => ({ PaginaOficina: () => <h1>La oficina</h1> }));
@@ -37,12 +38,6 @@ async function llegarAlCodigo() {
   await escribirContrasena();
   await screen.findByRole('heading', { name: 'Confirma que eres tú' });
   return pintado;
-}
-
-function mirarAKiro() {
-  const posturas = [...document.querySelectorAll<HTMLImageElement>('img[src*="/entrada/"]')];
-  const visibles = posturas.filter((postura) => !postura.classList.contains('opacity-0'));
-  return visibles.map(({ src }) => /kiro-\w+/.exec(src)?.[0]);
 }
 
 describe('Kiro, asomado a la tarjeta', () => {
@@ -200,8 +195,8 @@ describe('correo y contraseña', () => {
     expect(campoCorreo()).toHaveValue(CORREO);
 
     await userEvent.click(screen.getByRole('link', { name: 'He olvidado la contraseña' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('escríbeme y te ayudo');
-    await userEvent.click(screen.getByRole('button', { name: 'Volver' }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('¿Has olvidado');
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a entrar' }));
     expect(enrutador.state.location.pathname).toBe('/entrar');
   });
 });

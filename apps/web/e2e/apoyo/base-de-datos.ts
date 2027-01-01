@@ -21,8 +21,11 @@ export default async function prepararBaseDeDatos() {
     .withWaitStrategy('postgres-1', Wait.forHealthCheck())
     .up(['postgres']);
 
-  const puerto = entorno.getContainer('postgres-1').getMappedPort(PUERTO_DE_POSTGRES);
-  Object.assign(process.env, secretos, { BD_PUERTO: String(puerto) });
+  const contenedor = entorno.getContainer('postgres-1');
+  Object.assign(process.env, secretos, {
+    BD_PUERTO: String(contenedor.getMappedPort(PUERTO_DE_POSTGRES)),
+    CONTENEDOR_DE_LA_BASE: contenedor.getId(),
+  });
   await promisify(execFile)('node', ['herramientas/src/prisma.ts', 'migrate', 'deploy'], {
     cwd: RAIZ_DEL_REPOSITORIO,
   });

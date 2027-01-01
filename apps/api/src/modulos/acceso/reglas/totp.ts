@@ -3,6 +3,8 @@ import { Secret, TOTP } from 'otpauth';
 
 const INTERVALOS_DE_DESFASE = 1;
 const BYTES_DEL_SECRETO = 20;
+const SEGUNDOS_DE_UN_INTERVALO = 30;
+const MS_DE_UN_INTERVALO = SEGUNDOS_DE_UN_INTERVALO * 1000;
 
 interface DestinoDelSecreto {
   issuer?: string;
@@ -30,6 +32,12 @@ export function buscarIntervalo(
   return desfase === null ? undefined : BigInt(totp.counter({ timestamp }) + desfase);
 }
 
+export function esElUltimoUsado({ codigo, secreto, ultimoIntervalo }: CodigoRecibido): boolean {
+  if (ultimoIntervalo === null) return false;
+  const timestamp = Number(ultimoIntervalo) * MS_DE_UN_INTERVALO;
+  return crearTotp(secreto).validate({ token: codigo, timestamp, window: 0 }) !== null;
+}
+
 export function crearSecretoTotp(): string {
   return new Secret({ size: BYTES_DEL_SECRETO }).base32;
 }
@@ -49,6 +57,6 @@ export function crearTotp(secreto: string, destino: DestinoDelSecreto = {}): TOT
     secret: Secret.fromBase32(secreto),
     algorithm: 'SHA1',
     digits: 6,
-    period: 30,
+    period: SEGUNDOS_DE_UN_INTERVALO,
   });
 }
