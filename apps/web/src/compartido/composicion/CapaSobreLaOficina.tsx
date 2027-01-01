@@ -8,10 +8,15 @@ import { FondoDeLaOficina } from './FondoDeLaOficina';
 
 interface PropiedadesCapaSobreLaOficina {
   tituladaPor: string;
+  alCancelar?: () => void;
   children: ReactNode;
 }
 
-export function CapaSobreLaOficina({ tituladaPor, children }: PropiedadesCapaSobreLaOficina) {
+export function CapaSobreLaOficina({
+  tituladaPor,
+  alCancelar,
+  children,
+}: PropiedadesCapaSobreLaOficina) {
   const capa = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -24,12 +29,23 @@ export function CapaSobreLaOficina({ tituladaPor, children }: PropiedadesCapaSob
     <dialog
       ref={capa}
       aria-labelledby={tituladaPor}
-      onKeyDown={guardarseLasTeclas}
+      onKeyDown={(evento) => {
+        guardarseLasTeclas(evento);
+        if (evento.key === 'Escape') alCancelar?.();
+      }}
       onKeyUp={(evento) => evento.stopPropagation()}
+      onCancel={(evento) => {
+        evento.preventDefault();
+        alCancelar?.();
+      }}
       onClose={({ currentTarget }) => {
         if (!currentTarget.open) currentTarget.showModal();
+        alCancelar?.();
       }}
-      className={cn(SOBRE_LA_OFICINA, 'fixed inset-0 m-0 size-full max-h-none max-w-none')}
+      className={cn(
+        SOBRE_LA_OFICINA,
+        'fixed inset-0 m-0 size-full max-h-none max-w-none overflow-y-auto',
+      )}
     >
       <FondoDeLaOficina />
       {children}

@@ -6,11 +6,12 @@ import { cn } from 'cn';
 import { BotonDeCopiar } from '../copiar/BotonDeCopiar';
 import { Casilla } from '../formularios/Casilla';
 import { Button } from '../interfaz/button';
+import { TextoSegunAncho } from '../composicion/TextoSegunAncho';
 import { MarcoDeAcceso } from '../composicion/MarcoDeAcceso';
 import { useGuardarLosCodigos } from './useGuardarLosCodigos';
 
 interface PropiedadesGuardarLosCodigos {
-  titulo: string;
+  titulo: ReactNode;
   frase: string;
   encabezado?: ReactNode;
   enfocaElTitulo?: boolean | undefined;
@@ -38,18 +39,21 @@ export function GuardarLosCodigos({
       frase={frase}
       enfocaElTitulo={enfocaElTitulo}
     >
-      <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-6 gap-y-2 font-mono text-base">
+      <ul className="font-mono text-sm leading-6 [columns:2_7.5rem] gap-x-4 md:grid md:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] md:gap-x-6 md:gap-y-2 md:text-base">
         {codigos.map((codigo) => (
           <li key={codigo} className="select-all">
             {codigo}
           </li>
         ))}
       </ul>
-      <p className="text-base leading-6 text-balance">
+      <p className="text-base leading-6 md:text-balance">
         Guárdalos en papel o en el ordenador, no en el móvil.
       </p>
       <div className="-mx-4 flex flex-wrap justify-between">
-        <BotonDeCopiar texto={codigos.join('\n')} etiqueta="Copiar los códigos" />
+        <BotonDeCopiar
+          texto={codigos.join('\n')}
+          etiqueta={<TextoSegunAncho enMovil="Copiar" enOrdenador="Copiar los códigos" />}
+        />
         <Button variant="suave" onClick={descargar}>
           <Download aria-hidden className="size-4" />
           Descargar

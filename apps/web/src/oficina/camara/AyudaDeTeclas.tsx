@@ -12,7 +12,7 @@ const TECLAS = [
 export function AyudaDeTeclas() {
   return (
     <>
-      <Button variant="flotante" popoverTarget={ID_DE_LA_AYUDA}>
+      <Button variant="flotante" className="tactil:hidden" popoverTarget={ID_DE_LA_AYUDA}>
         Teclas
       </Button>
       <div

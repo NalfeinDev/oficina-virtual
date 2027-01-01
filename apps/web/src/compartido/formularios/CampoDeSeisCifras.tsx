@@ -60,7 +60,7 @@ export function CampoDeSeisCifras({
             onChange={apuntar}
             onBlur={alPerderElFoco}
             onSelect={llevarElCursorAlFinal}
-            className="absolute inset-0 size-full scroll-mb-40 bg-transparent text-lg text-transparent caret-transparent outline-none selection:bg-transparent selection:text-transparent autofill:bg-clip-text autofill:filter-none autofill:[-webkit-text-fill-color:transparent]"
+            className="absolute inset-0 size-full md:scroll-mb-40 bg-transparent text-lg text-transparent caret-transparent outline-none selection:bg-transparent selection:text-transparent autofill:bg-clip-text autofill:filter-none autofill:[-webkit-text-fill-color:transparent]"
           />
           {CASILLAS.map((casilla) => (
             <span
@@ -70,7 +70,7 @@ export function CampoDeSeisCifras({
               data-actual={casilla === actual || undefined}
               className={cn(
                 'pointer-events-none relative flex min-w-0 flex-1 items-center justify-center rounded-pequenio border border-borde-campo bg-campo text-3xl font-bold tabular-nums outline-principal transition-colors nth-4:mr-2 motion-reduce:transition-none',
-                'group-focus-within:data-actual:border-principal group-focus-within:data-actual:outline-3',
+                'group-focus-within:data-actual:border-principal group-focus-within:data-actual:outline-3 group-focus-within:data-actual:-outline-offset-3 md:group-focus-within:data-actual:outline-offset-0',
                 'group-has-aria-invalid:border-peligro group-has-aria-invalid:inset-ring group-has-aria-invalid:inset-ring-peligro',
                 estaComprobando && 'animate-pulse bg-apagado motion-reduce:animate-none',
               )}

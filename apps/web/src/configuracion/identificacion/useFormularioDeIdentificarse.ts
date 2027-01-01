@@ -9,9 +9,17 @@ import { useEnvioDelCodigo } from '../../compartido/formularios/useEnvioDelCodig
 import { useMedioDelCodigo } from '../../compartido/formularios/useMedioDelCodigo';
 import { useIdentificarse } from './useIdentificarse';
 
-export function useFormularioDeIdentificarse(alIdentificarse: () => void) {
+interface AlIdentificarse {
+  alIdentificarse: () => void;
+  antesDeVolverALaContrasena?: () => void;
+}
+
+export function useFormularioDeIdentificarse({
+  alIdentificarse,
+  antesDeVolverALaContrasena,
+}: AlIdentificarse) {
   const { medio, cambiarDeMedio } = useMedioDelCodigo();
-  const { control, register, handleSubmit, setFocus, resetField, formState } = useForm({
+  const { control, register, handleSubmit, setFocus, resetField, trigger, formState } = useForm({
     resolver: zodResolver(esquemaIdentificarse),
     defaultValues: { contrasena: '', codigo: '' },
   });
@@ -34,6 +42,7 @@ export function useFormularioDeIdentificarse(alIdentificarse: () => void) {
           onError: (fallo) => {
             alFallar(fallo);
             if (tieneCodigo(fallo, 'IDENTIFICACION_NO_VALIDA')) {
+              antesDeVolverALaContrasena?.();
               setFocus('contrasena', { shouldSelect: true });
             }
           },
@@ -45,6 +54,8 @@ export function useFormularioDeIdentificarse(alIdentificarse: () => void) {
     control,
     register,
     enviar,
+    comprobarLaContrasena: () => trigger('contrasena', { shouldFocus: true }),
+    irAlCodigo: () => setFocus('codigo'),
     estaEnviando: isPending,
     haFallado: haRechazadoElCodigo(error),
     errorDeLaContrasena: errors.contrasena?.message,

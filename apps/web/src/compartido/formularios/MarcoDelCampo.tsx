@@ -2,6 +2,7 @@ import { cn } from 'cn';
 import { type ReactNode, useId } from 'react';
 
 import { MensajeDelCampo } from './MensajeDelCampo';
+import { useALaVista } from './useALaVista';
 
 interface EnlacesDelCampo {
   id: string;
@@ -10,7 +11,7 @@ interface EnlacesDelCampo {
 }
 
 export interface TextosDelCampo {
-  etiqueta: string;
+  etiqueta: ReactNode;
   etiquetaOculta?: boolean | undefined;
   ayuda?: string | undefined;
   error?: string | undefined;
@@ -32,7 +33,7 @@ export function MarcoDelCampo({
   const idError = `${id}-error`;
 
   return (
-    <div className="flex flex-col">
+    <div {...useALaVista(error)} className="flex scroll-my-4 flex-col">
       <label
         htmlFor={id}
         className={etiquetaOculta ? 'sr-only' : 'mb-2 text-base leading-6 font-bold'}

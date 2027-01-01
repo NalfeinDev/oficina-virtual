@@ -13,7 +13,8 @@ import { pintarRutas } from '../pruebas/pintar-rutas';
 
 vi.mock(import('./PaginaOficina'), () => ({ PaginaOficina: () => <h1>La oficina</h1> }));
 
-const pulsar = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+const pulsar = async (name: string | RegExp) =>
+  userEvent.click(await screen.findByRole('button', { name }));
 
 async function entrarConUnoDeRecuperacion(quedanCodigosDeRecuperacion: number) {
   simularSesion(responderCon({ ...SESION, quedanCodigosDeRecuperacion }));

@@ -16,7 +16,7 @@ export function AvisoDeQueSePierde({ alSalir, alVolver }: PropiedadesAvisoDeQueS
       <p
         ref={aviso}
         tabIndex={-1}
-        className="text-center text-base font-bold text-balance outline-none"
+        className="text-center text-base font-bold md:text-balance outline-none"
       >
         Se perderá lo que haya a medias sin guardar, también en las demás pestañas.
       </p>

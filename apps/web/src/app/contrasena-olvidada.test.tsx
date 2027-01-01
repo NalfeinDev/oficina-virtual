@@ -19,7 +19,7 @@ const CONTRASENA = 'siete barcos de papel';
 
 const titulo = () => screen.findByRole('heading', { level: 1 });
 const campoCorreo = () => screen.getByLabelText('Correo');
-const campoContrasena = () => screen.findByLabelText('Contraseña');
+const campoContrasena = () => screen.findByLabelText(/^Contraseña nueva/);
 const campoCodigo = () => screen.getByLabelText('Código de 6 cifras');
 const pulsar = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
 

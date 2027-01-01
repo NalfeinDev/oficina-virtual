@@ -37,11 +37,11 @@ export function FormularioDelCodigo({ formulario, alVolver }: PropiedadesFormula
         </CampoConAviso>
         <BotonDeEntrar estaEnviando={estaEnviando} error={error} olvidarError={olvidarError} />
       </form>
-      <div className="grid grid-cols-2 gap-2">
-        <Button variant="suave" className="px-2" onClick={formulario.cambiarDeMedio}>
+      <div className="flex flex-col items-center md:grid md:grid-cols-2 md:items-stretch md:gap-2">
+        <Button variant="suave" className="md:px-2" onClick={formulario.cambiarDeMedio}>
           {CAMBIAR_DE_MEDIO[formulario.medio]}
         </Button>
-        <Button variant="suave" className="px-2" onClick={alVolver}>
+        <Button variant="suave" className="md:px-2" onClick={alVolver}>
           Volver
         </Button>
       </div>

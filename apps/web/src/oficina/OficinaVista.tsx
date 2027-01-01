@@ -40,6 +40,7 @@ export function OficinaVista({ elegido, claveDelViaje, alElegir }: PropiedadesOf
         <OficinaEn3D
           elegido={elegido}
           claveDelViaje={claveDelViaje}
+          barra={lista.barra}
           tapadoALaIzquierda={lista.pixelesOcupados}
           alElegir={alElegir}
           alVerTodo={verTodo}

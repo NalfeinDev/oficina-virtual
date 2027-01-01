@@ -11,7 +11,7 @@ export function Casilla({ etiqueta, ...propiedades }: PropiedadesCasilla) {
   return (
     <label
       htmlFor={id}
-      className="flex min-h-toque cursor-pointer items-center gap-2 text-base leading-6 text-balance"
+      className="flex min-h-toque cursor-pointer items-center gap-2 text-base leading-6 md:text-balance"
     >
       <span className="relative flex size-6 shrink-0">
         <input

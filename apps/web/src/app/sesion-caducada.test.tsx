@@ -47,8 +47,7 @@ afterEach(() => canal.close());
 
 // oxlint-disable-next-line unicorn/require-post-message-target-origin -- BroadcastChannel no admite destino
 const contarDesdeOtraPestana = (suceso: string) => canal.postMessage({ suceso, de: 'otra' });
-const campoNuevo = () =>
-  screen.findByLabelText('Contraseña', { selector: '[autocomplete=new-password]' });
+const campoNuevo = () => screen.findByLabelText(/^Contraseña nueva/);
 const tarjeta = () => screen.findByRole('dialog', { name: /hay que volver a entrar/ });
 const enLaTarjeta = async () => within(await tarjeta());
 const noHayTarjeta = () => waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());

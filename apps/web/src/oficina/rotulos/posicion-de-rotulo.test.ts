@@ -3,11 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { VistaDeLaOficina } from '../camara/vista';
 import { LUGARES_CON_ROTULO } from './lugares-con-rotulo';
-import { asomaEnLaVentana, situarRotulo } from './posicion-de-rotulo';
+import { asomaEnLaVentana, cabeALaVista, situarRotulo } from './posicion-de-rotulo';
 
 const VENTANA = { width: 1440, height: 900 };
 
-describe('asomarse a la ventana', () => {
+const SIN_BARRA = { ancho: 0, alto: 0 };
+const BARRA = { ancho: 304, alto: 80 };
+
+describe('asomarse a la ventana, en ordenador', () => {
   it.each([
     [0, 450, true],
     [-81, 450, true],
@@ -20,6 +23,29 @@ describe('asomarse a la ventana', () => {
     [700, 940, false],
   ])('un rótulo completo en %i, %i: %s', (x, y, asoma) => {
     expect(asomaEnLaVentana({ x, y }, 'completo', VENTANA)).toBe(asoma);
+  });
+});
+
+describe('caber a la vista, en el móvil', () => {
+  it.each([
+    [82, 450, true],
+    [81, 450, false],
+    [1358, 450, true],
+    [1359, 450, false],
+    [700, 40, true],
+    [700, 39, false],
+    [700, 900, true],
+    [700, 901, false],
+  ])('un rótulo completo en %i, %i: %s', (x, y, cabe) => {
+    expect(cabeALaVista({ x, y }, 'completo', VENTANA, SIN_BARRA)).toBe(cabe);
+  });
+
+  it.each([
+    [385, 119, false],
+    [386, 119, true],
+    [385, 120, true],
+  ])('con la barra arriba, en %i, %i: %s', (x, y, cabe) => {
+    expect(cabeALaVista({ x, y }, 'completo', VENTANA, BARRA)).toBe(cabe);
   });
 });
 

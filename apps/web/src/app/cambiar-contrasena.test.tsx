@@ -56,7 +56,7 @@ const pulsar = async (name: string) => userEvent.click(await screen.findByRole('
 const dialogo = () => screen.findByRole('alertdialog', { name: 'Confirma que eres tú' });
 const enElDialogo = async () => within(await dialogo());
 const noHayDialogo = () => waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-const campoNuevo = () => screen.findByLabelText('Contraseña', { selector: 'input' });
+const campoNuevo = () => screen.findByLabelText(/^Contraseña nueva/);
 const campoActual = async () => (await enElDialogo()).getByLabelText('Tu contraseña de ahora');
 const campoDelCodigo = async () => (await enElDialogo()).getByLabelText('Código de 6 cifras');
 const aviso = async () => (await enElDialogo()).findByRole('alert');

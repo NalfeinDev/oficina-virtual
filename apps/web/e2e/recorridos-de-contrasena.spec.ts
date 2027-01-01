@@ -15,8 +15,8 @@ const COOKIE_QUE_SOLO_EVITA_AVISOS = '__Host-conocido';
 const pulsar = (page: Page, name: string) => page.getByRole('button', { name }).click();
 const titulo = (page: Page) => page.getByRole('heading', { level: 1 });
 
-async function revisarPantalla(page: Page, texto: string) {
-  await expect(titulo(page)).toContainText(texto);
+async function revisarPantalla(page: Page, texto: string | RegExp) {
+  await expect(page.getByRole('heading', { level: 1, name: texto })).toBeVisible();
   await comprobarQueCabe(page);
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 }
@@ -24,7 +24,7 @@ async function revisarPantalla(page: Page, texto: string) {
 async function pedirEnlace(page: Page, correo = CORREO) {
   await page.goto('/entrar');
   await page.getByRole('link', { name: 'He olvidado la contraseña' }).click();
-  await revisarPantalla(page, '¿Has olvidado la contraseña?');
+  await revisarPantalla(page, /^(Contraseña olvidada|¿Has olvidado la contraseña\?)$/);
   await page.getByLabel('Correo').fill(correo);
   await pulsar(page, 'Enviarme el enlace');
   await revisarPantalla(page, 'Si ese correo es el de tu cuenta');
@@ -60,7 +60,7 @@ prueba(
 
     await revisarPantalla(page, 'Elige otra contraseña');
     await expect(page).toHaveURL('/restablecer');
-    await page.getByLabel('Contraseña', { exact: true }).fill(NUEVA);
+    await page.getByLabel(/^Contraseña/).fill(NUEVA);
     const codigo = calcularCodigoSiguiente(secreto);
     await page.getByLabel('Código de 6 cifras').fill(codigo);
     await pulsar(page, 'Cambiar la contraseña');
@@ -101,7 +101,7 @@ prueba(
   async ({ page, buzon }) => {
     const { codigos } = await crearCuenta();
     await page.goto(await recibirEnlace(page, buzon));
-    await page.getByLabel('Contraseña', { exact: true }).fill(NUEVA);
+    await page.getByLabel(/^Contraseña/).fill(NUEVA);
     await expect(page.locator('img[src*="kiro-sinmirar"]')).toHaveCSS('opacity', '1');
     await page.getByLabel('Código de 6 cifras').fill('000000');
     await pulsar(page, 'Cambiar la contraseña');
@@ -110,7 +110,7 @@ prueba(
       /no es correcto o ya se ha usado/,
     );
     await expect(page.getByLabel('Código de 6 cifras')).toBeFocused();
-    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue(NUEVA);
+    await expect(page.getByLabel(/^Contraseña/)).toHaveValue(NUEVA);
     await comprobarQueCabe(page);
     expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 

@@ -1,3 +1,4 @@
+import { TextoSegunAncho } from '../../compartido/composicion/TextoSegunAncho';
 import type { AltaAbierta } from '@oficina/contratos/acceso/alta';
 import { useNavigate } from 'react-router';
 
@@ -32,7 +33,12 @@ export function PasosDelAlta({ cuenta, yaHabiaTerminado, alTerminar }: Propiedad
     return (
       <GuardarLosCodigos
         encabezado={<NumeroDePaso paso={3} />}
-        titulo="Guarda tus códigos de recuperación"
+        titulo={
+          <TextoSegunAncho
+            enMovil="Guarda tus códigos"
+            enOrdenador="Guarda tus códigos de recuperación"
+          />
+        }
         frase="¡Tu llave funciona! Son para entrar sin el móvil. Cada uno sirve una vez. No se vuelven a enseñar."
         textoDeSeguir="Ir a la oficina"
         codigos={terminar.data.codigos}
@@ -50,7 +56,9 @@ export function PasosDelAlta({ cuenta, yaHabiaTerminado, alTerminar }: Propiedad
     return (
       <AnadirElCodigo
         encabezado={<NumeroDePaso paso={2} />}
-        titulo="Añade el código a tu móvil"
+        titulo={
+          <TextoSegunAncho enMovil="Añade tu móvil" enOrdenador="Añade el código a tu móvil" />
+        }
         frase="Así, aunque alguien sepa tu contraseña, no entra."
         textoDeVolver="Elegir otra contraseña"
         secretoNuevo={elegir.data}

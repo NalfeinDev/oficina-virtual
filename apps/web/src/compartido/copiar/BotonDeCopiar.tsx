@@ -1,4 +1,5 @@
 import { Copy } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 import { Button } from '../interfaz/button';
 import { AVISOS_AL_COPIAR } from './avisos-al-copiar';
@@ -6,7 +7,7 @@ import { useCopiar } from './useCopiar';
 
 interface PropiedadesBotonDeCopiar {
   texto: string;
-  etiqueta: string;
+  etiqueta: ReactNode;
 }
 
 export function BotonDeCopiar({ texto, etiqueta }: PropiedadesBotonDeCopiar) {

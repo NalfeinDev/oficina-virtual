@@ -59,7 +59,7 @@ function FormularioDeContrasena({ formulario, motivo, alEscribir }: PropiedadesP
         noValidate
         onInput={alEscribir}
         onSubmit={(evento) => void enviar(evento)}
-        className="flex flex-col gap-6 justo:gap-4"
+        className="flex flex-col gap-4 md:gap-6 md:justo:gap-4"
       >
         <Campo
           etiqueta="Correo"

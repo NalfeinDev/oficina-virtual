@@ -38,16 +38,16 @@ export function TarjetaDeSesionCaducada({
       <TarjetaConPersonaje
         esDeCristal
         personaje={<Escena nombre={escena} />}
-        className="h-dvh grid-rows-[repeat(2,minmax(0,min(8rem,15dvh)))_auto] p-margen"
+        className="min-h-svh grid-rows-[repeat(2,min(8rem,15svh))_auto] p-margen md:h-dvh md:min-h-0 md:grid-rows-[repeat(2,minmax(0,min(8rem,15dvh)))_auto]"
       >
         <div className="mb-4 text-center">
-          <p className="text-xl leading-7 font-extrabold text-balance lateral:text-2xl lateral:leading-8">
+          <p className="text-xl leading-7 font-extrabold md:text-balance lateral:text-2xl lateral:leading-8">
             {frase}
           </p>
           <h2
             id={titulo}
             className={cn(
-              'mt-2 text-base leading-6 text-balance text-tinta-suave',
+              'mt-2 text-base leading-6 text-tinta-suave md:text-balance',
               paso !== 'contrasena' && 'sr-only',
             )}
           >

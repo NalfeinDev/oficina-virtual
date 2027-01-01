@@ -1,3 +1,5 @@
+import { TextoSegunAncho } from '../composicion/TextoSegunAncho';
+import type { ReactNode } from 'react';
 import { Check, CircleAlert } from 'lucide-react';
 import { useId, useState } from 'react';
 import {
@@ -16,6 +18,7 @@ interface PropiedadesCampoContrasenaNueva<Datos extends FieldValues> {
   name: FieldPath<Datos>;
   error: string | undefined;
   estaEnviando: boolean;
+  etiqueta?: ReactNode;
 }
 
 export function CampoContrasenaNueva<Datos extends FieldValues>({
@@ -23,6 +26,7 @@ export function CampoContrasenaNueva<Datos extends FieldValues>({
   name,
   error,
   estaEnviando,
+  etiqueta = <TextoSegunAncho enMovil="Contraseña nueva" enOrdenador="Contraseña" />,
 }: PropiedadesCampoContrasenaNueva<Datos>) {
   const idDeLaLinea = useId();
   const { field } = useController({ control, name });
@@ -34,7 +38,7 @@ export function CampoContrasenaNueva<Datos extends FieldValues>({
   return (
     <div>
       <CampoContrasena
-        etiqueta="Contraseña"
+        etiqueta={etiqueta}
         autoComplete="new-password"
         readOnly={estaEnviando}
         {...field}

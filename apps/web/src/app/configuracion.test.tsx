@@ -95,7 +95,8 @@ const leerLista = async (name: string) =>
   within(await lista(name))
     .getAllByRole('listitem')
     .map(({ textContent }) => textContent);
-const pulsar = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
+const pulsar = async (name: string | RegExp) =>
+  userEvent.click(await screen.findByRole('button', { name }));
 const dialogo = () => screen.getByRole('alertdialog');
 const pulsarEnElDialogo = (name: string) =>
   userEvent.click(within(dialogo()).getByRole('button', { name }));

@@ -30,7 +30,7 @@ export function Campo({
           <input
             {...enlaces}
             className={cn(
-              'min-h-control w-full scroll-mb-40 rounded-base border border-borde-campo bg-campo px-4 text-lg outline-principal transition-colors hover:bg-campo-encima focus-visible:border-principal focus-visible:outline-3 aria-invalid:border-peligro aria-invalid:inset-ring aria-invalid:inset-ring-peligro motion-reduce:transition-none',
+              'min-h-control w-full rounded-base border border-borde-campo bg-campo px-4 text-lg outline-principal transition-colors hover:bg-campo-encima focus-visible:border-principal focus-visible:outline-3 focus-visible:-outline-offset-3 md:scroll-mb-40 md:focus-visible:outline-offset-0 aria-invalid:border-peligro aria-invalid:inset-ring aria-invalid:inset-ring-peligro motion-reduce:transition-none',
               COMO_LOS_DEMAS_AL_AUTORRELLENAR,
               boton && 'pr-14',
               className,

@@ -1,3 +1,4 @@
+import { TextoSegunAncho } from '../../../compartido/composicion/TextoSegunAncho';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 
 import { elegirFalloDePantalla } from '../../../compartido/api/contar-fallos';
@@ -45,7 +46,12 @@ export function PaginaCambiarDeMovil() {
     return (
       <AnadirElCodigo
         enfocaElTitulo
-        titulo="Añade el código al móvil nuevo"
+        titulo={
+          <TextoSegunAncho
+            enMovil="Añade el móvil nuevo"
+            enOrdenador="Añade el código al móvil nuevo"
+          />
+        }
         frase="Hasta que lo compruebes aquí, sigue valiendo el de ahora."
         textoDeVolver="Cancelar"
         secretoNuevo={empezar.data.resultado}

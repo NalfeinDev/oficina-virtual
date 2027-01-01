@@ -4,6 +4,7 @@
 @import '@fontsource/nunito/latin-800.css';
 
 @custom-variant justo (@media (max-height: 50rem));
+@custom-variant tactil (@media (hover: none) and (pointer: coarse));
 @custom-variant bajo (@media (max-height: 30rem));
 @custom-variant opaca {
   @media (prefers-reduced-transparency: reduce) {
@@ -53,9 +54,10 @@
   --spacing-toque: 3rem;
   --spacing-control: 3.5rem;
 
+  --breakpoint-md: 768px;
   --breakpoint-lateral: 900px;
   --spacing-ancho-panel: 384px;
-  --spacing-alto-panel: min(260px, 40dvh);
+  --spacing-alto-panel: min(296px, 50dvh);
 
   --animate-tarjeta: aparecer 200ms ease-out both;
   --animate-respirar: respirar 4s ease-in-out infinite;
@@ -159,6 +161,12 @@
   --color-departamento-mascota: #45bfa3;
 }
 
+@media (width >= 768px) {
+  :root {
+    --spacing-alto-panel: min(260px, 40dvh);
+  }
+}
+
 @utility sobre-cristal {
   --color-tinta-suave: #51463c;
   --color-apagado: #d3c8dc;
@@ -183,4 +191,9 @@
     --color-confirmado: #8fdcae;
     --color-filo: rgb(255 255 255 / 0.24);
   }
+}
+
+@utility barra-fina {
+  scrollbar-color: color-mix(in srgb, var(--color-tinta) 30%, transparent) transparent;
+  scrollbar-width: thin;
 }

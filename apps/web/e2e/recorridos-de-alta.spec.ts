@@ -14,8 +14,8 @@ async function elegirContrasena(page: Page) {
   await page.getByRole('button', { name: 'Seguir' }).click();
 }
 
-async function revisarPantalla(page: Page, titulo: string) {
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);
+async function revisarPantalla(page: Page, titulo: string | RegExp) {
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(titulo);
   await comprobarQueCabe(page);
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 }
@@ -31,7 +31,7 @@ prueba('del comando de alta a la oficina, recargando a medias', async ({ page, i
   await expect(page).toHaveURL('/alta');
   await expect(page.getByText('Tu cuenta:')).toContainText(CORREO);
   await elegirContrasena(page);
-  await revisarPantalla(page, 'Añade el código a tu móvil');
+  await revisarPantalla(page, /^Añade (el código a )?tu móvil$/);
 
   await pasarAEscribirElCodigo(page, isMobile);
   await page.reload();
@@ -41,7 +41,7 @@ prueba('del comando de alta a la oficina, recargando a medias', async ({ page, i
   await pasarAEscribirElCodigo(page, isMobile);
   await page.getByLabel('Código de 6 cifras').fill(calcularCodigo(clave));
 
-  await revisarPantalla(page, 'Guarda tus códigos de recuperación');
+  await revisarPantalla(page, /^Guarda tus códigos/);
   await expect(page.getByRole('listitem')).toHaveCount(10);
   const descarga = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Descargar' }).click();
@@ -72,12 +72,12 @@ prueba('en el móvil, volver a la clave conserva las cifras', async ({ page, isM
   await page.getByLabel('Código de 6 cifras').fill('123');
 
   await page.goBack();
-  await revisarPantalla(page, 'Añade el código a tu móvil');
+  await revisarPantalla(page, /^Añade (el código a )?tu móvil$/);
   expect(await leerLaClave(page, isMobile)).toBe(clave);
   await pasarAEscribirElCodigo(page, isMobile);
   await expect(page.getByLabel('Código de 6 cifras')).toHaveValue('123');
   await page.getByRole('button', { name: 'Volver a la clave' }).click();
-  await revisarPantalla(page, 'Añade el código a tu móvil');
+  await revisarPantalla(page, /^Añade (el código a )?tu móvil$/);
 });
 
 prueba('un enlace anterior ya no vale, y se explica', async ({ page }) => {

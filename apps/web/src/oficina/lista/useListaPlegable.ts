@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 
 const ANCHO_PARA_EMPEZAR_ABIERTA = 1440;
 const PIXELES_QUE_OCUPA = 304;
+const ALTO_PLEGADA = 80;
 
 export function useListaPlegable() {
   const [estaAbierta, setEstaAbierta] = useState(
@@ -22,5 +23,6 @@ export function useListaPlegable() {
     abrirEIrAlPrimero,
     abrirOPlegar: () => setEstaAbierta((estaba) => !estaba),
     pixelesOcupados: estaAbierta ? PIXELES_QUE_OCUPA : 0,
+    barra: { ancho: PIXELES_QUE_OCUPA, alto: estaAbierta ? Infinity : ALTO_PLEGADA },
   };
 }

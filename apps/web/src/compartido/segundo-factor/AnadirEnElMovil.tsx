@@ -10,7 +10,7 @@ import type { useFormularioDelPrimerCodigo } from './useFormularioDelPrimerCodig
 import type { PantallasDelMovil } from './usePantallasDelMovil';
 
 export interface PropiedadesAnadirEnElMovil {
-  titulo: string;
+  titulo: ReactNode;
   frase: string;
   encabezado?: ReactNode;
   enfocaElTitulo?: boolean | undefined;

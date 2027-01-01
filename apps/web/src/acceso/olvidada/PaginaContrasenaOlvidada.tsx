@@ -10,6 +10,7 @@ import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Button } from '../../compartido/interfaz/button';
 import { usePedirOtraContrasena } from '../acceso.consultas';
 import { PersonajeAsomado } from '../../compartido/asomado/PersonajeAsomado';
+import { TextoSegunAncho } from '../../compartido/composicion/TextoSegunAncho';
 import { MarcoDeAcceso } from '../../compartido/composicion/MarcoDeAcceso';
 
 export function PaginaContrasenaOlvidada() {
@@ -29,11 +30,17 @@ export function PaginaContrasenaOlvidada() {
 
   return (
     <MarcoDeAcceso
-      titulo="¿Has olvidado la contraseña?"
+      titulo={
+        <TextoSegunAncho enMovil="Contraseña olvidada" enOrdenador="¿Has olvidado la contraseña?" />
+      }
       frase="Nos pasa a todos. Dime tu correo y te mando un enlace para elegir otra."
       asomado={<PersonajeAsomado personaje="kiro-asomado" />}
     >
-      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-6">
+      <form
+        noValidate
+        onSubmit={(evento) => void enviar(evento)}
+        className="flex flex-col gap-4 md:gap-6"
+      >
         <CampoConAviso aviso={error ? redactarError(error) : undefined}>
           <Campo
             etiqueta="Correo"

@@ -9,6 +9,7 @@ import { Camara } from './camara/Camara';
 import { Escena } from './escena/Escena';
 import { VigilarContexto } from './escena/VigilarContexto';
 import { ColocarRotulos } from './rotulos/ColocarRotulos';
+import type { Barra } from './rotulos/posicion-de-rotulo';
 import { Rotulos } from './rotulos/Rotulos';
 import { ElegirZonas } from './seleccion/ElegirZonas';
 import { useOficinaEn3D } from './useOficinaEn3D';
@@ -22,6 +23,7 @@ const PIXELES_POR_PUNTO: [minimo: number, maximo: number] = [1, 2];
 interface PropiedadesOficinaEn3D {
   elegido: Departamento | undefined;
   claveDelViaje: string;
+  barra: Barra;
   tapadoALaIzquierda: number;
   alElegir: (departamento: Departamento | undefined) => void;
   alVerTodo: () => void;
@@ -30,6 +32,7 @@ interface PropiedadesOficinaEn3D {
 export function OficinaEn3D({
   elegido,
   claveDelViaje,
+  barra,
   tapadoALaIzquierda,
   alElegir,
   alVerTodo,
@@ -65,7 +68,7 @@ export function OficinaEn3D({
             />
             <VigilarContexto />
             <Escena colores={colores} elegido={elegido} />
-            <ColocarRotulos contenedor={contenedorDeRotulos} />
+            <ColocarRotulos contenedor={contenedorDeRotulos} elegido={elegido} barra={barra} />
             <ElegirZonas contenedorDeRotulos={contenedorDeRotulos} alElegir={alElegir} />
           </Canvas>
         </div>

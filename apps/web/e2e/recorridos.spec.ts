@@ -118,7 +118,8 @@ prueba('un panel abierto por su dirección cabe y es accesible', async ({ page }
   expect(seDesplaza).toBe(false);
 });
 
-prueba('con la ayuda abierta, el primer Esc cierra solo la ayuda', async ({ page }) => {
+prueba('con la ayuda abierta, el primer Esc cierra solo la ayuda', async ({ page, isMobile }) => {
+  prueba.skip(isMobile, 'En una pantalla táctil sin teclado no hay ayuda de teclas');
   await page.goto('/salud');
   await expect(buscarPanel(page)).toBeVisible();
   await page.getByRole('button', { name: 'Teclas' }).click();

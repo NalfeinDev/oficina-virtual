@@ -65,21 +65,37 @@ for (const [width, height, ancho] of [
 }
 
 prueba(
-  'si falta alto, Kiro se encoge o se va, y el formulario sigue a la vista',
+  'en ordenador, si falta alto, Kiro se encoge o se va, y el formulario sigue a la vista',
   async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 600 });
+    await page.setViewportSize({ width: 800, height: 600 });
     await page.goto('/entrar');
     await expect(botonEntrar(page)).toBeInViewport({ ratio: 1 });
     const { kiro } = await medir(page);
     expect(kiro?.width).toBeGreaterThan(100);
     expect(kiro?.width).toBeLessThan(190);
 
-    await page.setViewportSize({ width: 390, height: 460 });
+    await page.setViewportSize({ width: 800, height: 460 });
     await campoContrasena(page).focus();
     await expect(buscarPostura(page, 'kiro-sinmirar')).toBeHidden();
     for (const parte of [page.getByLabel('Correo'), campoContrasena(page), botonEntrar(page)]) {
       await expect(parte).toBeInViewport({ ratio: 1 });
     }
+  },
+);
+
+prueba(
+  'en el móvil, aunque falte alto, Kiro no encoge: se desplaza la página',
+  async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 460 });
+    await page.goto('/entrar');
+    await expect(botonEntrar(page)).toBeVisible();
+    const { kiro } = await medir(page);
+    expect(kiro?.width).toBeCloseTo(190, 0);
+
+    await botonEntrar(page).scrollIntoViewIfNeeded();
+
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect(botonEntrar(page)).toBeInViewport({ ratio: 1 });
   },
 );
 

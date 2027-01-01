@@ -32,11 +32,11 @@ export function ContenidoDeError({
 
   return (
     <div className="flex flex-col items-center text-center">
-      <p className="text-2xl leading-8 font-extrabold text-balance lateral:text-3xl lateral:leading-9 in-data-[slot=sheet-content]:text-xl in-data-[slot=sheet-content]:leading-7">
+      <p className="text-2xl leading-8 font-extrabold md:text-balance lateral:text-3xl lateral:leading-9 in-data-[slot=sheet-content]:text-xl in-data-[slot=sheet-content]:leading-7">
         {frase}
       </p>
       <FirmaDeError quien={quien} />
-      <div className="mt-2 text-base leading-6 text-balance text-tinta-suave">
+      <div className="mt-2 text-base leading-6 md:text-balance text-tinta-suave">
         {renderExplicacion(explicacion)}
       </div>
       <div className="mt-6 flex flex-col items-center gap-2 bajo:mt-2">

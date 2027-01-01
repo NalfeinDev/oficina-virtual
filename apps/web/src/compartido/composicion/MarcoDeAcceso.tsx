@@ -5,7 +5,7 @@ import { Tarjeta } from './Tarjeta';
 import { CabeceraDeAcceso } from './CabeceraDeAcceso';
 
 interface PropiedadesMarcoDeAcceso {
-  titulo: string;
+  titulo: ReactNode;
   frase: string;
   encabezado?: ReactNode;
   enfocaElTitulo?: boolean | undefined;
@@ -26,7 +26,7 @@ export function MarcoDeAcceso({
       <Tarjeta asomado={asomado}>
         {encabezado}
         <CabeceraDeAcceso titulo={titulo} frase={frase} enfocaElTitulo={enfocaElTitulo} />
-        <div className="flex flex-col gap-4">{children}</div>
+        <div className="flex flex-col gap-2 md:gap-4">{children}</div>
       </Tarjeta>
     </SobreLaOficina>
   );
