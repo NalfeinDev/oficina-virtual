@@ -23,3 +23,9 @@ export const ESCENAS = {
 } as const;
 
 export type NombreDeEscena = keyof typeof ESCENAS;
+
+export const ESCENAS_DE_RESERVA: readonly NombreDeEscena[] = [
+  'hugo-conexion',
+  'kiro-papeles',
+  'ignacio-caido',
+];

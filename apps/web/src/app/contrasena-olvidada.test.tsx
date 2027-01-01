@@ -44,6 +44,7 @@ describe('pedir el enlace', () => {
   it('manda el correo y enseña siempre la misma pantalla, sin decir si la cuenta existe', async () => {
     const recibidos = simularEnvio('/contrasena/olvidada', responderVacio);
     const { enrutador } = pintarRutas('/contrasena-olvidada');
+    await screen.findByLabelText('Correo');
     await userEvent.type(campoCorreo(), ` Vera@Ejemplo.test{Enter}`);
 
     expect(await screen.findByText(/¡Allá va!/)).toBeVisible();
@@ -58,6 +59,7 @@ describe('pedir el enlace', () => {
   it.each(['', 'vera'])('con «%s» señala el campo y no llama a la API', async (correo) => {
     const recibidos = simularEnvio('/contrasena/olvidada', responderVacio);
     pintarRutas('/contrasena-olvidada');
+    await screen.findByLabelText('Correo');
     await userEvent.type(campoCorreo(), `${correo}{Enter}`);
 
     await waitFor(() => expect(campoCorreo()).toBeInvalid());
@@ -67,6 +69,7 @@ describe('pedir el enlace', () => {
   it('mientras lo envía no deja pulsar dos veces', async () => {
     simularEnvio('/contrasena/olvidada', noResponder);
     pintarRutas('/contrasena-olvidada');
+    await screen.findByLabelText('Correo');
     await userEvent.type(campoCorreo(), `${CORREO}{Enter}`);
 
     expect(await screen.findByRole('button', { name: 'Enviando…' })).toBeDisabled();
@@ -75,6 +78,7 @@ describe('pedir el enlace', () => {
   it('sin conexión lo dice, conserva el correo y deja repetir', async () => {
     simularEnvio('/contrasena/olvidada', sinConexion, responderVacio);
     pintarRutas('/contrasena-olvidada');
+    await screen.findByLabelText('Correo');
     await userEvent.type(campoCorreo(), `${CORREO}{Enter}`);
     expect(await screen.findByRole('alert')).toHaveTextContent(/No hay conexión/);
     expect(campoCorreo()).toHaveValue(CORREO);
@@ -90,6 +94,7 @@ describe('pedir el enlace', () => {
       fallarCon('DEMASIADOS_INTENTOS', { esperaEnSegundos: 3600 }),
     );
     pintarRutas('/contrasena-olvidada');
+    await screen.findByLabelText('Correo');
     await userEvent.type(campoCorreo(), `${CORREO}{Enter}`);
 
     expect(await screen.findByRole('timer')).toBeVisible();
@@ -98,6 +103,7 @@ describe('pedir el enlace', () => {
   it('un fallo nuestro enseña su código, y al reintentar sigue el correo', async () => {
     simularEnvio('/contrasena/olvidada', fallarCon('ERROR_INTERNO'));
     pintarRutas('/contrasena-olvidada');
+    await screen.findByLabelText('Correo');
     await userEvent.type(campoCorreo(), `${CORREO}{Enter}`);
     expect(await screen.findByText(PETICION_ID)).toBeVisible();
 
@@ -110,6 +116,7 @@ describe('pedir el enlace', () => {
 describe('Kiro, asomado', () => {
   it('al pedir el enlace mira siempre', async () => {
     pintarRutas('/contrasena-olvidada');
+    await screen.findByLabelText('Correo');
     await userEvent.click(campoCorreo());
 
     expect(mirarAKiro()).toEqual(['kiro-asomado']);

@@ -195,7 +195,7 @@ describe('correo y contraseña', () => {
     expect(campoCorreo()).toHaveValue(CORREO);
 
     await userEvent.click(screen.getByRole('link', { name: 'He olvidado la contraseña' }));
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('¿Has olvidado');
+    expect(await screen.findByRole('heading', { name: /^¿Has olvidado/ })).toBeVisible();
     await userEvent.click(screen.getByRole('button', { name: 'Volver a entrar' }));
     expect(enrutador.state.location.pathname).toBe('/entrar');
   });

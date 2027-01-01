@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 
 import { FALLOS } from '../compartido/errores/fallos';
 import { Escena } from '../compartido/ilustraciones/Escena';
+import { ESCENAS_DE_RESERVA } from '../compartido/ilustraciones/escenas';
 import { Retrato } from '../compartido/ilustraciones/Retrato';
 import { esperarAQueAcabeLaCarga } from './esperar-a-que-acabe-la-carga';
 
-const SIN_PODER_DESCARGARLAS = [FALLOS.sinConexion, FALLOS.inesperado, FALLOS.falloNuestro];
+const SIN_PODER_DESCARGARLAS = Object.values(FALLOS).filter(({ escena }) =>
+  ESCENAS_DE_RESERVA.includes(escena),
+);
 
 export function IlustracionesDeLosFallos() {
   const [haAcabadoLaCarga, setHaAcabadoLaCarga] = useState(false);

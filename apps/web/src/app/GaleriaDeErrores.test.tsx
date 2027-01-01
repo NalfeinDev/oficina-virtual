@@ -24,15 +24,16 @@ it('en la versión publicada no hay galería', async () => {
   vi.stubEnv('DEV', false);
   vi.resetModules();
   const publicadas = await import('./rutas');
+  const { SinSesion } = await import('./SinSesion');
   vi.unstubAllEnvs();
 
-  const direcciones = publicadas.rutas.flatMap(({ children }) => children?.map(({ path }) => path));
-  expect(direcciones).toEqual([
+  const publicas = publicadas.rutas.flatMap(({ children }) => children ?? []);
+  const sinSesion = publicas.find(({ Component }) => Component === SinSesion);
+  expect(publicas.map(({ path }) => path)).toEqual([undefined, undefined, '*']);
+  expect(sinSesion?.children?.map(({ path }) => path)).toEqual([
     '/entrar',
     '/alta',
     '/contrasena-olvidada',
     '/restablecer',
-    undefined,
-    '*',
   ]);
 });

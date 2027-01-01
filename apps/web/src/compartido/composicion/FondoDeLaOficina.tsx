@@ -20,7 +20,7 @@ export function FondoDeLaOficina() {
           alt=""
           decoding="sync"
           fetchPriority="high"
-          className="size-full scale-115 object-cover blur-sm dark:brightness-140"
+          className="size-full scale-115 object-cover dark:brightness-140"
         />
       </picture>
       <div className={cn('absolute inset-0', VELO)} />

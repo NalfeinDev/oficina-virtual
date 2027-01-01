@@ -1,18 +1,31 @@
 import type { RouteObject } from 'react-router';
 
-import { PaginaAlta } from '../acceso/alta/PaginaAlta';
-import { PaginaCodigoUsado } from '../acceso/entrar/PaginaCodigoUsado';
-import { PaginaEntrar } from '../acceso/entrar/PaginaEntrar';
-import { PaginaContrasenaOlvidada } from '../acceso/olvidada/PaginaContrasenaOlvidada';
-import { PaginaRestablecer } from '../acceso/restablecer/PaginaRestablecer';
 import { cargarAparte } from '../compartido/trozos/cargar-aparte';
 import { ConIdentificacion } from '../configuracion/identificacion/ConIdentificacion';
 import { AbriendoLaOficina } from './AbriendoLaOficina';
 import { ConSesion } from './ConSesion';
+import { EntradaALaOficina } from './EntradaALaOficina';
 import { ErrorInesperado } from './ErrorInesperado';
+import { importarLaOficina } from './importar-la-oficina';
 import { PaginaQueNoExiste } from './PaginaQueNoExiste';
+import { SinSesion } from './SinSesion';
 
-const PaginaOficina = cargarAparte(async () => (await import('./PaginaOficina')).PaginaOficina);
+const PaginaOficina = cargarAparte(importarLaOficina);
+
+const PaginaAlta = cargarAparte(async () => (await import('../acceso/alta/PaginaAlta')).PaginaAlta);
+
+const PaginaCodigoUsado = cargarAparte(
+  async () => (await import('../acceso/entrar/PaginaCodigoUsado')).PaginaCodigoUsado,
+);
+
+const PaginaContrasenaOlvidada = cargarAparte(
+  async () =>
+    (await import('../acceso/olvidada/PaginaContrasenaOlvidada')).PaginaContrasenaOlvidada,
+);
+
+const PaginaRestablecer = cargarAparte(
+  async () => (await import('../acceso/restablecer/PaginaRestablecer')).PaginaRestablecer,
+);
 
 const PaginaConfiguracion = cargarAparte(
   async () => (await import('../configuracion/PaginaConfiguracion')).PaginaConfiguracion,
@@ -51,10 +64,15 @@ export const rutas: RouteObject[] = [
     ErrorBoundary: ErrorInesperado,
     HydrateFallback: AbriendoLaOficina,
     children: [
-      { path: '/entrar', Component: PaginaEntrar },
-      { path: '/alta', Component: PaginaAlta },
-      { path: '/contrasena-olvidada', Component: PaginaContrasenaOlvidada },
-      { path: '/restablecer', Component: PaginaRestablecer },
+      {
+        Component: SinSesion,
+        children: [
+          { path: '/entrar', Component: EntradaALaOficina },
+          { path: '/alta', Component: PaginaAlta },
+          { path: '/contrasena-olvidada', Component: PaginaContrasenaOlvidada },
+          { path: '/restablecer', Component: PaginaRestablecer },
+        ],
+      },
       ...RUTAS_DE_DESARROLLO,
       {
         Component: ConSesion,

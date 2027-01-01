@@ -64,7 +64,10 @@ describe.each([
 
     const imagen = screen.getByRole('img', { name: ESCENAS[escena] });
     expect(imagen).toHaveAttribute('src', expect.stringMatching(`${escena}-480.webp`));
-    expect(imagen).toHaveAttribute('srcset', expect.stringMatching(`${escena}-850.webp.* 2x`));
+    expect(imagen).toHaveAttribute(
+      'srcset',
+      expect.stringMatching(`${escena}-850.webp[^ ]* (2x|850w)`),
+    );
     expect(imagen.previousElementSibling).toHaveAttribute('type', 'image/avif');
   });
 

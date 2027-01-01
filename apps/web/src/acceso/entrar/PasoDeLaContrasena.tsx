@@ -21,10 +21,11 @@ const MOTIVOS = {
 interface PropiedadesPasoDeLaContrasena {
   formulario: ReturnType<typeof useFormularioDeContrasena>;
   motivo: keyof typeof MOTIVOS | undefined;
+  alEscribir: () => void;
 }
 
-export function PasoDeLaContrasena({ formulario, motivo }: PropiedadesPasoDeLaContrasena) {
-  const { error, olvidarError } = formulario;
+export function PasoDeLaContrasena(propiedades: PropiedadesPasoDeLaContrasena) {
+  const { error, olvidarError } = propiedades.formulario;
   const fallo = elegirFalloDePantalla(error);
   if (fallo) {
     return (
@@ -34,10 +35,10 @@ export function PasoDeLaContrasena({ formulario, motivo }: PropiedadesPasoDeLaCo
     );
   }
 
-  return <FormularioDeContrasena formulario={formulario} motivo={motivo} />;
+  return <FormularioDeContrasena {...propiedades} />;
 }
 
-function FormularioDeContrasena({ formulario, motivo }: PropiedadesPasoDeLaContrasena) {
+function FormularioDeContrasena({ formulario, motivo, alEscribir }: PropiedadesPasoDeLaContrasena) {
   const { register, errors, enviar, estaEnviando, error, olvidarError } = formulario;
   const { tieneElFoco, vigilarElFoco } = useFocoDentro();
   const aviso = motivo && MOTIVOS[motivo];
@@ -56,6 +57,7 @@ function FormularioDeContrasena({ formulario, motivo }: PropiedadesPasoDeLaContr
     >
       <form
         noValidate
+        onInput={alEscribir}
         onSubmit={(evento) => void enviar(evento)}
         className="flex flex-col gap-6 justo:gap-4"
       >
