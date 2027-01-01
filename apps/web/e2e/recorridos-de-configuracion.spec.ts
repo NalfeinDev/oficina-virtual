@@ -170,7 +170,12 @@ prueba(
 
     await expect(page.getByRole('listitem')).toHaveCount(10);
     await revisar(page);
-    await page.reload();
+    const avisoAlRecargar = page.waitForEvent('dialog');
+    const recarga = page.reload();
+    const aviso = await avisoAlRecargar;
+    expect(aviso.type()).toBe('beforeunload');
+    await aviso.accept();
+    await recarga;
     await expect(page.getByRole('alert')).toContainText('solo se enseñan una vez');
     await pulsar(page, 'Crear los códigos');
     await expect(page.getByRole('listitem')).toHaveCount(10);

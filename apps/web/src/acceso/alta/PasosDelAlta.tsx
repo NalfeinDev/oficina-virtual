@@ -31,7 +31,7 @@ export function PasosDelAlta({ cuenta, yaHabiaTerminado, alTerminar }: Propiedad
       <GuardarLosCodigos
         encabezado={<NumeroDePaso paso={3} />}
         titulo="Guarda tus códigos de recuperación"
-        frase="¡Tu llave funciona! Lo último: unas copias, por si un día pierdes el móvil."
+        frase="¡Tu llave funciona! Cada uno de estos códigos sirve una vez, por si te quedas sin el móvil."
         textoDeSeguir="Ir a la oficina"
         codigos={terminar.data.codigos}
         alAcabar={irALaOficina}

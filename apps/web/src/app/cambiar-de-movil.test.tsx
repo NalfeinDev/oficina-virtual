@@ -77,7 +77,8 @@ describe('cambiar de móvil', () => {
     expect(enviados).toEqual([{ codigo: '654321' }]);
     expect(screen.getAllByRole('listitem').map(({ textContent }) => textContent)).toEqual(CODIGOS);
     await pulsar('Volver a Configuración');
-    expect(screen.getByRole('checkbox')).toBeInvalid();
+    expect(await titulo('Guarda tus códigos nuevos')).toBeVisible();
+    expect(screen.getByText('Guárdalos y marca la casilla para seguir.')).toBeVisible();
     await userEvent.click(screen.getByRole('checkbox'));
     await pulsar('Volver a Configuración');
 

@@ -2,9 +2,8 @@ import { useEffect, useState } from 'react';
 
 import { NOMBRE_DEL_ARCHIVO, redactarArchivo } from './archivo-de-codigos';
 
-export function useGuardarLosCodigos(codigos: string[], alAcabar: () => void) {
+export function useGuardarLosCodigos(codigos: string[]) {
   const [estanGuardados, setEstanGuardados] = useState(false);
-  const [haQueridoSeguir, setHaQueridoSeguir] = useState(false);
 
   useEffect(() => {
     if (estanGuardados) return undefined;
@@ -22,16 +21,9 @@ export function useGuardarLosCodigos(codigos: string[], alAcabar: () => void) {
     URL.revokeObjectURL(direccion);
   }
 
-  function seguir() {
-    setHaQueridoSeguir(true);
-    if (estanGuardados) alAcabar();
-  }
-
   return {
     estanGuardados,
     cambiarSiEstanGuardados: () => setEstanGuardados(!estanGuardados),
-    faltaGuardarlos: haQueridoSeguir && !estanGuardados,
     descargar,
-    seguir,
   };
 }

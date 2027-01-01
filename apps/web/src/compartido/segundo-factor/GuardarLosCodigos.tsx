@@ -1,5 +1,7 @@
 import { Download } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
+
+import { cn } from 'cn';
 
 import { BotonDeCopiar } from '../copiar/BotonDeCopiar';
 import { Casilla } from '../formularios/Casilla';
@@ -26,17 +28,12 @@ export function GuardarLosCodigos({
   codigos,
   alAcabar,
 }: PropiedadesGuardarLosCodigos) {
-  const { estanGuardados, cambiarSiEstanGuardados, faltaGuardarlos, descargar, seguir } =
-    useGuardarLosCodigos(codigos, alAcabar);
+  const { estanGuardados, cambiarSiEstanGuardados, descargar } = useGuardarLosCodigos(codigos);
+  const idDelMotivo = useId();
 
   return (
     <MarcoDeAcceso titulo={titulo} frase={frase} enfocaElTitulo={enfocaElTitulo}>
       {encabezado}
-      <p className="text-base leading-6">
-        Con uno de estos códigos podrás entrar sin el móvil. Cada uno vale una sola vez, y
-        <strong> no se vuelven a enseñar</strong>. Guárdalos fuera del móvil: en papel o en tu
-        ordenador.
-      </p>
       <ul className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-x-6 gap-y-2 py-2 font-mono text-base">
         {codigos.map((codigo) => (
           <li key={codigo} className="select-all">
@@ -44,6 +41,9 @@ export function GuardarLosCodigos({
           </li>
         ))}
       </ul>
+      <p className="text-base leading-6 text-balance">
+        Guárdalos en papel o en el ordenador, no en el móvil.
+      </p>
       <div className="-mx-5 flex flex-wrap justify-between">
         <BotonDeCopiar texto={codigos.join('\n')} etiqueta="Copiar los códigos" />
         <Button variant="suave" onClick={descargar}>
@@ -55,9 +55,24 @@ export function GuardarLosCodigos({
         etiqueta="Los he guardado en un sitio seguro"
         checked={estanGuardados}
         onChange={cambiarSiEstanGuardados}
-        error={faltaGuardarlos ? 'Guárdalos primero y marca la casilla para seguir.' : undefined}
       />
-      <Button onClick={seguir}>{textoDeSeguir}</Button>
+      <div>
+        <Button
+          focusableWhenDisabled
+          disabled={!estanGuardados}
+          aria-describedby={estanGuardados ? undefined : idDelMotivo}
+          className="w-full"
+          onClick={alAcabar}
+        >
+          {textoDeSeguir}
+        </Button>
+        <p
+          id={idDelMotivo}
+          className={cn('pt-2 text-center text-base leading-6', estanGuardados && 'invisible')}
+        >
+          Guárdalos y marca la casilla para seguir.
+        </p>
+      </div>
     </MarcoDeAcceso>
   );
 }

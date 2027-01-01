@@ -4,11 +4,11 @@ import { elegirFalloDePantalla } from '../../../compartido/api/contar-fallos';
 import { tieneCodigo } from '../../../compartido/api/error-de-api';
 import { PaginaDeError } from '../../../compartido/errores/PaginaDeError';
 import { AnadirElCodigo } from '../../../compartido/segundo-factor/AnadirElCodigo';
-import { GuardarLosCodigos } from '../../../compartido/segundo-factor/GuardarLosCodigos';
 import { useFormularioDelPrimerCodigo } from '../../../compartido/segundo-factor/useFormularioDelPrimerCodigo';
 import { redactarFallo } from '../../redactar-fallo';
 import { AntesDelCambio } from '../AntesDelCambio';
 import { CAMBIOS, CODIGOS_YA_ENSENADOS } from '../direcciones';
+import { GuardarLosCodigosNuevos } from '../GuardarLosCodigosNuevos';
 import { useConfirmarMovil, useEmpezarCambioDeMovil } from '../seguridad.consultas';
 import { useVolverAConfiguracion } from '../useVolverAConfiguracion';
 
@@ -25,11 +25,7 @@ export function PaginaCambiarDeMovil() {
 
   if (confirmar.data) {
     return (
-      <GuardarLosCodigos
-        enfocaElTitulo
-        titulo="Guarda tus códigos nuevos"
-        frase="¡Tu móvil nuevo funciona! Estos códigos sustituyen a los de antes."
-        textoDeSeguir="Volver a Configuración"
+      <GuardarLosCodigosNuevos
         codigos={confirmar.data.resultado.codigos}
         alAcabar={() => contarQueEstaHecho('movil')}
       />

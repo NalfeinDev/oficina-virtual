@@ -3,10 +3,10 @@ import { useLocation, useNavigate } from 'react-router';
 import { elegirFalloDePantalla } from '../../../compartido/api/contar-fallos';
 import { esFalloDeConexion } from '../../../compartido/api/error-de-api';
 import { PaginaDeError } from '../../../compartido/errores/PaginaDeError';
-import { GuardarLosCodigos } from '../../../compartido/segundo-factor/GuardarLosCodigos';
 import { redactarFallo } from '../../redactar-fallo';
 import { AntesDelCambio } from '../AntesDelCambio';
 import { CAMBIOS, CODIGOS_YA_ENSENADOS } from '../direcciones';
+import { GuardarLosCodigosNuevos } from '../GuardarLosCodigosNuevos';
 import { useCrearCodigos } from '../seguridad.consultas';
 import { useVolverAConfiguracion } from '../useVolverAConfiguracion';
 
@@ -25,11 +25,7 @@ export function PaginaCrearCodigos() {
 
   if (data) {
     return (
-      <GuardarLosCodigos
-        enfocaElTitulo
-        titulo="Guarda tus códigos nuevos"
-        frase="Los de antes ya no valen."
-        textoDeSeguir="Volver a Configuración"
+      <GuardarLosCodigosNuevos
         codigos={data.resultado.codigos}
         alAcabar={() => contarQueEstaHecho('codigos')}
       />

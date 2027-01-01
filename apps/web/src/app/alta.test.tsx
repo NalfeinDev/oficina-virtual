@@ -317,15 +317,26 @@ describe('paso 2, el código', () => {
 });
 
 describe('paso 3, los códigos de recuperación', () => {
-  it('enseña los diez y no deja seguir sin confirmar que están guardados', async () => {
+  it('enseña los diez, y el botón dice por qué está apagado hasta marcar la casilla', async () => {
     simularSesion();
     const { enrutador } = await llegarALosCodigos();
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(10);
 
-    await pulsar('Ir a la oficina');
-    expect(screen.getByRole('checkbox')).toHaveAccessibleDescription(/Guárdalos primero/);
+    const seguir = screen.getByRole('button', { name: 'Ir a la oficina' });
+    expect(seguir).toHaveAttribute('aria-disabled', 'true');
+    expect(seguir).toHaveAccessibleDescription('Guárdalos y marca la casilla para seguir.');
+    await userEvent.click(seguir);
+    seguir.focus();
+    await userEvent.keyboard('{Enter}');
+    screen.getByRole('checkbox').focus();
+    await userEvent.keyboard('{Enter}');
+    expect(enrutador.state.location.pathname).toBe('/alta');
+
     await userEvent.click(screen.getByRole('checkbox'));
-    await pulsar('Ir a la oficina');
+    expect(seguir).not.toHaveAttribute('aria-disabled', 'true');
+    expect(seguir).not.toHaveAccessibleDescription();
+    seguir.focus();
+    await userEvent.keyboard('{Enter}');
 
     expect(await screen.findByRole('heading', { name: 'La oficina' })).toBeVisible();
     expect(enrutador.state.location.pathname).toBe('/');
