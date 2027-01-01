@@ -1,52 +1,45 @@
 import { cn } from 'cn';
-import { type ComponentProps, type ReactNode, useId } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
-import { MensajeDelCampo } from './MensajeDelCampo';
+import { MarcoDelCampo, type TextosDelCampo } from './MarcoDelCampo';
 
-export interface PropiedadesCampo extends Omit<ComponentProps<'input'>, 'id'> {
-  etiqueta: string;
-  ayuda?: string;
-  error?: string | undefined;
+const COMO_LOS_DEMAS_AL_AUTORRELLENAR =
+  'autofill:inset-shadow-[0_0_0_100vmax_var(--color-campo)] autofill:caret-tinta autofill:filter-none autofill:[-webkit-text-fill-color:var(--color-tinta)] hover:autofill:inset-shadow-[0_0_0_100vmax_var(--color-campo-encima)]';
+
+export interface PropiedadesCampo extends Omit<ComponentProps<'input'>, 'id'>, TextosDelCampo {
   boton?: ReactNode;
 }
 
 export function Campo({
   etiqueta,
+  etiquetaOculta,
   ayuda,
   error,
   boton,
   className,
   ...propiedades
 }: PropiedadesCampo) {
-  const id = useId();
-  const idAyuda = `${id}-ayuda`;
-  const idError = `${id}-error`;
-
   return (
-    <div className="flex flex-col">
-      <label htmlFor={id} className="mb-2 text-base font-bold">
-        {etiqueta}
-      </label>
-      {ayuda && (
-        <p id={idAyuda} className="-mt-1 mb-3 text-base leading-6 text-tinta-suave">
-          {ayuda}
-        </p>
+    <MarcoDelCampo
+      etiqueta={etiqueta}
+      etiquetaOculta={etiquetaOculta}
+      ayuda={ayuda}
+      error={error}
+      renderCampo={(enlaces) => (
+        <div className="relative">
+          <input
+            {...enlaces}
+            className={cn(
+              'min-h-control w-full scroll-mb-40 rounded-base border border-borde-campo bg-campo px-4 text-lg outline-principal transition-colors hover:bg-campo-encima focus-visible:border-principal focus-visible:outline-3 aria-invalid:border-tinta aria-invalid:inset-ring aria-invalid:inset-ring-tinta motion-reduce:transition-none',
+              COMO_LOS_DEMAS_AL_AUTORRELLENAR,
+              boton && 'pr-14',
+              className,
+            )}
+            {...propiedades}
+          />
+          {boton && <div className="absolute inset-y-0 right-1 flex items-center">{boton}</div>}
+        </div>
       )}
-      <div className="relative">
-        <input
-          id={id}
-          aria-invalid={error !== undefined}
-          aria-describedby={cn(ayuda && idAyuda, error && idError) || undefined}
-          className={cn(
-            'min-h-control w-full scroll-mb-40 rounded-base border border-borde-campo bg-campo px-4 text-lg outline-principal transition-colors hover:bg-campo-encima focus-visible:border-principal focus-visible:outline-3 aria-invalid:border-tinta aria-invalid:inset-ring aria-invalid:inset-ring-tinta motion-reduce:transition-none',
-            boton && 'pr-14',
-            className,
-          )}
-          {...propiedades}
-        />
-        {boton && <div className="absolute inset-y-0 right-1 flex items-center">{boton}</div>}
-      </div>
-      <MensajeDelCampo id={idError} mensaje={error} />
-    </div>
+    />
   );
 }

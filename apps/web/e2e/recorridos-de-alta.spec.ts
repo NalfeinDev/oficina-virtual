@@ -11,11 +11,12 @@ import { comprobarQueCabe } from './apoyo/tamanos.js';
 const CLAVE_CON_ESPACIOS = /^[A-Z2-7]{4}( [A-Z2-7]{4}){7}$/;
 
 async function elegirContrasena(page: Page) {
-  await page.getByLabel('Contraseña nueva').fill(CONTRASENA);
+  await page.getByLabel('Contraseña', { exact: true }).fill(CONTRASENA);
   await page.getByRole('button', { name: 'Seguir' }).click();
 }
 
 async function leerClave(page: Page): Promise<string> {
+  await page.getByRole('button', { name: 'No puedo escanearlo' }).click();
   return (await page.getByText(CLAVE_CON_ESPACIOS).innerText()).replaceAll(' ', '');
 }
 
@@ -34,7 +35,7 @@ prueba('del comando de alta a la oficina, recargando a medias', async ({ page })
 
   await revisarPantalla(page, 'Elige tu contraseña');
   await expect(page).toHaveURL('/alta');
-  await expect(page.getByLabel('Tu correo')).toHaveValue(CORREO);
+  await expect(page.getByText('Tu cuenta:')).toContainText(CORREO);
   await elegirContrasena(page);
   await revisarPantalla(page, 'Añade el código a tu móvil');
 
@@ -42,8 +43,7 @@ prueba('del comando de alta a la oficina, recargando a medias', async ({ page })
   await expect(page.getByRole('alert')).toContainText('La página se ha recargado');
   await elegirContrasena(page);
   const clave = await leerClave(page);
-  await page.getByLabel('Escribe el código que te sale').fill(calcularCodigo(clave));
-  await page.getByRole('button', { name: 'Comprobar el código' }).click();
+  await page.getByLabel('Código de 6 cifras').fill(calcularCodigo(clave));
 
   await revisarPantalla(page, 'Guarda tus códigos de recuperación');
   await expect(page.getByRole('listitem')).toHaveCount(10);
@@ -63,7 +63,6 @@ prueba('del comando de alta a la oficina, recargando a medias', async ({ page })
   await page.getByLabel('Contraseña', { exact: true }).fill(CONTRASENA);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.getByLabel('Código de 6 cifras').fill(calcularCodigoSiguiente(clave));
-  await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page).toHaveURL('/');
 });
 

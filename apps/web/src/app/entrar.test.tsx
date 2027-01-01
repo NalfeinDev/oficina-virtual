@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -215,10 +215,9 @@ describe('código', () => {
     simularSesion();
     const { enrutador, clienteDeConsultas } = await llegarAlCodigo();
     clienteDeConsultas.setQueryData(['de otra cuenta'], 'dato');
+    await userEvent.click(screen.getByText('No pedirme el código aquí durante 30 días'));
     await userEvent.click(campoCodigo());
     await userEvent.paste('123 456');
-    await userEvent.click(screen.getByRole('checkbox'));
-    await userEvent.click(botonEntrar());
 
     expect(await screen.findByRole('heading', { name: 'La oficina' })).toBeVisible();
     expect(enrutador.state.location.pathname).toBe('/gastos');
@@ -236,20 +235,43 @@ describe('código', () => {
     expect(recibidos).toEqual([]);
   });
 
-  it.each([
-    ['es malo', fallarCon('CODIGO_NO_VALIDO'), 'Mensaje de CODIGO_NO_VALIDO.'],
-    ['no hay conexión', sinConexion, /No hay conexión/],
-  ])('si %s, conserva el código y la casilla', async (_, responder, texto) => {
-    simularEnvio('/codigo', responder);
+  it('se envía solo con la sexta cifra, una sola vez aunque pulse Intro', async () => {
+    const recibidos = simularEnvio('/codigo', noResponder);
     await llegarAlCodigo();
-    await userEvent.type(campoCodigo(), '123456');
-    await userEvent.click(screen.getByRole('checkbox'));
-    await userEvent.click(botonEntrar());
+    await userEvent.type(campoCodigo(), '12345');
+    expect(recibidos).toEqual([]);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(texto);
-    expect(campoCodigo()).toHaveValue('123456');
+    await userEvent.type(campoCodigo(), '6{Enter}7{Enter}');
+
+    expect(await screen.findByRole('button', { name: 'Comprobando…' })).toBeDisabled();
+    expect(campoCodigo()).toHaveAttribute('readonly');
+    expect(recibidos).toEqual([{ codigo: '123456', confiar: false }]);
+  });
+
+  it.each([
+    ['es malo', 'CODIGO_NO_VALIDO', ''],
+    ['ya se ha usado', 'CODIGO_YA_USADO', ''],
+    ['no hay conexión', undefined, '123456'],
+  ] as const)('si %s, lo dice y conserva la casilla', async (_, codigo, queda) => {
+    const recibidos = simularEnvio(
+      '/codigo',
+      codigo ? fallarCon(codigo) : sinConexion,
+      noResponder,
+    );
+    await llegarAlCodigo();
+    await userEvent.click(screen.getByRole('checkbox'));
+    await userEvent.type(campoCodigo(), '123456');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      codigo ? `Mensaje de ${codigo}.` : /No hay conexión/,
+    );
+    await waitFor(() => expect(campoCodigo()).toHaveValue(queda));
     expect(screen.getByRole('checkbox')).toBeChecked();
     await waitFor(() => expect(campoCodigo()).toHaveFocus());
+
+    if (queda) await userEvent.click(botonEntrar());
+    else await userEvent.type(campoCodigo(), '654321');
+    await waitFor(() => expect(recibidos).toHaveLength(2));
   });
 
   it('tras un fallo nuestro se vuelve al código', async () => {
@@ -289,9 +311,39 @@ describe('código', () => {
     expect(recibidos).toEqual([{ codigo: 'ABCDEFGHJKMN', confiar: false }]);
   });
 
+  it('si la sexta cifra y el botón llegan a la vez, solo se envía una', async () => {
+    const recibidos = simularEnvio('/codigo', noResponder);
+    await llegarAlCodigo();
+    const entrar = botonEntrar();
+
+    act(() => {
+      fireEvent.change(campoCodigo(), { target: { value: '123456' } });
+      fireEvent.click(entrar);
+    });
+
+    expect(await screen.findByRole('button', { name: 'Comprobando…' })).toBeDisabled();
+    expect(recibidos).toEqual([{ codigo: '123456', confiar: false }]);
+  });
+
+  it('un código de recuperación mal escrito se queda para corregirlo, o se vuelve al móvil', async () => {
+    simularEnvio('/codigo', fallarCon('CODIGO_NO_VALIDO'));
+    await llegarAlCodigo();
+    await userEvent.click(screen.getByRole('button', { name: 'No tengo el móvil' }));
+    const campo = screen.getByLabelText('Código de recuperación');
+    await userEvent.type(campo, 'abcd-efgh-jkmn{Enter}');
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(campo).toHaveValue('abcd-efgh-jkmn');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Usar el móvil' }));
+
+    expect(campoCodigo()).toHaveFocus();
+    expect(campoCodigo()).toHaveValue('');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('se puede volver atrás, con el correo puesto', async () => {
     await llegarAlCodigo();
-    await userEvent.click(screen.getByRole('button', { name: 'Volver atrás' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Volver' }));
 
     expect(campoCorreo()).toHaveValue(CORREO);
   });

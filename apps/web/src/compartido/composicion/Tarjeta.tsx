@@ -5,14 +5,16 @@ import { CRISTAL } from './cristal';
 
 interface PropiedadesTarjeta {
   asomado?: ReactNode;
+  esAncha?: boolean;
   children: ReactNode;
 }
 
-export function Tarjeta({ asomado, children }: PropiedadesTarjeta) {
+export function Tarjeta({ asomado, esAncha = false, children }: PropiedadesTarjeta) {
   return (
     <div
       className={cn(
         'grid grid-cols-[minmax(0,27.5rem)] content-center-safe justify-center p-margen',
+        esAncha && 'lateral:grid-cols-[minmax(0,60rem)]',
         asomado
           ? 'h-dvh grid-rows-[minmax(0,10.925rem)_auto] overflow-y-auto lateral:grid-rows-[minmax(0,13.8rem)_auto]'
           : 'min-h-dvh',
@@ -24,7 +26,8 @@ export function Tarjeta({ asomado, children }: PropiedadesTarjeta) {
       <div
         data-tarjeta
         className={cn(
-          'rounded-cristal px-6 py-8 shadow-superficie lateral:p-10 justo:py-5',
+          'rounded-cristal px-6 py-8 shadow-superficie lateral:p-10',
+          !esAncha && 'justo:py-5',
           CRISTAL,
         )}
       >

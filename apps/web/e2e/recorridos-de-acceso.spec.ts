@@ -41,9 +41,8 @@ prueba('entrar con código, y volver a entrar sin él en este dispositivo', asyn
   await comprobarQueCabe(page);
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
   await page.reload();
+  await page.getByLabel(/No pedirme el código aquí/).check();
   await page.getByLabel('Código de 6 cifras').fill(calcularCodigoSiguiente(secreto));
-  await page.getByLabel(/Confiar en este dispositivo/).check();
-  await botonEntrar(page).click();
 
   await expect(page).toHaveURL('/gastos');
   await expect(page.getByRole('dialog')).toHaveAccessibleName('Gastos y ahorro');
@@ -62,7 +61,6 @@ prueba('las cookies del acceso van protegidas', async ({ page }) => {
   await page.goto('/entrar');
   await escribirContrasena(page);
   await page.getByLabel('Código de 6 cifras').fill(calcularCodigoSiguiente(secreto));
-  await botonEntrar(page).click();
   await expect(page).toHaveURL('/');
 
   const cookies = await page.context().cookies();

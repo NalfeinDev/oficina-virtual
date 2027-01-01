@@ -19,7 +19,7 @@ const CONTRASENA = 'siete barcos de papel';
 
 const titulo = () => screen.findByRole('heading', { level: 1 });
 const campoCorreo = () => screen.getByLabelText('Correo');
-const campoContrasena = () => screen.findByLabelText('Contraseña nueva');
+const campoContrasena = () => screen.findByLabelText('Contraseña');
 const campoCodigo = () => screen.getByLabelText('Código de 6 cifras');
 const pulsar = async (name: string) => userEvent.click(await screen.findByRole('button', { name }));
 
@@ -178,7 +178,7 @@ describe('elegir otra', () => {
     await llegarAlFormulario();
 
     expect(await campoContrasena()).toHaveAttribute('autocomplete', 'new-password');
-    expect(await campoContrasena()).toHaveAccessibleDescription(/Al menos 15 caracteres/);
+    expect(await campoContrasena()).toHaveAccessibleDescription(/15 caracteres o más/);
     expect(campoCodigo()).toHaveAttribute('autocomplete', 'one-time-code');
     expect(campoCodigo()).toHaveAttribute('inputmode', 'numeric');
   });
@@ -229,8 +229,21 @@ describe('elegir otra', () => {
     expect(await campoContrasena()).toBeValid();
     expect(await campoContrasena()).toHaveValue(CONTRASENA);
 
+    await waitFor(() => expect(campoCodigo()).toHaveValue(''));
+    await userEvent.type(campoCodigo(), '654321');
     await pulsar('Cambiar la contraseña');
     expect(await screen.findByText(/Cerradura nueva/)).toBeVisible();
+  });
+
+  it('al completar el código no se envía solo', async () => {
+    const recibidos = simularEnvio('/contrasena/restablecer', responderVacio);
+    await llegarAlFormulario();
+    await userEvent.type(await campoContrasena(), CONTRASENA);
+    await userEvent.type(campoCodigo(), '123456');
+
+    expect(campoCodigo()).toHaveValue('123456');
+    expect(screen.getByRole('button', { name: 'Cambiar la contraseña' })).toBeEnabled();
+    expect(recibidos).toEqual([]);
   });
 
   it('una contraseña filtrada se dice en el suyo, y el código sigue', async () => {
@@ -242,7 +255,7 @@ describe('elegir otra', () => {
     await llegarAlFormulario();
     await rellenar();
 
-    expect(await screen.findByText(motivo)).toBeVisible();
+    await waitFor(async () => expect(await campoContrasena()).toHaveAccessibleDescription(motivo));
     expect(await campoContrasena()).toHaveFocus();
     expect(campoCodigo()).toBeValid();
     expect(campoCodigo()).toHaveValue('123456');
@@ -255,7 +268,9 @@ describe('elegir otra', () => {
     await userEvent.type(await campoContrasena(), 'a'.repeat(14));
     await pulsar('Cambiar la contraseña');
 
-    expect(await screen.findByText('Al menos, 15 caracteres.')).toBeVisible();
+    await waitFor(async () =>
+      expect(await campoContrasena()).toHaveAccessibleDescription('Al menos, 15 caracteres.'),
+    );
     expect(screen.getByText(/Escribe las 6 cifras/)).toBeVisible();
     expect(recibidos).toEqual([]);
   });
@@ -275,6 +290,14 @@ describe('elegir otra', () => {
     expect(recibidos).toEqual([
       { secreto: SECRETO, codigo: 'ABCDEFGHJKMN', contrasena: CONTRASENA },
     ]);
+  });
+
+  it('si aparece el móvil, se vuelve a las seis casillas', async () => {
+    await llegarAlFormulario();
+    await pulsar('¿Sin el móvil? Usa uno de recuperación');
+    await pulsar('Usar el código del móvil');
+
+    expect(campoCodigo()).toHaveFocus();
   });
 
   it('sin conexión lo dice y conserva todo', async () => {

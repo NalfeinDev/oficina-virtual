@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { esquemaCodigo } from '@oficina/contratos/acceso/codigo';
-import { useEffect, useState } from 'react';
+import { type BaseSyntheticEvent, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useForm } from 'react-hook-form';
 
-import { tieneCodigo } from '../../compartido/api/error-de-api';
+import { haRechazadoElCodigo, tieneCodigo } from '../../compartido/api/error-de-api';
 import { useEnviarCodigo } from '../acceso.consultas';
 import type { MedioDelCodigo } from '../CampoDelCodigo';
+import { useEnvioDelCodigo } from '../useEnvioDelCodigo';
 
 interface Destinos {
   irALaOficina: () => void;
@@ -14,7 +16,7 @@ interface Destinos {
 
 export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: Destinos) {
   const [medio, setMedio] = useState<MedioDelCodigo>('movil');
-  const { register, handleSubmit, setFocus, resetField, formState } = useForm({
+  const { control, register, handleSubmit, setFocus, resetField, formState } = useForm({
     resolver: zodResolver(esquemaCodigo),
     defaultValues: { codigo: '', confiar: false },
   });
@@ -23,28 +25,40 @@ export function useFormularioDelCodigo({ irALaOficina, avisarDeQueHaCaducado }: 
 
   useEffect(() => setFocus('codigo'), [setFocus]);
 
-  const enviar = handleSubmit((datos) =>
-    mutate(datos, {
-      onSuccess: irALaOficina,
-      onError: (fallo) => {
-        if (haCaducado(fallo)) avisarDeQueHaCaducado();
-        else setFocus('codigo', { shouldSelect: true });
-      },
-    }),
-  );
+  const { enviarUnaVez, alFallar } = useEnvioDelCodigo({
+    vaciar: () => {
+      if (medio === 'movil') resetField('codigo');
+    },
+    volverAlCampo: () => setFocus('codigo', { shouldSelect: true }),
+  });
+
+  const enviar = (evento?: BaseSyntheticEvent) =>
+    void handleSubmit((datos) =>
+      enviarUnaVez(() =>
+        mutate(datos, {
+          onSuccess: irALaOficina,
+          onError: (fallo) => {
+            if (haCaducado(fallo)) avisarDeQueHaCaducado();
+            else alFallar(fallo);
+          },
+        }),
+      ),
+    )(evento);
 
   function cambiarDeMedio() {
     resetField('codigo');
     reset();
-    setMedio(medio === 'movil' ? 'recuperacion' : 'movil');
+    flushSync(() => setMedio(medio === 'movil' ? 'recuperacion' : 'movil'));
     setFocus('codigo');
   }
 
   return {
+    control,
     register,
     errors,
     enviar,
     estaEnviando: isPending,
+    haFallado: haRechazadoElCodigo(error),
     error: haCaducado(error) ? null : error,
     olvidarError: reset,
     medio,

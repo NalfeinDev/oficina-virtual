@@ -6,8 +6,10 @@ const TOQUE_MINIMO = 44;
 export async function comprobarQueCabe(page: Page) {
   const medidas = await page.evaluate(() => {
     const { scrollWidth, clientWidth } = document.documentElement;
-    const campos = [...document.querySelectorAll('input:not([type="checkbox"])')];
-    const botones = [...document.querySelectorAll('button, input:not([type="checkbox"])')];
+    const campos = [...document.querySelectorAll('input:not([type="checkbox"], [aria-hidden])')];
+    const botones = [
+      ...document.querySelectorAll('button, input:not([type="checkbox"], [aria-hidden])'),
+    ];
     return {
       seSaleALoAncho: scrollWidth > clientWidth,
       letras: campos.map((campo) => parseFloat(getComputedStyle(campo).fontSize)),

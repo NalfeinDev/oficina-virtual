@@ -9,11 +9,9 @@ interface PropiedadesCampoConAviso {
 
 export function CampoConAviso({ aviso, children }: PropiedadesCampoConAviso) {
   return (
-    <div data-con-aviso className="group flex flex-col">
+    <div>
       {children}
-      <div className="min-h-16 group-has-aria-invalid:min-h-mensaje justo:min-h-mensaje">
-        <AvisoDelFormulario mensaje={aviso} />
-      </div>
+      <AvisoDelFormulario mensaje={aviso} />
     </div>
   );
 }

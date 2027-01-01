@@ -2,57 +2,81 @@ import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
 
 import { BotonDeCopiar } from '../../compartido/copiar/BotonDeCopiar';
 import { Button } from '../../compartido/interfaz/button';
+import { Desplegable } from '../../compartido/interfaz/Desplegable';
+import { ApartadoDelPaso } from './ApartadoDelPaso';
 import { prepararEnlaceDeApple, separarEnGrupos } from './clave-del-codigo';
 import { CodigoQr } from './CodigoQr';
-import { reconocerDispositivo } from './dispositivo';
+import type { Dispositivo } from './dispositivo';
 
-const TEXTOS = {
+const EN_EL_MOVIL = {
   apple: {
-    explicacion:
-      'Toca el botón y elige la contraseña que acabas de guardar. A partir de ahora, tu iPhone rellenará el código.',
+    linea: 'Toca el botón y elige la contraseña que acabas de guardar.',
     boton: 'Añadir a Contraseñas',
   },
   android: {
-    explicacion:
-      'Toca el botón para abrir tu aplicación de códigos, como Google Authenticator. Si no se abre nada, instala una o copia la clave de abajo.',
+    linea: 'Con Google Authenticator u otra. Si no se abre nada, copia la clave.',
     boton: 'Abrir mi aplicación de códigos',
-  },
-  ordenador: {
-    explicacion:
-      'Abre en el móvil tu aplicación de códigos, como Contraseñas en el iPhone o Google Authenticator, y escanea este dibujo.',
   },
 } as const;
 
-export function AnadirAlMovil({ secretoNuevo }: { secretoNuevo: SecretoNuevo }) {
+interface PropiedadesAnadirAlMovil {
+  secretoNuevo: SecretoNuevo;
+  dispositivo: Dispositivo;
+}
+
+export function AnadirAlMovil({ secretoNuevo, dispositivo }: PropiedadesAnadirAlMovil) {
   const { secreto, direccion } = secretoNuevo;
-  const dispositivo = reconocerDispositivo(navigator);
-  const textos = TEXTOS[dispositivo];
+
+  if (dispositivo === 'ordenador') {
+    return (
+      <>
+        <ApartadoDelPaso
+          titulo="1. Escanéalo"
+          linea="Con Contraseñas en el iPhone o Google Authenticator."
+          className="lateral:col-start-1 lateral:row-start-1"
+        >
+          <CodigoQr direccion={direccion} />
+        </ApartadoDelPaso>
+        <div className="lateral:col-start-1 lateral:row-start-2">
+          <Desplegable etiqueta="No puedo escanearlo">
+            <ClaveParaCopiar secreto={secreto} />
+          </Desplegable>
+        </div>
+      </>
+    );
+  }
+
+  const { linea, boton } = EN_EL_MOVIL[dispositivo];
 
   return (
-    <div className="flex flex-col gap-5">
-      <p className="text-base leading-6">{textos.explicacion}</p>
-      {'boton' in textos ? (
-        <Button
-          nativeButton={false}
-          render={
-            <a href={dispositivo === 'apple' ? prepararEnlaceDeApple(direccion) : direccion}>
-              {textos.boton}
-            </a>
-          }
-        />
-      ) : (
+    <ApartadoDelPaso
+      titulo="1. Ábrelo en tu aplicación"
+      linea={linea}
+      className="lateral:col-start-1 lateral:row-start-1"
+    >
+      <Button
+        nativeButton={false}
+        render={
+          <a href={dispositivo === 'apple' ? prepararEnlaceDeApple(direccion) : direccion}>
+            {boton}
+          </a>
+        }
+      />
+      <ClaveParaCopiar secreto={secreto} />
+      <Desplegable etiqueta="Ver el QR para otro móvil">
         <CodigoQr direccion={direccion} />
-      )}
-      <div className="text-base">
-        <p id="clave-para-copiar">O copia esta clave y pégala en tu aplicación:</p>
-        <code
-          aria-labelledby="clave-para-copiar"
-          className="block py-1 text-lg break-words select-all"
-        >
-          {separarEnGrupos(secreto)}
-        </code>
-        <BotonDeCopiar texto={secreto} etiqueta="Copiar la clave" />
-      </div>
+      </Desplegable>
+    </ApartadoDelPaso>
+  );
+}
+
+function ClaveParaCopiar({ secreto }: { secreto: string }) {
+  return (
+    <div className="flex flex-col items-center text-center">
+      <code className="block text-lg text-balance break-words select-all">
+        {separarEnGrupos(secreto)}
+      </code>
+      <BotonDeCopiar texto={secreto} etiqueta="Copiar la clave" />
     </div>
   );
 }

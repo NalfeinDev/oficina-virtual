@@ -10,7 +10,7 @@ export function useFormularioDeContrasenaNueva({
   isPending,
   error,
 }: ReturnType<typeof useElegirContrasena>) {
-  const { register, handleSubmit, setFocus, formState } = useForm({
+  const { control, handleSubmit, setFocus, formState } = useForm({
     resolver: zodResolver(esquemaElegirContrasena),
     defaultValues: { contrasena: '' },
   });
@@ -18,7 +18,7 @@ export function useFormularioDeContrasenaNueva({
   const rechazo = leerErrorDelCampo(error, 'contrasena');
 
   return {
-    register,
+    control,
     enviar: handleSubmit((datos) =>
       mutate(datos, { onError: () => setFocus('contrasena', { shouldSelect: true }) }),
     ),

@@ -11,6 +11,7 @@ import {
   simularSesion,
   sinConexion,
 } from '../pruebas/api-simulada';
+import { mirarAKiro } from '../pruebas/mirar-a-kiro';
 import { pintarRutas } from '../pruebas/pintar-rutas';
 
 vi.mock(import('./PaginaOficina'), () => ({ PaginaOficina: () => <h1>La oficina</h1> }));
@@ -25,8 +26,8 @@ const ABRE = responderCon({ nombre: 'Vera', correo: 'vera@ejemplo.test' });
 const DA_LA_CLAVE = responderCon({ secreto: CLAVE, direccion: DIRECCION });
 const DA_LOS_CODIGOS = responderCon({ codigos: CODIGOS });
 
-const campoContrasena = () => screen.findByLabelText('Contraseña nueva');
-const campoCodigo = () => screen.findByLabelText('Escribe el código que te sale');
+const campoContrasena = () => screen.findByLabelText('Contraseña');
+const campoCodigo = () => screen.findByLabelText('Código de 6 cifras');
 const pulsar = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
 function intentarSalir(): boolean {
@@ -125,8 +126,14 @@ describe('paso 1, la contraseña', () => {
     abrirElEnlace();
 
     expect(await campoContrasena()).toHaveAttribute('autocomplete', 'new-password');
-    expect(screen.getByLabelText('Tu correo')).toHaveAttribute('autocomplete', 'username');
-    expect(screen.getByLabelText('Tu correo')).toHaveValue('vera@ejemplo.test');
+    expect(screen.getByText('Tu cuenta:', { exact: false })).toHaveTextContent(
+      'Tu cuenta: vera@ejemplo.test',
+    );
+    const usuario = screen.getByDisplayValue('vera@ejemplo.test');
+    expect(usuario).toHaveAttribute('autocomplete', 'username');
+    expect(usuario).toHaveAttribute('readonly');
+    expect(screen.getAllByRole('textbox', { hidden: true })).toContain(usuario);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.getByText('Paso 1 de 3')).toBeVisible();
   });
 
@@ -136,8 +143,42 @@ describe('paso 1, la contraseña', () => {
     abrirElEnlace();
     await userEvent.type(await campoContrasena(), `${corta}{Enter}`);
 
-    expect(await screen.findByText('Al menos, 15 caracteres.')).toBeVisible();
+    await waitFor(async () =>
+      expect(await campoContrasena()).toHaveAccessibleDescription('Al menos, 15 caracteres.'),
+    );
+    expect(await campoContrasena()).toBeInvalid();
     expect(recibidos).toEqual([]);
+
+    await userEvent.type(await campoContrasena(), 'b');
+    expect(await campoContrasena()).toBeValid();
+    expect(await campoContrasena()).not.toHaveAccessibleDescription('Al menos, 15 caracteres.');
+  });
+
+  it('dice cuánto falta mientras escribe, y al lector de pantalla solo cuando llega', async () => {
+    simularEnvio('/alta/abrir', ABRE);
+    abrirElEnlace();
+    const campo = await campoContrasena();
+    const avisos = screen.getByRole('status');
+    expect(campo).toHaveAccessibleDescription(/^15 caracteres o más/);
+
+    await userEvent.type(campo, 'a'.repeat(9));
+    expect(campo).toHaveAccessibleDescription('Te faltan 6.');
+    expect(avisos).toBeEmptyDOMElement();
+
+    await userEvent.type(campo, 'a'.repeat(6));
+    expect(campo).toHaveAccessibleDescription('¡Larga de sobra!');
+    expect(avisos).toHaveTextContent('La contraseña ya es bastante larga.');
+  });
+
+  it('Kiro se asoma y se tapa los ojos en la contraseña', async () => {
+    simularEnvio('/alta/abrir', ABRE);
+    abrirElEnlace();
+    await campoContrasena();
+    expect(mirarAKiro()).toEqual(['kiro-asomado']);
+
+    await userEvent.click(await campoContrasena());
+
+    await waitFor(() => expect(mirarAKiro()).toEqual(['kiro-sinmirar']));
   });
 
   it('si la API la rechaza, dice por qué junto al campo y conserva lo escrito', async () => {
@@ -150,7 +191,8 @@ describe('paso 1, la contraseña', () => {
     abrirElEnlace();
     await userEvent.type(await campoContrasena(), `${CONTRASENA}{Enter}`);
 
-    expect(await screen.findByText(motivo)).toBeVisible();
+    await waitFor(async () => expect(await campoContrasena()).toHaveAccessibleDescription(motivo));
+    expect(screen.getByRole('status')).toHaveTextContent(motivo);
     expect(await campoContrasena()).toHaveValue(CONTRASENA);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -197,13 +239,17 @@ describe('paso 2, el código', () => {
     await llegarAlCodigo();
 
     expect(screen.getByText(boton)).toHaveAttribute('href', destino);
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copiar la clave' })).toBeVisible();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    await pulsar('Ver el QR para otro móvil');
+    expect(screen.getByRole('img', { name: /Código QR/ })).toBeVisible();
   });
 
   it('en el ordenador enseña el QR, y copia la clave sin espacios', async () => {
     await llegarAlCodigo();
     expect(screen.getByRole('img', { name: /Código QR/ })).toBeVisible();
+    expect(screen.queryByText(/ABCD EFGH/)).not.toBeInTheDocument();
+    await pulsar('No puedo escanearlo');
     expect(screen.getByText('ABCD EFGH JKLM NPQR STUV WXYZ 2345 67AB')).toBeVisible();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Copiar la clave' }));
@@ -217,7 +263,6 @@ describe('paso 2, el código', () => {
     await llegarAlCodigo();
     await userEvent.click(await campoCodigo());
     await userEvent.paste('123 456');
-    await pulsar('Comprobar el código');
 
     expect(await screen.findByText(CODIGOS[0] ?? '')).toBeVisible();
     expect(recibidos).toEqual([{ codigo: '123456' }]);
@@ -231,17 +276,19 @@ describe('paso 2, el código', () => {
   });
 
   it.each([
-    ['malo', fallarCon('CODIGO_NO_VALIDO'), 'Mensaje de CODIGO_NO_VALIDO.'],
-    ['sin conexión', sinConexion, /No hay conexión/],
-  ])('%s, conserva la clave y se vuelve a probar', async (_, responder, texto) => {
+    ['malo', fallarCon('CODIGO_NO_VALIDO'), 'Mensaje de CODIGO_NO_VALIDO.', ''],
+    ['sin conexión', sinConexion, /No hay conexión/, '123456'],
+  ])('%s, conserva la clave y se vuelve a probar', async (_, responder, texto, queda) => {
     simularEnvio('/alta/terminar', responder, DA_LOS_CODIGOS);
     await llegarAlCodigo();
     await userEvent.type(await campoCodigo(), '123456{Enter}');
     expect(await screen.findByRole('alert')).toHaveTextContent(texto);
     expect(screen.getByRole('img', { name: /Código QR/ })).toBeVisible();
     await waitFor(async () => expect(await campoCodigo()).toHaveFocus());
+    expect(await campoCodigo()).toHaveValue(queda);
 
-    await pulsar('Comprobar el código');
+    if (queda) await pulsar('Comprobar el código');
+    else await userEvent.type(await campoCodigo(), '654321');
 
     expect(await screen.findByText(CODIGOS[0] ?? '')).toBeVisible();
   });

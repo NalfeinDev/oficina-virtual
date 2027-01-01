@@ -50,7 +50,7 @@ function FormularioDeContrasena({ formulario, haCaducado }: PropiedadesPasoDeLaC
         />
       }
     >
-      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-1">
+      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-5">
         <Campo
           etiqueta="Correo"
           type="email"

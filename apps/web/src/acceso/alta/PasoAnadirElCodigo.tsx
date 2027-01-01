@@ -1,12 +1,15 @@
 import type { SecretoNuevo } from '@oficina/contratos/acceso/segundo-factor';
 
 import { redactarError } from '../../compartido/api/contar-fallos';
-import { Campo } from '../../compartido/formularios/Campo';
+import { SobreLaOficina } from '../../compartido/composicion/SobreLaOficina';
+import { Tarjeta } from '../../compartido/composicion/Tarjeta';
 import { CampoConAviso } from '../../compartido/formularios/CampoConAviso';
 import { Button } from '../../compartido/interfaz/button';
-import { CIFRAS_GRANDES } from '../cifras-grandes';
-import { MarcoDeAcceso } from '../MarcoDeAcceso';
+import { CabeceraDeAcceso } from '../CabeceraDeAcceso';
+import { CampoDelCodigo } from '../CampoDelCodigo';
 import { AnadirAlMovil } from './AnadirAlMovil';
+import { ApartadoDelPaso } from './ApartadoDelPaso';
+import { reconocerDispositivo } from './dispositivo';
 import { NumeroDePaso } from './NumeroDePaso';
 import type { useFormularioDelPrimerCodigo } from './useFormularioDelPrimerCodigo';
 
@@ -21,35 +24,59 @@ export function PasoAnadirElCodigo({
   formulario,
   alVolver,
 }: PropiedadesPasoAnadirElCodigo) {
-  const { campoDelCodigo, enviar, estaEnviando, errorDelCodigo, errorGeneral } = formulario;
+  const dispositivo = reconocerDispositivo(navigator);
 
   return (
-    <MarcoDeAcceso
-      titulo="Añade el código a tu móvil"
-      frase="La segunda llave la lleva tu móvil. Así, aunque alguien sepa tu contraseña, no entra."
-    >
-      <NumeroDePaso paso={2} />
-      <AnadirAlMovil secretoNuevo={secretoNuevo} />
-      <form noValidate onSubmit={(evento) => void enviar(evento)} className="flex flex-col gap-1">
-        <CampoConAviso aviso={errorGeneral ? redactarError(errorGeneral) : undefined}>
-          <Campo
-            etiqueta="Escribe el código que te sale"
-            ayuda="Son 6 cifras y cambian cada 30 segundos."
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            className={CIFRAS_GRANDES}
-            error={errorDelCodigo}
-            {...campoDelCodigo}
+    <SobreLaOficina>
+      <Tarjeta esAncha>
+        <NumeroDePaso paso={2} />
+        <CabeceraDeAcceso
+          titulo="Añade el código a tu móvil"
+          frase="Así, aunque alguien sepa tu contraseña, no entra."
+        />
+        <div className="grid gap-x-9 gap-y-3 lateral:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)]">
+          <AnadirAlMovil secretoNuevo={secretoNuevo} dispositivo={dispositivo} />
+          <div
+            aria-hidden
+            className="hidden bg-tinta/15 lateral:col-start-2 lateral:row-span-2 lateral:row-start-1 lateral:block"
           />
-        </CampoConAviso>
-        <Button type="submit" estaCargando={estaEnviando}>
-          {estaEnviando ? 'Comprobando…' : 'Comprobar el código'}
-        </Button>
-      </form>
-      <Button variant="suave" onClick={alVolver}>
-        Elegir otra contraseña
+          <ApartadoDelPaso
+            titulo="2. Escribe el código"
+            linea="Las 6 cifras que te salen."
+            className="relative mt-4 lateral:top-10 lateral:col-start-3 lateral:row-start-1 lateral:mt-0 lateral:self-center"
+          >
+            <FormularioDelPrimerCodigo formulario={formulario} />
+            <Button variant="suave" className="-mt-2" onClick={alVolver}>
+              Elegir otra contraseña
+            </Button>
+          </ApartadoDelPaso>
+        </div>
+      </Tarjeta>
+    </SobreLaOficina>
+  );
+}
+
+function FormularioDelPrimerCodigo({
+  formulario,
+}: Pick<PropiedadesPasoAnadirElCodigo, 'formulario'>) {
+  const { control, enviar, estaEnviando, haFallado, errorDelCodigo, errorGeneral } = formulario;
+
+  return (
+    <form noValidate onSubmit={enviar} className="flex flex-col gap-5">
+      <CampoConAviso aviso={errorGeneral ? redactarError(errorGeneral) : undefined}>
+        <CampoDelCodigo
+          control={control}
+          name="codigo"
+          etiquetaOculta
+          error={errorDelCodigo}
+          estaComprobando={estaEnviando}
+          haFallado={haFallado}
+          alCompletar={() => enviar()}
+        />
+      </CampoConAviso>
+      <Button type="submit" estaCargando={estaEnviando}>
+        {estaEnviando ? 'Comprobando…' : 'Comprobar el código'}
       </Button>
-    </MarcoDeAcceso>
+    </form>
   );
 }

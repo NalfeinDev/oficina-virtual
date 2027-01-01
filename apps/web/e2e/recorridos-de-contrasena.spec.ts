@@ -59,7 +59,7 @@ prueba(
 
     await revisarPantalla(page, 'Elige otra contraseña');
     await expect(page).toHaveURL('/restablecer');
-    await page.getByLabel('Contraseña nueva').fill(NUEVA);
+    await page.getByLabel('Contraseña', { exact: true }).fill(NUEVA);
     const codigo = calcularCodigoSiguiente(secreto);
     await page.getByLabel('Código de 6 cifras').fill(codigo);
     await pulsar(page, 'Cambiar la contraseña');
@@ -76,7 +76,6 @@ prueba(
     await expect(page.getByRole('alert')).toContainText('no coinciden');
     await entrar(page, NUEVA);
     await page.getByLabel('Código de 6 cifras').fill(codigo);
-    await pulsar(page, 'Entrar');
     await expect(page.getByRole('alert')).toHaveText(
       'Ese código ya se ha usado. Espera al siguiente, tarda menos de 30 segundos.',
     );
@@ -98,7 +97,7 @@ prueba(
   async ({ page, buzon }) => {
     const { codigos } = await crearCuenta();
     await page.goto(await recibirEnlace(page, buzon));
-    await page.getByLabel('Contraseña nueva').fill(NUEVA);
+    await page.getByLabel('Contraseña', { exact: true }).fill(NUEVA);
     await expect(page.locator('img[src*="kiro-sinmirar"]')).toHaveCSS('opacity', '1');
     await page.getByLabel('Código de 6 cifras').fill('000000');
     await pulsar(page, 'Cambiar la contraseña');
@@ -107,7 +106,7 @@ prueba(
       /no es correcto o ya se ha usado/,
     );
     await expect(page.getByLabel('Código de 6 cifras')).toBeFocused();
-    await expect(page.getByLabel('Contraseña nueva')).toHaveValue(NUEVA);
+    await expect(page.getByLabel('Contraseña', { exact: true })).toHaveValue(NUEVA);
     await comprobarQueCabe(page);
     expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 

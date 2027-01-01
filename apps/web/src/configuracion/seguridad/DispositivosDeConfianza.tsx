@@ -22,7 +22,7 @@ export function DispositivosDeConfianza() {
       titulo="Dispositivos de confianza"
       explicacion={
         data?.totalElementos === 0
-          ? 'No hay ninguno. Al entrar, marca «Confiar en este dispositivo» y no te pedirá el código en 30 días.'
+          ? 'No hay ninguno. Al entrar, marca «No pedirme el código aquí durante 30 días».'
           : 'En estos entras con la contraseña, sin el código.'
       }
       refDelTitulo={titulo}

@@ -27,3 +27,7 @@ export function tieneCodigo(error: unknown, codigo: ErrorDeApi['codigo']): boole
 export function esFalloDeConexion(error: unknown): boolean {
   return tieneCodigo(error, 'SIN_CONEXION') || tieneCodigo(error, 'RESPUESTA_FALLIDA');
 }
+
+export function haRechazadoElCodigo(error: unknown): boolean {
+  return tieneCodigo(error, 'CODIGO_NO_VALIDO') || tieneCodigo(error, 'CODIGO_YA_USADO');
+}

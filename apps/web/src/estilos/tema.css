@@ -40,7 +40,6 @@
   --spacing-margen: 1rem;
   --spacing-toque: 3rem;
   --spacing-control: 3.5rem;
-  --spacing-mensaje: 2.25rem;
 
   --breakpoint-lateral: 900px;
   --spacing-ancho-panel: 384px;
@@ -49,6 +48,9 @@
   --animate-tarjeta: aparecer 200ms ease-out both;
   --animate-respirar: respirar 4s ease-in-out infinite;
   --animate-asomarse: asomarse 360ms 100ms ease-out both;
+  --animate-agitar: agitar 360ms ease-in-out;
+  --animate-desplegar: desplegar 180ms ease-out;
+  --animate-cursor: cursor 1s steps(1) infinite;
 
   @keyframes aparecer {
     from {
@@ -60,6 +62,31 @@
   @keyframes respirar {
     50% {
       transform: scaleY(1.009);
+    }
+  }
+
+  @keyframes agitar {
+    20%,
+    60% {
+      translate: -0.375rem;
+    }
+
+    40%,
+    80% {
+      translate: 0.375rem;
+    }
+  }
+
+  @keyframes desplegar {
+    from {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+
+  @keyframes cursor {
+    50% {
+      opacity: 0;
     }
   }
 

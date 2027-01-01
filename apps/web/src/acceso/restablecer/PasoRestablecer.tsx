@@ -1,15 +1,19 @@
 import { elegirFalloDePantalla, redactarError } from '../../compartido/api/contar-fallos';
 import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
 import { AvisoDelFormulario } from '../../compartido/formularios/AvisoDelFormulario';
-import { CampoContrasena } from '../../compartido/formularios/CampoContrasena';
+import { CampoContrasenaNueva } from '../../compartido/formularios/CampoContrasenaNueva';
 import { Button } from '../../compartido/interfaz/button';
 import { PersonajeAsomado } from '../asomado/PersonajeAsomado';
 import { useFocoDentro } from '../asomado/useFocoDentro';
-import { AYUDA_DE_LA_CONTRASENA } from '../ayuda-de-la-contrasena';
 import { CampoDelCodigo } from '../CampoDelCodigo';
 import { MarcoDeAcceso } from '../MarcoDeAcceso';
 import { EnlaceQueNoVale } from './EnlaceQueNoVale';
 import { useFormularioDeRestablecer } from './useFormularioDeRestablecer';
+
+const AYUDAS = {
+  movil: 'Está en tu aplicación de códigos.',
+  recuperacion: 'Uno de los diez que guardaste. Cada uno vale una sola vez.',
+} as const;
 
 const CAMBIAR_DE_MEDIO = {
   movil: '¿Sin el móvil? Usa uno de recuperación',
@@ -24,7 +28,7 @@ interface PropiedadesPasoRestablecer {
 export function PasoRestablecer({ secreto, alTerminar }: PropiedadesPasoRestablecer) {
   const formulario = useFormularioDeRestablecer(secreto, alTerminar);
   const { tieneElFoco, vigilarElFoco } = useFocoDentro();
-  const { register, medio, estaEnviando, errorGeneral } = formulario;
+  const { control, medio, estaEnviando, errorGeneral } = formulario;
   const fallo = elegirFalloDePantalla(errorGeneral);
   if (fallo?.fallo === 'enlaceQueNoVale') return <EnlaceQueNoVale />;
   if (fallo) return <PaginaDeError {...fallo} alPulsar={formulario.olvidarError} />;
@@ -44,23 +48,32 @@ export function PasoRestablecer({ secreto, alTerminar }: PropiedadesPasoRestable
       <form
         noValidate
         onSubmit={(evento) => void formulario.enviar(evento)}
-        className="flex flex-col gap-1"
+        className="flex flex-col gap-4"
       >
         <div {...vigilarElFoco}>
-          <CampoContrasena
-            etiqueta="Contraseña nueva"
-            ayuda={AYUDA_DE_LA_CONTRASENA}
-            autoComplete="new-password"
+          <CampoContrasenaNueva
+            control={control}
+            name="contrasena"
             error={formulario.errorDeLaContrasena}
-            {...register('contrasena')}
+            estaEnviando={estaEnviando}
           />
         </div>
-        <CampoDelCodigo medio={medio} error={formulario.errorDelCodigo} {...register('codigo')} />
-        <Button variant="suave" className="-mx-5 self-start" onClick={formulario.cambiarDeMedio}>
-          {CAMBIAR_DE_MEDIO[medio]}
-        </Button>
-        <AvisoDelFormulario mensaje={errorGeneral ? redactarError(errorGeneral) : undefined} />
-        <Button type="submit" className="mt-3" estaCargando={estaEnviando}>
+        <div className="flex flex-col">
+          <CampoDelCodigo
+            control={control}
+            name="codigo"
+            medio={medio}
+            ayuda={AYUDAS[medio]}
+            error={formulario.errorDelCodigo}
+            estaComprobando={estaEnviando}
+            haFallado={formulario.haFallado}
+          />
+          <AvisoDelFormulario mensaje={errorGeneral ? redactarError(errorGeneral) : undefined} />
+          <Button variant="suave" className="-mx-5 self-start" onClick={formulario.cambiarDeMedio}>
+            {CAMBIAR_DE_MEDIO[medio]}
+          </Button>
+        </div>
+        <Button type="submit" estaCargando={estaEnviando}>
           {estaEnviando ? 'Guardando…' : 'Cambiar la contraseña'}
         </Button>
       </form>

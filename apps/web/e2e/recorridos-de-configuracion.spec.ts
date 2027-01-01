@@ -35,9 +35,8 @@ async function entrarDesdeOtro(browser: Browser, secreto: string): Promise<Page>
   });
   const otra = await contexto.newPage();
   await escribirContrasena(otra);
+  await otra.getByLabel(/No pedirme el código aquí/).check();
   await otra.getByLabel('Código de 6 cifras').fill(calcularCodigoSiguiente(secreto));
-  await otra.getByLabel(/Confiar en este dispositivo/).check();
-  await pulsar(otra, 'Entrar');
   await expect(otra).toHaveURL('/');
   return otra;
 }

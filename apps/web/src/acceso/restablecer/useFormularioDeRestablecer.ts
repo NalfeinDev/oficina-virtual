@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { esquemaRestablecer } from '@oficina/contratos/acceso/cuenta';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useForm } from 'react-hook-form';
 
 import { leerErrorDelCampo, redactarError } from '../../compartido/api/contar-fallos';
-import { tieneCodigo } from '../../compartido/api/error-de-api';
+import { haRechazadoElCodigo, tieneCodigo } from '../../compartido/api/error-de-api';
 import { useRestablecer } from '../acceso.consultas';
 import type { MedioDelCodigo } from '../CampoDelCodigo';
 
@@ -12,7 +13,7 @@ const esquemaFormulario = esquemaRestablecer.omit({ secreto: true });
 
 export function useFormularioDeRestablecer(secreto: string, alTerminar: () => void) {
   const [medio, setMedio] = useState<MedioDelCodigo>('movil');
-  const { register, handleSubmit, setFocus, resetField, formState } = useForm({
+  const { control, handleSubmit, setFocus, resetField, formState } = useForm({
     resolver: zodResolver(esquemaFormulario),
     defaultValues: { contrasena: '', codigo: '' },
   });
@@ -29,6 +30,7 @@ export function useFormularioDeRestablecer(secreto: string, alTerminar: () => vo
       {
         onSuccess: alTerminar,
         onError: (fallo) => {
+          if (medio === 'movil' && haRechazadoElCodigo(fallo)) resetField('codigo');
           const campo = leerErrorDelCampo(fallo, 'contrasena') ? 'contrasena' : 'codigo';
           setFocus(campo, { shouldSelect: true });
         },
@@ -39,14 +41,15 @@ export function useFormularioDeRestablecer(secreto: string, alTerminar: () => vo
   function cambiarDeMedio() {
     resetField('codigo');
     reset();
-    setMedio(medio === 'movil' ? 'recuperacion' : 'movil');
+    flushSync(() => setMedio(medio === 'movil' ? 'recuperacion' : 'movil'));
     setFocus('codigo');
   }
 
   return {
-    register,
+    control,
     enviar,
     estaEnviando: isPending,
+    haFallado: haRechazadoElCodigo(error),
     errorDeLaContrasena: errors.contrasena?.message ?? rechazoDeLaContrasena,
     errorDelCodigo: errors.codigo?.message ?? rechazoDelCodigo,
     errorGeneral: rechazoDeLaContrasena || rechazoDelCodigo ? null : error,
