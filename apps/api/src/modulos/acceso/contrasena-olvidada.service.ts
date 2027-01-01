@@ -13,6 +13,7 @@ import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import { CierreService } from './cierre.service.js';
+import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import { ConocidosService } from './conocidos.service.js';
 import { ContrasenaNuevaService } from './contrasena-nueva.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
@@ -50,6 +51,7 @@ export class ContrasenaOlvidadaService {
     private readonly contrasenaNueva: ContrasenaNuevaService,
     private readonly segundoFactor: SegundoFactorService,
     private readonly cierre: CierreService,
+    private readonly cierreDelCodigo: CierreDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly fallosAlEntrar: FallosAlEntrarService,
@@ -155,6 +157,7 @@ export class ContrasenaOlvidadaService {
       throw new ErrorDeDominio('ENLACE_NO_VALIDO');
     }
     await this.usuarias.guardarCredenciales(usuariaId, nueva, transaccion);
+    await this.cierreDelCodigo.abrir(usuariaId, transaccion);
     await this.cierre.cerrarTodo(usuariaId, transaccion);
     await this.intentos.olvidar(contadores, transaccion);
     await this.auditoria.anotar(

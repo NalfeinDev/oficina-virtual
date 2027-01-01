@@ -6,6 +6,7 @@ import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
+import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import { ConocidosService } from './conocidos.service.js';
 import type { Paso } from './decoradores/paso.js';
 import { DispositivosService } from './dispositivos.service.js';
@@ -54,6 +55,7 @@ export class CodigoService {
     private readonly intentos: IntentosService,
     private readonly fallosAlEntrar: FallosAlEntrarService,
     private readonly fallosDelCodigo: FallosDelCodigoService,
+    private readonly cierreDelCodigo: CierreDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
@@ -73,7 +75,11 @@ export class CodigoService {
     const acceso = await this.intentos.intentar(
       contadores,
       () => this.#abrir({ paso, correo, codigo, confiar, origen, anteriores, contadores }),
-      (haAgotadoLosLibres) => this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen),
+      async (haAgotadoLosLibres) => {
+        const haLlegadoAlLimite =
+          haAgotadoLosLibres || (await this.cierreDelCodigo.estaCerrado(usuariaId));
+        await this.fallosDelCodigo.apuntar(usuariaId, haLlegadoAlLimite, origen);
+      },
     );
     if (acceso) {
       if (acceso.aviso) this.avisos.avisar(usuariaId, acceso.aviso, origen);
@@ -83,6 +89,7 @@ export class CodigoService {
     await this.pasos.sumarFallo(paso);
     const { peticionId } = origen;
     await this.auditoria.anotar(usuariaId, { accion: 'entrar', resultado: 'fallido', peticionId });
+    await this.cierreDelCodigo.exigirAbierto(usuariaId);
     const yaSeHaUsado = await this.segundoFactor.acabaDeUsarse(usuariaId, codigo);
     throw new ErrorDeDominio(yaSeHaUsado ? 'CODIGO_YA_USADO' : 'CODIGO_NO_VALIDO');
   }
@@ -94,8 +101,12 @@ export class CodigoService {
 
     return this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
+      await this.cierreDelCodigo.exigirAbierto(usuariaId, transaccion);
       const medio = await this.segundoFactor.gastar(usuariaId, codigo, peticionId, transaccion);
-      if (!medio) return undefined;
+      if (!medio) {
+        await this.cierreDelCodigo.sumarFallo(usuariaId, transaccion);
+        return undefined;
+      }
       if (!(await this.pasos.gastar(paso, transaccion))) {
         throw new ErrorDeDominio('PASO_CADUCADO');
       }

@@ -4,7 +4,8 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 import type { Recuento, TipoDeContador } from './reglas/contar-intentos.js';
 import type { TipoDeCupo } from './reglas/cupo-por-hora.js';
 
-type TipoGuardado = TipoDeContador | TipoDeCupo | 'codigo_fallido' | 'aviso_de_fallos';
+type TipoGuardado =
+  TipoDeContador | TipoDeCupo | 'codigo_fallido' | 'codigo_del_dia' | 'aviso_de_fallos';
 
 export interface Contador<Tipo extends TipoGuardado = TipoDeContador> {
   tipo: Tipo;

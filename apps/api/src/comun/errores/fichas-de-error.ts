@@ -60,6 +60,11 @@ export const FICHAS_DE_ERROR = {
     estado: HttpStatus.UNAUTHORIZED,
     mensaje: 'Se ha acabado el tiempo para terminar. Pide otro enlace a quien te dio este.',
   },
+  HAY_QUE_CAMBIAR_LA_CONTRASENA: {
+    estado: HttpStatus.FORBIDDEN,
+    mensaje:
+      'Ha habido muchos códigos malos y, por seguridad, ya no se aceptan. Cambia la contraseña con «He olvidado la contraseña» y vuelve a entrar.',
+  },
   HAY_QUE_IDENTIFICARSE: {
     estado: HttpStatus.FORBIDDEN,
     mensaje: 'Antes de este cambio, confirma que eres tú con tu contraseña y un código.',

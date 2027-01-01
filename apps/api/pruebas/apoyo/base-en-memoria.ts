@@ -107,6 +107,7 @@ export class BaseEnMemoria {
     totpCifrado: null,
     totpActivadoEn: null,
     totpUltimoIntervalo: null,
+    codigoCerradoEn: null,
   });
   readonly sesion = new TablaEnMemoria({
     ciudad: null,

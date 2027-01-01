@@ -59,6 +59,25 @@ export class UsuariasRepository {
     return fila !== null;
   }
 
+  async tieneElCodigoCerrado(
+    usuariaId: string,
+    transaccion: Transaccion = this.prisma,
+  ): Promise<boolean> {
+    const { codigoCerradoEn } = await transaccion.usuaria.findUniqueOrThrow({
+      where: { id: usuariaId },
+      select: { codigoCerradoEn: true },
+    });
+    return codigoCerradoEn !== null;
+  }
+
+  async cerrarElCodigo(
+    usuariaId: string,
+    codigoCerradoEn: Date | null,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.usuaria.updateMany({ where: { id: usuariaId }, data: { codigoCerradoEn } });
+  }
+
   leerPresentacion(usuariaId: string) {
     return this.prisma.usuaria.findUniqueOrThrow({
       where: { id: usuariaId },

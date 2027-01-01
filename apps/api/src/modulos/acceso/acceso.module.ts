@@ -6,6 +6,7 @@ import { AltaController } from './alta.controller.js';
 import { AltaService } from './alta.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
+import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import { CierreService } from './cierre.service.js';
 import { CodigoService } from './codigo.service.js';
 import { ContrasenaNuevaService } from './contrasena-nueva.service.js';
@@ -69,6 +70,7 @@ import { SitiosDeLosFallosService } from './sitios-de-los-fallos.service.js';
     AltaService,
     AuditoriaRepository,
     AvisosDeSeguridadService,
+    CierreDelCodigoService,
     CierreService,
     CodigoService,
     ContrasenaNuevaService,

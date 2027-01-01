@@ -106,7 +106,7 @@ it('con la contraseña buena, un código mal tecleado no avisa y el segundo sí'
   expect(await leerAsuntos()).toEqual([LA_SABEN]);
 });
 
-it('como mucho avisa una vez por hora, aunque se siga probando', async () => {
+it('como mucho avisa una vez al día, aunque se siga probando', async () => {
   await fallarElCodigo();
   await fallarElCodigo();
   for (let i = 0; i < 3; i += 1) {
@@ -115,7 +115,8 @@ it('como mucho avisa una vez por hora, aunque se siga probando', async () => {
   }
   expect(await leerAsuntos()).toEqual([LA_SABEN]);
 
-  api.pasar(QUINCE_MINUTOS);
+  api.pasar(24 * 60 * MINUTO);
+  await fallarElCodigo();
   await fallarElCodigo();
   expect(await leerAsuntos()).toEqual([LA_SABEN, LA_SABEN]);
 });

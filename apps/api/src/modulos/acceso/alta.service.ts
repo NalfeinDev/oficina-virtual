@@ -11,6 +11,7 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { CierreService } from './cierre.service.js';
+import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import { ConocidosService } from './conocidos.service.js';
 import { ContrasenaNuevaService } from './contrasena-nueva.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
@@ -60,6 +61,7 @@ export class AltaService {
     private readonly conocidos: ConocidosService,
     private readonly cierre: CierreService,
     private readonly intentos: IntentosService,
+    private readonly cierreDelCodigo: CierreDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
@@ -138,6 +140,7 @@ export class AltaService {
       throw new ErrorDeDominio('ENLACE_NO_VALIDO');
     }
     const seHaRehecho = await this.usuarias.estaActiva(usuariaId, transaccion);
+    await this.cierreDelCodigo.abrir(usuariaId, transaccion);
     await this.cierre.cerrarTodo(usuariaId, transaccion);
     await this.usuarias.guardarCredenciales(
       usuariaId,

@@ -18,6 +18,7 @@ model Usuaria {
   totpCifrado         Bytes?    @map("totp_cifrado")
   totpActivadoEn      DateTime? @map("totp_activado_en") @db.Timestamptz(6)
   totpUltimoIntervalo BigInt?   @map("totp_ultimo_intervalo")
+  codigoCerradoEn     DateTime? @map("codigo_cerrado_en") @db.Timestamptz(6)
   zonaHoraria         String    @default("Europe/Madrid") @map("zona_horaria")
   creadoEn            DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
   actualizadoEn       DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
@@ -169,6 +170,7 @@ enum TipoDeIntento {
   identificacion
   restablecer
   aviso_de_fallos
+  codigo_del_dia
   recuperacion_cuenta_origen
   recuperacion_conocido
 

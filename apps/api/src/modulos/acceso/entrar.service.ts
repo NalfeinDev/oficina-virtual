@@ -5,6 +5,7 @@ import type { OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-pe
 import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
+import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import type { CookiesAnteriores } from './codigo.service.js';
 import { ConocidosService } from './conocidos.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
@@ -29,6 +30,7 @@ export class EntrarService {
     private readonly conocidos: ConocidosService,
     private readonly pasos: PasosService,
     private readonly sesiones: SesionesService,
+    private readonly cierreDelCodigo: CierreDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly fallosAlEntrar: FallosAlEntrarService,
     private readonly prisma: PrismaService,
@@ -100,6 +102,7 @@ export class EntrarService {
       const { dispositivo, sesion: anterior } = anteriores;
       const dispositivoId = await this.dispositivos.reconocer(usuariaId, dispositivo, transaccion);
       if (!dispositivoId) {
+        await this.cierreDelCodigo.exigirAbierto(usuariaId, transaccion);
         const paso = await this.pasos.empezarConCodigo(usuariaId, transaccion);
         return { siguiente: 'codigo', paso };
       }

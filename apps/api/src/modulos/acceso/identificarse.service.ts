@@ -7,6 +7,7 @@ import { Reloj } from '../../comun/fechas/reloj.js';
 import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
+import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
 import type { SesionReconocida } from './decoradores/sesion.js';
 import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
@@ -35,6 +36,7 @@ export class IdentificarseService {
     private readonly intentos: IntentosService,
     private readonly fallosAlEntrar: FallosAlEntrarService,
     private readonly fallosDelCodigo: FallosDelCodigoService,
+    private readonly cierreDelCodigo: CierreDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
@@ -63,7 +65,9 @@ export class IdentificarseService {
       async (haAgotadoLosLibres) => {
         if (esBuenaLaContrasena) {
           if (await this.segundoFactor.acabaDeUsarse(usuariaId, codigo)) motivo = 'CODIGO_YA_USADO';
-          await this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen);
+          const haLlegadoAlLimite =
+            haAgotadoLosLibres || (await this.cierreDelCodigo.estaCerrado(usuariaId));
+          await this.fallosDelCodigo.apuntar(usuariaId, haLlegadoAlLimite, origen);
         } else await this.fallosAlEntrar.apuntar({ correo: cuenta.correo, usuariaId }, origen);
       },
     );
@@ -78,8 +82,13 @@ export class IdentificarseService {
     { codigo, contadores, peticionId }: Identificacion,
   ): Promise<MedioDelSegundoFactor | undefined> {
     return this.prisma.$transaction(async (transaccion) => {
+      await this.usuarias.bloquear(usuariaId, transaccion);
+      await this.cierreDelCodigo.exigirAbierto(usuariaId, transaccion);
       const medio = await this.segundoFactor.gastar(usuariaId, codigo, peticionId, transaccion);
-      if (!medio) return undefined;
+      if (!medio) {
+        await this.cierreDelCodigo.sumarFallo(usuariaId, transaccion);
+        return undefined;
+      }
       await this.intentos.olvidar(contadores, transaccion);
       await this.fallosDelCodigo.olvidar(usuariaId, transaccion);
       const ahora = this.reloj.ahora();
@@ -99,6 +108,7 @@ export class IdentificarseService {
       resultado: 'fallido',
       peticionId,
     });
+    await this.cierreDelCodigo.exigirAbierto(usuariaId);
     throw new ErrorDeDominio(motivo);
   }
 }

@@ -27,7 +27,7 @@ export class FallosDelCodigoService {
 
   async apuntar(
     usuariaId: string,
-    haAgotadoLosLibres: boolean,
+    haLlegadoAlLimite: boolean,
     origen: OrigenDeLaPeticion,
   ): Promise<void> {
     this.sitios.apuntar(usuariaId, AVISO, origen.ip);
@@ -35,7 +35,7 @@ export class FallosDelCodigoService {
     const contador = this.#crearContador(usuariaId);
     const hayQueAvisar = await this.prisma.$transaction(async (transaccion) => {
       const anterior = await this.intentos.leerYBloquear(contador, ahora, transaccion);
-      const resultado = contarFalloDelCodigo(anterior, { haAgotadoLosLibres, ahora });
+      const resultado = contarFalloDelCodigo(anterior, { haLlegadoAlLimite, ahora });
       await this.intentos.guardar(contador, resultado.recuento, transaccion);
       return resultado.hayQueAvisar;
     });
@@ -47,6 +47,10 @@ export class FallosDelCodigoService {
   async olvidar(usuariaId: string, transaccion: Transaccion): Promise<void> {
     await this.intentos.ponerACero(this.#crearContador(usuariaId), transaccion);
     this.sitios.olvidar(usuariaId);
+  }
+
+  async empezarDeNuevo(usuariaId: string, transaccion: Transaccion): Promise<void> {
+    await this.intentos.borrar(this.#crearContador(usuariaId), transaccion);
   }
 
   #crearContador(usuariaId: string): Contador<typeof TIPO> {

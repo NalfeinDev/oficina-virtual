@@ -143,6 +143,9 @@ const AVISOS = {
       frase('La han escrito bien, pero sin el código del móvil no se pasa.'),
       cuandoYDonde,
       frase('¿Eras tú? Espera al siguiente código y prueba otra vez.'),
+      frase(
+        'Con diez códigos malos en un día dejo de aceptarlos, hasta que cambies la contraseña con «He olvidado la contraseña». Donde ya estés dentro, o no te pida código, seguirás entrando.',
+      ),
       siNoHasSidoTu(
         'Entra escribiendo tú la dirección y cambia la contraseña ya, por una que no uses en otro sitio. Y no le des un código a nadie, aunque te lo pida con prisas.',
       ),
