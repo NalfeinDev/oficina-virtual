@@ -16,7 +16,7 @@ export function VolverConElCodigo({ alEntrar, volverALaContrasena }: Propiedades
 
   return (
     <>
-      <p className="text-center text-lg leading-6 font-bold md:text-base">
+      <p className="text-center text-lg leading-6 font-bold">
         {FRASES_DEL_CODIGO[formulario.medio]}
       </p>
       <FormularioDelCodigo formulario={formulario} alVolver={() => volverALaContrasena(false)} />

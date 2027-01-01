@@ -79,6 +79,13 @@ const medir = async (elemento: Locator) => {
   return { derecha: caja.x + caja.width, centro: caja.y + caja.height / 2 };
 };
 
+const medirElFinalDelTexto = (elemento: Locator) =>
+  elemento.evaluate((caja) => {
+    const texto = document.createRange();
+    texto.selectNodeContents(caja);
+    return texto.getBoundingClientRect().right;
+  });
+
 prueba.use(MOVIL_ESTRECHO);
 prueba.beforeEach(async ({ page }) => {
   await olvidarIntentos();
@@ -173,21 +180,43 @@ prueba(
   },
 );
 
-prueba(
-  'en ordenador, «Cerrar sesión» va en la línea del título y acaba con las filas',
-  async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
-    await page.goto('/configuracion');
-    const filas = page.getByRole('list', { name: 'Desde dónde has entrado' });
-    await expect(filas).toBeVisible();
-    const salir = await medir(page.getByRole('button', { name: 'Cerrar sesión' }));
-    const titulo = await medir(page.getByRole('heading', { level: 1 }));
+for (const { width, height, letra, seVeElIcono } of [
+  { width: 360, height: 740, letra: '13px', seVeElIcono: false },
+  { width: 393, height: 659, letra: '13px', seVeElIcono: true },
+  { width: 1440, height: 900, letra: '14px', seVeElIcono: true },
+]) {
+  prueba(
+    `a ${width} px, «Cerrar sesión» va en la línea del título y todo cabe`,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
+      await page.route('**/api/acceso/accesos?*', (ruta) =>
+        ruta.fulfill({
+          json: {
+            ...VARIOS_ACCESOS,
+            elementos: VARIOS_ACCESOS.elementos.slice(0, 2),
+            totalElementos: 2,
+          },
+        }),
+      );
+      await page.goto('/configuracion');
+      await expect(page.getByRole('button', { name: 'Cerrar todos los demás' })).toBeVisible();
+      await expect(page.getByText(/^Te quedan/)).toHaveCSS('font-size', letra);
+      const boton = page.getByRole('button', { name: 'Cerrar sesión' });
+      const salir = await medir(boton);
+      const titulo = await medir(page.getByRole('heading', { level: 1 }));
+      const cambiar = await medir(page.getByText('Cambiar', { exact: true }).first());
 
-    expect(salir.derecha).toBeCloseTo((await medir(filas)).derecha, 0);
-    expect(salir.centro).toBeCloseTo(titulo.centro, 0);
-  },
-);
+      expect(await medirElFinalDelTexto(boton)).toBeCloseTo(cambiar.derecha, 0);
+      expect(salir.centro).toBeCloseTo(titulo.centro, 0);
+      await expect(boton.locator('svg')).toBeVisible({ visible: seVeElIcono });
+      const sobra = await page.evaluate(
+        () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+      );
+      expect(sobra).toBe(0);
+    },
+  );
+}
 
 prueba('a 360 px, ningún título de Configuración se parte', async ({ page }) => {
   const cuenta = await crearCuenta();

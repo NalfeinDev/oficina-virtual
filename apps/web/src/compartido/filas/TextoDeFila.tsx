@@ -16,7 +16,7 @@ export function TextoDeFila({
     <span className="min-w-0 flex-1 text-base leading-6 font-normal">
       <span className={cn('block text-tinta', esDeUnDispositivo && 'truncate')}>{nombre}</span>
       {detalle && (
-        <span className="block text-detalle text-tinta-suave first-letter:uppercase">
+        <span className="block text-detalle text-tinta-suave md:text-sm md:leading-4 first-letter:uppercase">
           {detalle}
         </span>
       )}

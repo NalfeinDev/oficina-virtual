@@ -528,7 +528,7 @@ const leerPulsables = () =>
     (elemento) => elemento.getAttribute('aria-label') ?? elemento.textContent,
   );
 
-it('en ordenador se cierra la sesión desde la cabecera, justo después de volver', async () => {
+it('se cierra la sesión desde la cabecera, justo después de volver', async () => {
   pintarRutas('/configuracion');
   await lista();
 
@@ -538,14 +538,6 @@ it('en ordenador se cierra la sesión desde la cabecera, justo después de volve
 
 describe('en el móvil', () => {
   beforeEach(simularVentanaEstrecha);
-
-  it('se cierra la sesión al final, después de todo lo demás', async () => {
-    pintarRutas('/configuracion');
-    await lista();
-
-    expect(leerPulsables().slice(-2)).toEqual(['Cerrar todos los demás', 'Cerrar sesión']);
-    expect(screen.getAllByRole('button', { name: 'Cerrar sesión' })).toHaveLength(1);
-  });
 
   it('las preguntas llevan un título corto y dicen de qué dispositivo son', async () => {
     pintarRutas('/configuracion');

@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import { Link, type To } from 'react-router';
 
 import { TituloConFoco } from '../errores/TituloConFoco';
-import { useEsEstrecha } from '../movimiento/useEsEstrecha';
 import { CRISTAL } from './cristal';
 import { SobreLaOficina } from './SobreLaOficina';
 
@@ -16,8 +15,6 @@ interface PropiedadesMarcoDeAjustes {
 }
 
 export function MarcoDeAjustes({ titulo, volver, accion, children }: PropiedadesMarcoDeAjustes) {
-  const esEstrecha = useEsEstrecha();
-
   return (
     <SobreLaOficina>
       <div className="flex min-h-dvh items-start justify-center p-margen lateral:py-12">
@@ -28,7 +25,7 @@ export function MarcoDeAjustes({ titulo, volver, accion, children }: Propiedades
             CRISTAL,
           )}
         >
-          <header className="flex items-center gap-2">
+          <header className="flex flex-wrap items-center gap-2">
             <Link
               to={volver.a}
               aria-label={volver.texto}
@@ -39,10 +36,9 @@ export function MarcoDeAjustes({ titulo, volver, accion, children }: Propiedades
             <div className="min-w-0 flex-1 truncate text-pagina font-extrabold">
               <TituloConFoco>{titulo}</TituloConFoco>
             </div>
-            {!esEstrecha && accion}
+            {accion}
           </header>
           {children}
-          {esEstrecha && accion}
         </div>
       </div>
     </SobreLaOficina>

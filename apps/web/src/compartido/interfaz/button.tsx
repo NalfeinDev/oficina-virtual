@@ -12,8 +12,8 @@ const buttonVariants = cva(
           'min-h-control bg-principal text-lg text-superficie hover:bg-principal-encima focus-visible:outline-offset-3 active:bg-principal-pulsado data-disabled:not-aria-busy:bg-apagado data-disabled:not-aria-busy:text-tinta-suave',
         flotante:
           'min-h-toque bg-superficie text-base text-principal shadow-superficie dark:border dark:border-filo hover:bg-principal-suave focus-visible:outline-offset-2 data-disabled:text-tinta-suave',
-        contorno:
-          'min-h-11 border border-borde-campo text-base text-principal hover:bg-principal-suave focus-visible:outline-offset-2 active:text-principal-pulsado data-disabled:text-tinta-suave',
+        ligero:
+          'min-h-11 text-base font-medium text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
         suave:
           'min-h-toque text-base text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
         fila: 'min-h-control text-base font-medium text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
@@ -27,7 +27,7 @@ const buttonVariants = cva(
         enLista: 'justify-start rounded-pequenio px-2',
       },
     },
-    compoundVariants: [{ variant: 'suave', size: 'texto', className: 'px-4' }],
+    compoundVariants: [{ variant: ['suave', 'ligero'], size: 'texto', className: 'px-4' }],
     defaultVariants: { variant: 'principal', size: 'texto' },
   },
 );

@@ -8,12 +8,14 @@ export function BotonDeSalir() {
   const { cerrar, estaCerrando, fallo } = useCerrarSesion();
 
   return (
-    <div className="flex flex-col items-center md:max-w-80 md:items-end">
-      <Button variant="contorno" estaCargando={estaCerrando} onClick={cerrar}>
-        {!estaCerrando && <LogOut aria-hidden className="size-5" />}
+    <>
+      <Button variant="ligero" estaCargando={estaCerrando} onClick={cerrar}>
+        {!estaCerrando && <LogOut aria-hidden className="size-5 max-[380px]:hidden" />}
         {estaCerrando ? 'Cerrando…' : 'Cerrar sesión'}
       </Button>
-      <AvisoDelFormulario mensaje={fallo} />
-    </div>
+      <div className="basis-full px-4 empty:hidden">
+        <AvisoDelFormulario mensaje={fallo} />
+      </div>
+    </>
   );
 }

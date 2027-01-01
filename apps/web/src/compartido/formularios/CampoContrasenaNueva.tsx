@@ -57,7 +57,7 @@ export function CampoContrasenaNueva<Datos extends FieldValues>({
       </div>
       <p
         id={idDeLaLinea}
-        className={`mt-2 flex gap-2 md:text-base md:leading-6 ${errorVigente ? 'text-base leading-6' : 'text-detalle'}`}
+        className={`mt-2 flex gap-2 ${errorVigente ? 'text-base leading-6' : 'text-detalle md:text-sm'}`}
       >
         {errorVigente ? (
           <>
