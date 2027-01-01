@@ -11,6 +11,9 @@ export async function prepararParaLaFoto(page: Page) {
       for (const elemento of document.querySelectorAll<HTMLElement>('.fixed > picture, canvas')) {
         elemento.style.visibility = 'hidden';
       }
+      for (const rotulo of document.querySelectorAll<HTMLElement>('figure [data-formato]')) {
+        rotulo.style.willChange = 'auto';
+      }
       for (const elemento of document.querySelectorAll('li.select-all')) {
         elemento.textContent = codigo;
       }
