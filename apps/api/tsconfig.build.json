@@ -4,5 +4,9 @@
     "rootDir": "src"
   },
   "include": ["src"],
-  "exclude": ["src/**/*.spec.ts", "src/comandos/correos-de-ejemplo"]
+  "exclude": [
+    "src/**/*.spec.ts",
+    "src/comandos/correos-de-ejemplo",
+    "src/comandos/tareas-de-ejemplo"
+  ]
 }
