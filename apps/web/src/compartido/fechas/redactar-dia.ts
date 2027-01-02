@@ -41,6 +41,16 @@ export function redactarParaCuando(dia: string, hoy: string): string {
   return `el ${(esDeEsteAnio ? DIA_Y_MES : DIA_MES_Y_ANIO).format(fecha)}`;
 }
 
+export function redactarLosDias(dia: string): string {
+  const nombre = SEMANA.format(new Date(dia));
+  return `los ${nombre.endsWith('o') ? `${nombre}s` : nombre}`;
+}
+
+export function redactarCuantoFalta(dia: string, hoy: string): string {
+  const dias = contarDiasEntre(hoy, dia);
+  return CERCANOS[dias] ?? (dias > 0 ? `dentro de ${dias} días` : `hace ${-dias} días`);
+}
+
 export function redactarDeCuando(dia: string, hoy: string): string {
   const cuando =
     contarDiasEntre(dia, hoy) > DIAS_QUE_SE_NOMBRAN

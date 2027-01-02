@@ -82,3 +82,7 @@ export function listarMes(dia: string): string[] {
 function escribirDia(fecha: Date): string {
   return fecha.toISOString().slice(0, 10);
 }
+
+export function buscarUltimoDia(dias: string[]): string {
+  return dias.reduce((uno, otro) => (otro > uno ? otro : uno));
+}

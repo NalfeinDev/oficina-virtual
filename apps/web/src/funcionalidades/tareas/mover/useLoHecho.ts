@@ -23,6 +23,7 @@ interface Cambio {
 interface Hecho extends Cambio {
   aviso: string;
   idQuePuedeChocar?: string | undefined;
+  idDeAntes?: string;
 }
 
 export function useLoHecho() {
@@ -42,11 +43,14 @@ export function useLoHecho() {
     choque: hecho && choque && { choque, tarea, hoy },
     mover: (movida: Tarea, dia: string | undefined, alcance: Alcance) => {
       const cambio = mover({ tarea: movida, dia, alcance, hoy });
+      const id = buscarLaMovida(cambio, movida.id);
       setUltimo({
         ...cambio,
-        idQuePuedeChocar: buscarLaMovida(cambio, movida.id),
+        idQuePuedeChocar: id,
+        idDeAntes: movida.id,
         aviso: `${nombrar(movida)}, ${redactarAlDia(dia, hoy)}`,
       });
+      return id;
     },
     cambiar: (cambiada: Tarea, cambio: Correcciones, alcance: Alcance) => {
       const correccion = corregir(cambiada.id, cambio, alcance);
@@ -90,7 +94,10 @@ export function useLoHecho() {
         aviso: `${nombrar(tarea)}, a ${ponerArticulo(nueva)}`,
       });
     },
-    deshacer: () => hecho && restaurar(hecho.antes),
+    deshacer: () => {
+      if (hecho) restaurar(hecho.antes);
+      return hecho?.idDeAntes;
+    },
     olvidar: () => setUltimo(undefined),
   };
 }

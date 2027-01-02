@@ -10,6 +10,7 @@ import { crearTareasInventadas } from '../datos/inventadas';
 import { PaginaDelMes } from '../mes/PaginaDelMes';
 import { PanelDeTareas } from '../PanelDeTareas';
 import type { TareaNueva } from '../tarea';
+import { AvisoDeChoque } from './AvisoDeChoque';
 
 vi.mock(import('../datos/inventadas'));
 
@@ -114,22 +115,20 @@ it('al apuntar, también se puede dejar igual', async () => {
   expect(screen.getByText('Apuntado con Vera. Hoy, 17:30 a 18:30.')).toBeVisible();
 });
 
-it('en la ficha, avisa mientras choque y no se haya aceptado', async () => {
+it('en la ficha, avisa al cambiar la hora y enseña con qué choca', async () => {
   const usuaria = pintar([crear('Regar', { hora: '12:30' }), { ...CITA, dia: HOY }]);
   await pulsar(usuaria, 'Regar');
-  const ficha = within(screen.getByRole('dialog', { name: 'La tarea' }));
-  await usuaria.click(ficha.getByRole('button', { name: /^Hora/ }));
-  const inicio = ficha.getByRole('combobox', { name: 'Inicio' });
+  const ficha = within(screen.getByRole('region', { name: 'La tarea' }));
+  await usuaria.click(ficha.getByRole('button', { name: /^Cuándo/ }));
+  const inicio = screen.getByRole('combobox', { name: 'Inicio' });
   await usuaria.clear(inicio);
   await usuaria.type(inicio, '17:30{Enter}');
-  await usuaria.click(await ficha.findByRole('button', { name: 'Dejarla igual' }));
-  expect(ficha.queryByText(FRASE)).toBeNull();
+  expect(screen.getByText(FRASE)).toBeInTheDocument();
+  expect(ficha.getByText('Choca con una cita con Emma')).toBeInTheDocument();
 
-  await usuaria.clear(inicio);
-  await usuaria.type(inicio, '17:15{Enter}');
-  expect(ficha.getByText(FRASE)).toBeInTheDocument();
-  await usuaria.click(ficha.getByRole('button', { name: 'Mejor a las 18:00' }));
-  await waitFor(() => expect(ficha.queryByText(FRASE)).toBeNull());
+  await usuaria.click(screen.getByRole('button', { name: 'Mejor a las 18:00', hidden: true }));
+  await waitFor(() => expect(ficha.queryByText(/^Choca con/)).toBeNull());
+  expect(screen.queryByText(FRASE)).toBeNull();
 });
 
 it('lo pendiente de otros días también avisa al pasarlo a hoy', async () => {
@@ -143,6 +142,24 @@ it('lo pendiente de otros días también avisa al pasarlo a hoy', async () => {
   expect(screen.getByText(FRASE)).toBeVisible();
   await pulsar(usuaria, 'Dejarla igual');
   expect(screen.getByText(/, a hoy$/)).toBeVisible();
+});
+
+it('si choca otro día, lo dice; y si no hay hueco, no propone hora', () => {
+  render(
+    <AvisoDeChoque
+      choque={{ con: CITA, dia: MANANA, mejorHora: undefined }}
+      tarea={crear('Regar', { repeticion: 'dia' })}
+      hoy={HOY}
+      alDejarla={vi.fn<() => void>()}
+      alCambiarLaHora={vi.fn<(hora: string) => void>()}
+    />,
+  );
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'Mañana, de 17:00 a 18:00 ya tienes una cita con Emma.',
+  );
+  expect(screen.getAllByRole('button')).toEqual([
+    screen.getByRole('button', { name: 'Dejarla igual' }),
+  ]);
 });
 
 describe('el calendario de cada uno', () => {

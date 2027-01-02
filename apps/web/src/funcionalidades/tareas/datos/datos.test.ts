@@ -79,7 +79,7 @@ describe('pasar a hoy', () => {
     const [tarea, otra] = [crear({ dia: '2026-12-31', hora }), crear()];
 
     expect(pasarAHoy([tarea, otra], [tarea.id], AHORA)).toEqual([
-      { ...tarea, dia: HOY, hora: queda },
+      { ...tarea, dia: HOY, hora: queda, estabaPara: '2026-12-31' },
       otra,
     ]);
   });

@@ -47,7 +47,7 @@ export function sacarDeLaSerie(tareas: Tarea[], id: string, hoy: string): Tarea[
     if (!siguiente) return [una];
     return [
       { ...una, repeticion: undefined, repiteDesde: undefined, vieneDe: undefined },
-      { ...una, id: crypto.randomUUID(), dia: siguiente },
+      { ...una, id: crypto.randomUUID(), dia: siguiente, estabaPara: undefined },
     ];
   });
 }
@@ -62,7 +62,8 @@ function listarVeces(tarea: Tarea, desde: string, hasta: string): Tarea[] {
   const veces: Tarea[] = [];
   let dia = calcularSiguienteVez(tarea, tarea.dia > vispera ? tarea.dia : vispera);
   while (dia && dia <= hasta) {
-    veces.push({ ...tarea, id: [tarea.id, dia].join(ENTRE_LA_SERIE_Y_SU_DIA), dia });
+    const id = [tarea.id, dia].join(ENTRE_LA_SERIE_Y_SU_DIA);
+    veces.push({ ...tarea, id, dia, estabaPara: undefined });
     dia = calcularSiguienteVez(tarea, dia);
   }
   return veces;

@@ -33,9 +33,9 @@ export function contarCadaCuanto(tarea: Tarea, panel: Departamento): string | un
   return TEXTOS_DE_LA_REPETICION[tarea.repeticion];
 }
 
-export function pedirLaPrimeraNota(tarea: Tarea): string | undefined {
+export function pedirLaPrimeraLinea(tarea: Tarea): string | undefined {
   if (EN_DISCRETO.includes(tarea.departamento)) return undefined;
-  return tarea.notas.split('\n').find((linea) => linea.trim());
+  return tarea.descripcion.split('\n').find((linea) => linea.trim());
 }
 
 export function contarHastaCuando({ hora = '', duracion = 0 }: Tarea): string {
@@ -43,12 +43,16 @@ export function contarHastaCuando({ hora = '', duracion = 0 }: Tarea): string {
 }
 
 export function contarChoque(con: Tarea, otroDia?: string): string {
-  const { texto, departamento, hora = '', duracion } = con;
+  const { hora = '', duracion } = con;
   const cuando = duracion ? `de ${redactarTramo(hora, duracion)}` : `a ${ponerArticulo(hora)}`;
-  const que = EN_DISCRETO.includes(departamento)
-    ? `una cita con ${FICHAS_DE_DEPARTAMENTOS[departamento].avatar}`
-    : `«${texto}»`;
-  return enMayuscula(`${otroDia ? `${otroDia}, ` : ''}${cuando} ya tienes ${que}.`);
+  return enMayuscula(
+    `${otroDia ? `${otroDia}, ` : ''}${cuando} ya tienes ${nombrarLaQueChoca(con)}.`,
+  );
+}
+
+export function nombrarLaQueChoca({ texto, departamento }: Tarea): string {
+  if (!EN_DISCRETO.includes(departamento)) return `«${texto}»`;
+  return `una cita con ${FICHAS_DE_DEPARTAMENTOS[departamento].avatar}`;
 }
 
 export function leerEnVozAlta(tarea: Tarea, panel: Departamento): string {

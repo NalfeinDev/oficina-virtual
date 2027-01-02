@@ -12,8 +12,11 @@ interface Inventada {
   duracion?: number;
   repeticion?: Repeticion;
   hecha?: true;
-  notas?: string;
+  descripcion?: string;
 }
+
+const SIN_DIA = Infinity;
+const DIAS_DESDE_QUE_SE_APUNTO = 5;
 
 const INVENTADAS: Inventada[] = [
   {
@@ -30,7 +33,8 @@ const INVENTADAS: Inventada[] = [
     en: 0,
     hora: '12:30',
     duracion: 90,
-    notas: 'Solo los esquemas de las páginas 40 a 52.\nLuego, los ejercicios.',
+    descripcion:
+      'Solo los esquemas de las páginas 40 a 52.\nLuego, los ejercicios: https://ejemplo.test/tema-3',
   },
   {
     de: 'salud',
@@ -38,7 +42,7 @@ const INVENTADAS: Inventada[] = [
     en: 0,
     hora: '17:00',
     duracion: 60,
-    notas: 'Llevar la radiografía.',
+    descripcion: 'Llevar la radiografía.',
   },
   {
     de: 'mascota',
@@ -78,9 +82,12 @@ const INVENTADAS: Inventada[] = [
 ];
 
 export function crearTareasInventadas(hoy: string): Tarea[] {
-  return INVENTADAS.map(({ de, texto, en, hora, duracion, repeticion, hecha, notas = '' }) => {
-    const dia = en === undefined ? undefined : sumarDias(hoy, en);
-    const tarea = crearTarea({ texto, departamento: de, dia, hora, duracion, repeticion });
-    return { ...tarea, notas, hechaEl: hecha && dia };
-  });
+  return INVENTADAS.map(
+    ({ de, texto, en = SIN_DIA, hora, duracion, repeticion, hecha, descripcion = '' }) => {
+      const dia = en === SIN_DIA ? undefined : sumarDias(hoy, en);
+      const tarea = crearTarea({ texto, departamento: de, dia, hora, duracion, repeticion });
+      const apuntadaEl = sumarDias(hoy, Math.min(en, 0) - DIAS_DESDE_QUE_SE_APUNTO);
+      return { ...tarea, descripcion, apuntadaEl, hechaEl: hecha && dia };
+    },
+  );
 }

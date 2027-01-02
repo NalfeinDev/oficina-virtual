@@ -107,7 +107,7 @@ describe('el día de hoy', () => {
 
 const conNotas = (texto: string, datos = {}) => ({
   ...crear(texto, datos),
-  notas: `\n${texto}: primera\nsegunda`,
+  descripcion: `\n${texto}: primera\nsegunda`,
 });
 
 describe('cada fila', () => {
@@ -123,7 +123,7 @@ describe('cada fila', () => {
     expect(filas[1]).toHaveTextContent(/^–sin horaBarrer/);
   });
 
-  it('enseña la primera línea de las notas, salvo de lo discreto', () => {
+  it('enseña la primera línea de las descripcion, salvo de lo discreto', () => {
     pintar([conNotas('Regar'), conNotas('Dentista', { departamento: 'salud', hora: '18:00' })]);
 
     expect(screen.getByText('Regar: primera')).toBeVisible();

@@ -9,7 +9,7 @@ import { LEVANTADA, useCoger } from '../mover/useCoger';
 import type { Tarea } from '../tarea';
 import { CaraDelAgente } from './CaraDelAgente';
 import { Hora } from './Hora';
-import { PrimeraNota } from './PrimeraNota';
+import { PrimeraLinea } from './PrimeraLinea';
 
 export function FilaDeTarea({ tarea }: { tarea: Tarea }) {
   const { departamento, alMarcar } = use(ContextoDelPanel);
@@ -30,7 +30,7 @@ export function FilaDeTarea({ tarea }: { tarea: Tarea }) {
           tarea={tarea}
           className={cn('text-base after:rounded-pequenio', estaHecha && 'text-tinta-suave')}
         />
-        <PrimeraNota tarea={tarea} />
+        <PrimeraLinea tarea={tarea} />
       </span>
       {departamento === 'coordinacion' && <CaraDelAgente tarea={tarea} tamanio="minimo" />}
       <span className="relative z-10">

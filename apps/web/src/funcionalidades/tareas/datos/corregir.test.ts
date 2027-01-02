@@ -41,10 +41,10 @@ it('en una serie se corrigen todas, menos la que ya iba por su cuenta', () => {
   });
   const tareas = separarDeLaSerie([serie], `${serie.id}@2027-01-12`);
 
-  const corregidas = corregir(tareas, `${serie.id}@2027-01-19`, { notas: 'aula 3' });
-  expect(corregidas.map(({ notas }) => notas)).toEqual(['aula 3', '']);
-  const suelta = corregir(tareas, `${serie.id}@2027-01-12`, { notas: 'aula 4' });
-  expect(suelta.map(({ notas }) => notas)).toEqual(['', 'aula 4']);
+  const corregidas = corregir(tareas, `${serie.id}@2027-01-19`, { descripcion: 'aula 3' });
+  expect(corregidas.map(({ descripcion }) => descripcion)).toEqual(['aula 3', '']);
+  const suelta = corregir(tareas, `${serie.id}@2027-01-12`, { descripcion: 'aula 4' });
+  expect(suelta.map(({ descripcion }) => descripcion)).toEqual(['', 'aula 4']);
 });
 
 it('al empezar o dejar de repetirse, se sabe desde cuándo', () => {

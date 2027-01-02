@@ -1,5 +1,6 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
+import { cn } from 'cn';
 import { Suspense } from 'react';
 
 import { LimiteDeError } from '../compartido/errores/LimiteDeError';
@@ -7,6 +8,7 @@ import { PantallaDeError } from '../compartido/errores/PantallaDeError';
 import { Sheet, SheetContent } from '../compartido/interfaz/sheet';
 import { cargarAparte } from '../compartido/trozos/cargar-aparte';
 import { BotonDeApuntar } from '../funcionalidades/tareas/apuntar/BotonDeApuntar';
+import { useFicha } from '../funcionalidades/tareas/useFicha';
 import { CabeceraDelPanel } from './CabeceraDelPanel';
 import { usePanelDeDepartamento } from './usePanelDeDepartamento';
 
@@ -27,6 +29,8 @@ export function PanelDeDepartamento({
 }: PropiedadesPanelDeDepartamento) {
   const { departamento, panel, focoAlAbrir, focoAlCerrar } = usePanelDeDepartamento(elegido);
 
+  const hayFicha = useFicha().tarea !== undefined;
+
   return (
     <Sheet
       open={elegido !== undefined}
@@ -40,11 +44,16 @@ export function PanelDeDepartamento({
         ref={panel}
         initialFocus={focoAlAbrir}
         finalFocus={focoAlCerrar}
-        className="sobre-cristal dark:scheme-dark lateral:w-ancho-panel"
+        className={cn(
+          'sobre-cristal dark:scheme-dark lateral:w-ancho-panel',
+          hayFicha && 'lateral:min-h-[min(40rem,calc(100dvh-2rem))]',
+        )}
       >
         {departamento && (
           <>
-            <CabeceraDelPanel departamento={departamento} />
+            <div inert={hayFicha}>
+              <CabeceraDelPanel departamento={departamento} />
+            </div>
             <div
               key={departamento}
               className="barra-fina min-h-0 grow overflow-y-auto overscroll-contain transition-opacity duration-300 motion-reduce:transition-none starting:opacity-0"
@@ -59,7 +68,7 @@ export function PanelDeDepartamento({
                 </Suspense>
               </LimiteDeError>
             </div>
-            <div className="flex shrink-0 justify-end px-4 py-2 lateral:hidden">
+            <div inert={hayFicha} className="flex shrink-0 justify-end px-4 py-2 lateral:hidden">
               <BotonDeApuntar alPulsar={alApuntar} />
             </div>
           </>

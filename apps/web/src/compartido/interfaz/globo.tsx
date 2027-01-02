@@ -28,7 +28,7 @@ export function Globo({
   if (esEstrecha) {
     return (
       <Dialog open={estaAbierto} onOpenChange={alCerrar}>
-        <DialogContent {...comunes} esHoja>
+        <DialogContent {...comunes} forma="hoja">
           {vista}
         </DialogContent>
       </Dialog>

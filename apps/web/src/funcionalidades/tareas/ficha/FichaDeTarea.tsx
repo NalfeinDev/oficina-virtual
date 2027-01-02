@@ -1,101 +1,50 @@
-import { X } from 'lucide-react';
-import { use, useState } from 'react';
+import { use, useEffect, useRef } from 'react';
 
+import { TextoConEnlaces } from '../../../compartido/enlaces/TextoConEnlaces';
 import { Button } from '../../../compartido/interfaz/button';
-import { LoEntendido } from '../apuntar/LoEntendido';
-import { AvisoDeChoque } from '../choques/AvisoDeChoque';
-import { buscarChoque } from '../choques/choques';
 import { ContextoDelPanel } from '../ContextoDelPanel';
-import { MAXIMO_DE_LAS_NOTAS, type Tarea } from '../tarea';
-import { useCambiosDeTareas, useTareas } from '../tareas.consultas';
-import { TextoQueCrece } from './TextoQueCrece';
+import { ContextoDeMover } from '../mover/ContextoDeMover';
+import type { Tarea } from '../tarea';
+import { CabeceraDeLaFicha } from './CabeceraDeLaFicha';
+import { DatosDeLaFicha } from './DatosDeLaFicha';
+import { contarDeDondeViene } from './redactar-ficha';
 
-interface PropiedadesFichaDeTarea {
-  tarea: Tarea;
-  alCambiarDia: () => void;
-  alBorrar: () => void;
-  alCerrar: () => void;
-}
-
-export function FichaDeTarea({ tarea, alCambiarDia, alBorrar, alCerrar }: PropiedadesFichaDeTarea) {
-  const { hoy, hora, alMarcar } = use(ContextoDelPanel);
-  const { corregir } = useCambiosDeTareas();
-  const [texto, setTexto] = useState(tarea.texto);
-  const [choqueAceptado, setChoqueAceptado] = useState<string>();
-  const cuando = `${tarea.hora}, ${tarea.duracion}`;
-  const choque = buscarChoque(useTareas(), tarea.id, { dia: hoy, hora });
-  const estaHecha = tarea.hechaEl !== undefined;
+export function FichaDeTarea({ tarea }: { tarea: Tarea }) {
+  const { hoy } = use(ContextoDelPanel);
+  const { alVolver, alBorrar } = use(ContextoDeMover);
+  const caja = useRef<HTMLElement>(null);
+  useEffect(() => caja.current?.focus({ preventScroll: true }), []);
 
   return (
-    <>
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 grow">
-          <TextoQueCrece
-            aria-label="Qué hay que hacer"
-            className="text-xl leading-6 font-extrabold"
-            value={texto}
-            onChange={({ target }) => {
-              const nuevo = target.value.replaceAll('\n', ' ');
-              setTexto(nuevo);
-              if (nuevo.trim()) corregir(tarea.id, { texto: nuevo.trim() });
-            }}
-            onBlur={() => setTexto(tarea.texto)}
-          />
-          <TextoQueCrece
-            aria-label="Notas"
-            placeholder="Añadir una nota"
-            maxLength={MAXIMO_DE_LAS_NOTAS}
-            className="text-base leading-6"
-            value={tarea.notas}
-            onChange={({ target }) => corregir(tarea.id, { notas: target.value })}
-          />
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Esc vuelve a la lista desde cualquier sitio de la ficha
+    <section
+      ref={caja}
+      data-slot="ficha"
+      tabIndex={-1}
+      aria-label="La tarea"
+      className="sobre-cristal flex size-full flex-col overflow-hidden bg-superficie text-base text-tinta outline-none transition-[translate,opacity] duration-200 ease-out motion-reduce:transition-none dark:scheme-dark starting:translate-x-4 starting:opacity-0"
+      onKeyDown={(evento) => {
+        if (evento.key !== 'Escape') return;
+        evento.preventDefault();
+        evento.stopPropagation();
+        alVolver();
+      }}
+    >
+      <CabeceraDeLaFicha tarea={tarea} />
+      <div className="barra-fina flex min-h-0 grow flex-col gap-4 overflow-y-auto overscroll-contain p-4">
+        {tarea.descripcion && (
+          <p className="leading-6 wrap-anywhere whitespace-pre-wrap">
+            <TextoConEnlaces texto={tarea.descripcion} />
+          </p>
+        )}
+        <DatosDeLaFicha tarea={tarea} />
+        <p className="text-sm text-tinta-suave">{contarDeDondeViene(tarea, hoy)}</p>
+        <div className="-mx-4 mt-auto flex">
+          <Button variant="ligero" size="accion" onClick={() => alBorrar(tarea)}>
+            Borrar
+          </Button>
         </div>
-        <Button
-          variant="suave"
-          size="icono"
-          className="-mt-1 -mr-2"
-          aria-label="Cerrar"
-          onClick={alCerrar}
-        >
-          <X aria-hidden className="size-5" />
-        </Button>
       </div>
-      {!estaHecha && (
-        <LoEntendido
-          nueva={tarea}
-          hoy={hoy}
-          alCorregir={(cambio) => corregir(tarea.id, cambio)}
-          alPulsarElDia={alCambiarDia}
-        />
-      )}
-      {choque && choqueAceptado !== cuando && (
-        <AvisoDeChoque
-          choque={choque}
-          tarea={tarea}
-          hoy={hoy}
-          alDejarla={() => setChoqueAceptado(cuando)}
-          alCambiarLaHora={(nueva) => corregir(tarea.id, { hora: nueva })}
-        />
-      )}
-      {tarea.repeticion && !estaHecha && (
-        <p className="text-sm text-tinta-suave">
-          Se repite. Lo que cambies aquí vale para todas; el día, para las que elijas.
-        </p>
-      )}
-      <div className="flex items-center gap-2">
-        <Button
-          className="grow"
-          onClick={() => {
-            alMarcar(tarea);
-            alCerrar();
-          }}
-        >
-          {estaHecha ? 'Volver a pendiente' : 'Hecha'}
-        </Button>
-        <Button variant="ligero" size="accion" onClick={alBorrar}>
-          Borrar
-        </Button>
-      </div>
-    </>
+    </section>
   );
 }

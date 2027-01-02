@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { expect, it, vi } from 'vitest';
 
 import { PanelDeTareas } from '../funcionalidades/tareas/PanelDeTareas';
@@ -16,7 +17,9 @@ it('si falla lo de dentro, lo cuenta Kiro y el panel se puede cerrar o reintenta
   const alCerrar = vi.fn<() => void>();
   render(
     <ConConsultas>
-      <PanelDeDepartamento elegido="salud" alApuntar={vi.fn<() => void>()} alCerrar={alCerrar} />
+      <MemoryRouter>
+        <PanelDeDepartamento elegido="salud" alApuntar={vi.fn<() => void>()} alCerrar={alCerrar} />
+      </MemoryRouter>
     </ConConsultas>,
   );
   const panel = screen.getByRole('dialog', { name: 'Salud y bienestar' });

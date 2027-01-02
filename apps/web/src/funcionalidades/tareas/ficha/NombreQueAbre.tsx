@@ -19,7 +19,6 @@ export function NombreQueAbre({ tarea, className }: PropiedadesNombreQueAbre) {
   return (
     <button
       type="button"
-      aria-haspopup="dialog"
       className={cn(
         'block w-full cursor-pointer text-left leading-6 wrap-anywhere outline-none after:absolute after:inset-0 after:outline-principal focus-visible:after:outline-3',
         className,

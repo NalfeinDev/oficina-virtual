@@ -1,18 +1,21 @@
-import type { Momento } from '../../../compartido/fechas/dias';
+import { leerDia, type Momento } from '../../../compartido/fechas/dias';
 import type { Tarea, TareaNueva } from '../tarea';
+import { cambiarDeDia } from './mover';
 import { calcularSiguienteVez, separarDeLaSerie } from './repetidas';
 
 const SIN_HORA = { hora: undefined, duracion: undefined };
 
 export function crearTarea(nueva: TareaNueva): Tarea {
   return {
+    descripcion: '',
     ...nueva,
     id: crypto.randomUUID(),
     hechaEl: undefined,
     repiteDesde: nueva.repeticion && nueva.dia,
     vieneDe: undefined,
     sinDias: [],
-    notas: '',
+    apuntadaEl: leerDia(new Date()),
+    estabaPara: undefined,
   };
 }
 
@@ -33,12 +36,14 @@ export function pasarAHoy(tareas: Tarea[], ids: string[], ahora: Momento): Tarea
   return tareas.map((tarea) => {
     if (!ids.includes(tarea.id)) return tarea;
     const laHoraSirve = (tarea.hora ?? '') > ahora.hora;
-    return { ...tarea, dia: ahora.dia, ...(!laHoraSirve && SIN_HORA) };
+    return { ...cambiarDeDia(tarea, ahora.dia), ...(!laHoraSirve && SIN_HORA) };
   });
 }
 
 function crearLaSiguiente(tarea: Tarea, hoy: string): Tarea[] {
   const { id, dia = hoy } = tarea;
   const siguiente = calcularSiguienteVez(tarea, dia > hoy ? dia : hoy);
-  return siguiente ? [{ ...tarea, id: crypto.randomUUID(), dia: siguiente, vieneDe: id }] : [];
+  return siguiente
+    ? [{ ...tarea, id: crypto.randomUUID(), dia: siguiente, vieneDe: id, estabaPara: undefined }]
+    : [];
 }

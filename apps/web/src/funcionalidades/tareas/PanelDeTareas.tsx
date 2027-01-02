@@ -1,7 +1,7 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 import { useState } from 'react';
 
-import { listarSemana } from '../../compartido/fechas/dias';
+import { buscarUltimoDia, listarSemana } from '../../compartido/fechas/dias';
 import { Button } from '../../compartido/interfaz/button';
 import { ContextoDelPanel } from './ContextoDelPanel';
 import { desplegarRepetidas } from './datos/repetidas';
@@ -12,6 +12,8 @@ import { AlgunDia } from './lista/AlgunDia';
 import { Proximas } from './lista/Proximas';
 import { EnlaceAlMes } from './mes/EnlaceAlMes';
 import { ParaMover } from './mover/ParaMover';
+import { FichaEnSuSitio } from './ficha/FichaEnSuSitio';
+import { useFicha } from './useFicha';
 import { useMarcarTareas } from './useMarcarTareas';
 import { useNoPerderElFoco } from './useNoPerderElFoco';
 import { useTareasDelPanel } from './useTareasDelPanel';
@@ -26,19 +28,24 @@ interface PropiedadesPanelDeTareas {
 
 export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTareas) {
   const { tareas, hoy, hora } = useTareasDelPanel(departamento);
+  const { tarea: ficha } = useFicha();
   const marcado = useMarcarTareas();
   const contenedor = useNoPerderElFoco();
   const [otraVista, setOtraVista] = useState<(typeof OTRAS_VISTAS)[number]>();
   const [otroDia, setOtroDia] = useState<string>();
   const dia = otroDia ?? hoy;
-  const deLaSemana = desplegarRepetidas(tareas, hoy, listarSemana(hoy).at(-1) ?? hoy);
+  const deLaSemana = desplegarRepetidas(tareas, hoy, buscarUltimoDia(listarSemana(hoy)));
   const conSemana = CON_SEMANA.includes(departamento);
   const volver = () => setOtraVista(undefined);
 
   return (
     <ContextoDelPanel value={{ departamento, hoy, hora, alApuntar, ...marcado }}>
       <ParaMover>
-        <div className="flex flex-col gap-6 p-4 outline-none md:p-6" {...contenedor}>
+        <div
+          inert={ficha !== undefined}
+          className="flex flex-col gap-6 p-4 outline-none md:p-6"
+          {...contenedor}
+        >
           {otraVista === 'Próximas' && <Proximas tareas={tareas} alVolver={volver} />}
           {otraVista === 'Algún día' && <AlgunDia tareas={tareas} alVolver={volver} />}
           {!otraVista && (
@@ -75,6 +82,7 @@ export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTar
             </>
           )}
         </div>
+        <FichaEnSuSitio />
       </ParaMover>
     </ContextoDelPanel>
   );

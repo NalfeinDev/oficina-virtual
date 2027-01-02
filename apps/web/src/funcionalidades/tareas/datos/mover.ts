@@ -14,8 +14,13 @@ export interface Movimiento {
 export function mover(tareas: Tarea[], { tarea, dia, alcance, hoy }: Movimiento): Tarea[] {
   if (alcance === 'todas') return moverTodas(tareas, tarea, dia, hoy);
   return sacarDeLaSerie(tareas, tarea.id, hoy).map((una) =>
-    una.id === tarea.id ? { ...una, dia } : una,
+    una.id === tarea.id ? cambiarDeDia(una, dia) : una,
   );
+}
+
+export function cambiarDeDia(tarea: Tarea, dia: string | undefined): Tarea {
+  const primero = tarea.estabaPara ?? tarea.dia;
+  return { ...tarea, dia, estabaPara: primero === dia ? undefined : primero };
 }
 
 function moverTodas(

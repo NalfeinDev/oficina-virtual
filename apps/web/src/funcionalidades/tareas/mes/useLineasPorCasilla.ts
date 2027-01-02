@@ -12,9 +12,10 @@ export function useLineasPorCasilla(
   const [alto, setAlto] = useState(0);
 
   useEffect(() => {
-    if (!cuerpo.current) return undefined;
-    const observador = new ResizeObserver(([medida]) => setAlto(medida?.contentRect.height ?? 0));
-    observador.observe(cuerpo.current);
+    const caja = cuerpo.current;
+    if (!caja) return undefined;
+    const observador = new ResizeObserver(() => setAlto(caja.clientHeight));
+    observador.observe(caja);
     return () => observador.disconnect();
   }, [cuerpo]);
 

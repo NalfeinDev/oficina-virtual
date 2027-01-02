@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { listarMes } from '../../../compartido/fechas/dias';
+import { buscarUltimoDia, listarMes } from '../../../compartido/fechas/dias';
 import { redactarMes } from '../../../compartido/fechas/redactar-dia';
 import { desplegarRepetidas } from '../datos/repetidas';
 import { useTareas } from '../tareas.consultas';
@@ -34,7 +34,7 @@ export function MesPequenio({ elegido, hoy, alElegir }: PropiedadesMesPequenio) 
       <Mes
         esPequenio
         dias={dias}
-        tareas={desplegarRepetidas(tareas, hoy, dias.at(-1) ?? enFoco)}
+        tareas={desplegarRepetidas(tareas, hoy, buscarUltimoDia(dias))}
         hoy={hoy}
         elegido={elegido}
         enFoco={enFoco}

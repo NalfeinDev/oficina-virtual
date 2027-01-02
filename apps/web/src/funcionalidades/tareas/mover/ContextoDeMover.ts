@@ -12,6 +12,9 @@ interface DatosDeMover {
   alPasarAHoy: (tareas: Tarea[]) => void;
   alDarPorHecha: (tarea: Tarea) => void;
   alAbrirFicha: (tarea: Tarea, desde: Element) => void;
+  alVolver: () => void;
+  alBorrar: (tarea: Tarea) => void;
+  devolverElFoco: () => HTMLElement | null;
 }
 
 export const ContextoDeMover = createContext<DatosDeMover>({
@@ -23,4 +26,7 @@ export const ContextoDeMover = createContext<DatosDeMover>({
   alPasarAHoy: () => {},
   alDarPorHecha: () => {},
   alAbrirFicha: () => {},
+  alVolver: () => {},
+  alBorrar: () => {},
+  devolverElFoco: () => null,
 });

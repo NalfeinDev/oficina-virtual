@@ -19,9 +19,10 @@ export interface Cuando {
 export interface TareaNueva extends Cuando {
   texto: string;
   departamento: Departamento;
+  descripcion?: string;
 }
 
-export const MAXIMO_DE_LAS_NOTAS = 500;
+export const MAXIMO_DE_LA_DESCRIPCION = 500;
 
 export interface Tarea extends TareaNueva {
   id: string;
@@ -29,5 +30,7 @@ export interface Tarea extends TareaNueva {
   repiteDesde: string | undefined;
   vieneDe: string | undefined;
   sinDias: string[];
-  notas: string;
+  apuntadaEl: string;
+  estabaPara: string | undefined;
+  descripcion: string;
 }

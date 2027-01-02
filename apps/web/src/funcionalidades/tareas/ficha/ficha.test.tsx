@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConConsultas } from '../../../pruebas/con-consultas';
@@ -8,11 +8,12 @@ import { crearTarea } from '../datos/cambios';
 import { crearTareasInventadas } from '../datos/inventadas';
 import { PaginaDelMes } from '../mes/PaginaDelMes';
 import { PanelDeTareas } from '../PanelDeTareas';
-import type { TareaNueva } from '../tarea';
+import type { Tarea } from '../tarea';
 
 vi.mock(import('../datos/inventadas'));
 
 const HOY = '2027-01-02';
+const MARTES = '2027-01-05';
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${HOY}T11:00:00Z`) });
@@ -24,12 +25,14 @@ afterEach(() => {
 
 function simularVentana({ esEstrecha }: { esEstrecha: boolean }) {
   vi.stubGlobal('matchMedia', (consulta: string) =>
-    Object.assign(new EventTarget(), { matches: !consulta.includes('max-width') || esEstrecha }),
+    Object.assign(new EventTarget(), {
+      matches: consulta.includes('max-width') ? esEstrecha : !esEstrecha,
+    }),
   );
 }
 
-const crear = (texto: string, datos: Partial<TareaNueva> = {}) =>
-  crearTarea({
+const crear = (texto: string, datos: Partial<Tarea> = {}): Tarea => ({
+  ...crearTarea({
     texto,
     departamento: 'hogar',
     dia: HOY,
@@ -37,112 +40,155 @@ const crear = (texto: string, datos: Partial<TareaNueva> = {}) =>
     duracion: undefined,
     repeticion: undefined,
     ...datos,
-  });
+  }),
+  ...datos,
+});
 
-async function abrir(tarea: ReturnType<typeof crear>, nombre = tarea.texto) {
-  vi.mocked(crearTareasInventadas).mockReturnValue([tarea]);
+function pintar(tareas: Tarea[], direccion = '/') {
+  vi.mocked(crearTareasInventadas).mockReturnValue(tareas);
+  const router = createMemoryRouter(
+    [
+      {
+        path: '/',
+        element: <PanelDeTareas departamento="coordinacion" alApuntar={vi.fn<() => void>()} />,
+      },
+      { path: '/calendario', Component: PaginaDelMes },
+    ],
+    { initialEntries: [direccion] },
+  );
   render(
     <ConConsultas>
-      <MemoryRouter>
-        <PanelDeTareas departamento="coordinacion" alApuntar={vi.fn<() => void>()} />
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </ConConsultas>,
   );
-  const usuaria = userEvent.setup();
-  await usuaria.click(screen.getByRole('button', { name: nombre }));
-  return usuaria;
+  return { usuaria: userEvent.setup(), router };
 }
 
-const buscarFicha = () => within(screen.getByRole('dialog', { name: 'La tarea' }));
-const esperarAQueSeCierre = () =>
-  waitFor(() => expect(screen.queryByRole('dialog', { name: 'La tarea' })).toBeNull());
+async function abrir(tareas: Tarea[], nombre = tareas[0]?.texto ?? '') {
+  const pintada = pintar(tareas);
+  await pintada.usuaria.click(screen.getByRole('button', { name: nombre }));
+  return pintada;
+}
 
-describe('la ficha', () => {
-  it.each([false, true])('se abre al pinchar la tarea; en el móvil: %s', async (esEstrecha) => {
+const buscarFicha = () => within(screen.getByRole('region', { name: 'La tarea' }));
+const esperarAQueSeCierre = () =>
+  waitFor(() => expect(screen.queryByRole('region', { name: 'La tarea' })).toBeNull());
+
+describe('abrir y volver', () => {
+  it.each([false, true])('Esc vuelve a la misma tarea; en el móvil: %s', async (esEstrecha) => {
     simularVentana({ esEstrecha });
-    const usuaria = await abrir(crear('Regar'));
-    expect(buscarFicha().getByRole('textbox', { name: 'Qué hay que hacer' })).toHaveValue('Regar');
+    const { usuaria } = await abrir([crear('Regar')]);
+    expect(buscarFicha().getByRole('heading', { name: 'Regar' })).toBeVisible();
 
     await usuaria.keyboard('{Escape}');
     await esperarAQueSeCierre();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Regar' })).toHaveFocus());
   });
 
-  it('el texto y las notas se guardan al escribir, pero nunca sin texto', async () => {
-    const usuaria = await abrir(crear('Regar'));
-    const texto = buscarFicha().getByRole('textbox', { name: 'Qué hay que hacer' });
-    await usuaria.type(texto, ' todo{Enter}');
-    await usuaria.type(buscarFicha().getByRole('textbox', { name: 'Notas' }), 'con cuidado');
-    expect(screen.getByRole('button', { name: 'Regar todo', hidden: true })).toBeVisible();
-    expect(screen.getByText('con cuidado', { selector: 'span' })).toBeVisible();
-
-    await usuaria.clear(texto);
-    await usuaria.tab();
-    expect(texto).toHaveValue('Regar todo');
-  });
-
-  it('las notas no pasan de 500 caracteres', async () => {
-    await abrir(crear('Regar'));
-    const notas = buscarFicha().getByPlaceholderText('Añadir una nota');
-    expect(notas).toHaveAttribute('maxlength', '500');
-  });
-
-  it('se añade la hora de fin y se cambia el resto ahí mismo', async () => {
-    const usuaria = await abrir(crear('Regar', { hora: '17:00' }));
-    const ficha = buscarFicha();
-    await usuaria.click(ficha.getByRole('button', { name: 'Hora: 17:00' }));
-    await usuaria.type(ficha.getByRole('combobox', { name: 'Fin' }), '18{Enter}');
-    expect(ficha.getByRole('button', { name: 'Hora: 17:00 a 18:00' })).toBeVisible();
-
-    await usuaria.click(ficha.getByRole('button', { name: 'Con: Vera' }));
-    await usuaria.click(ficha.getByRole('button', { name: /^Hugo/ }));
-    expect(ficha.getByRole('button', { name: 'Con: Hugo' })).toBeVisible();
-
-    await usuaria.click(ficha.getByRole('button', { name: 'Repetir: Una vez' }));
-    await usuaria.click(ficha.getByRole('button', { name: 'Cada semana' }));
-    expect(ficha.getByText(/^Se repite/)).toBeVisible();
-  });
-
-  it('Esc cierra primero la lista de horas y luego la ficha, sin quitar la hora', async () => {
-    const usuaria = await abrir(crear('Regar', { hora: '17:00', duracion: 60 }));
-    await usuaria.click(buscarFicha().getByRole('button', { name: /^Hora/ }));
-    const fin = buscarFicha().getByRole('combobox', { name: 'Fin' });
-    await usuaria.click(fin);
-    await usuaria.keyboard('{Escape}');
-    expect(fin).toHaveValue('18:00');
-
-    await usuaria.keyboard('{Escape}');
+  it('la flecha y el botón de atrás vuelven a la lista', async () => {
+    const { usuaria, router } = await abrir([crear('Regar')]);
+    await usuaria.click(buscarFicha().getByRole('button', { name: 'Volver a la lista' }));
     await esperarAQueSeCierre();
-    expect(screen.getByText('17:00 a 18:00')).toBeVisible();
+
+    await usuaria.click(screen.getByRole('button', { name: 'Regar' }));
+    expect(buscarFicha().getByRole('heading', { name: 'Regar' })).toBeVisible();
+    await act(() => router.navigate(-1));
+    await esperarAQueSeCierre();
   });
 
-  it('de lo discreto, enseña el detalle', async () => {
-    await abrir(crear('Dentista', { departamento: 'salud', hora: '17:00' }), 'Cita');
-    expect(buscarFicha().getByDisplayValue('Dentista')).toBeVisible();
+  it('si se entra directamente a ella, volver lleva a la lista', async () => {
+    const tarea = crear('Regar');
+    const { usuaria, router } = pintar([tarea], `/?tarea=${tarea.id}`);
+    await usuaria.click(buscarFicha().getByRole('button', { name: 'Volver a la lista' }));
+    await esperarAQueSeCierre();
+    expect(router.state.location.search).toBe('');
   });
 
-  it('desde la ficha se cambia de día', async () => {
-    const usuaria = await abrir(crear('Regar'));
-    await usuaria.click(buscarFicha().getByRole('button', { name: 'Día: Hoy' }));
+  it('si la tarea ya no existe, se ve la lista', () => {
+    pintar([crear('Regar')], '/?tarea=otra');
+    expect(screen.queryByRole('region', { name: 'La tarea' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Regar' })).toBeVisible();
+  });
+
+  it('Esc en el globo del día cierra el globo, no la ficha', async () => {
+    const { usuaria } = await abrir([crear('Regar')]);
+    await usuaria.click(buscarFicha().getByRole('button', { name: /^Cuándo/ }));
+    expect(screen.getByRole('dialog', { name: 'Cambiar día' })).toBeVisible();
+    await usuaria.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Cambiar día' })).toBeNull());
+    expect(buscarFicha().getByRole('heading', { name: 'Regar' })).toBeVisible();
+  });
+});
+
+describe('lo que enseña', () => {
+  it('con todo relleno, cada dato en su línea', () => {
+    const tarea = crear('Clase', {
+      dia: MARTES,
+      hora: '17:00',
+      duracion: 60,
+      repeticion: 'semana',
+      descripcion: 'Aula 3.\nApuntes en https://ejemplo.test/tema.',
+      apuntadaEl: '2026-12-28',
+      estabaPara: '2027-01-07',
+    });
+    pintar([tarea], `/?tarea=${tarea.id}`);
+    const ficha = buscarFicha();
+    expect(ficha.getByText('Martes 5 de enero, de 17:00 a 18:00')).toBeVisible();
+    expect(ficha.getByText('1 h, dentro de 3 días')).toBeVisible();
+    expect(ficha.getByText('Cada semana, los martes')).toBeVisible();
+    expect(ficha.getByText(/^La próxima, martes 12/)).toBeVisible();
+    expect(
+      ficha.getByText('La apuntaste el 28 de diciembre. Estaba para el jueves.'),
+    ).toBeVisible();
+    const enlace = ficha.getByRole('link', { name: 'https://ejemplo.test/tema' });
+    expect(enlace).toHaveAttribute('target', '_blank');
+    expect(enlace).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('de lo discreto, aquí sí se ve el detalle', async () => {
+    await abrir([crear('Dentista', { departamento: 'salud', hora: '17:00' })], 'Cita');
+    expect(buscarFicha().getByRole('heading', { name: 'Dentista' })).toBeVisible();
+  });
+
+  it('si choca, dice con cuál y lleva a ella', async () => {
+    const regar = crear('Regar', { hora: '17:00', duracion: 60 });
+    const { usuaria } = await abrir([regar, crear('Barrer', { hora: '17:30', duracion: 60 })]);
+    await usuaria.click(buscarFicha().getByRole('button', { name: /Choca con «Barrer»/ }));
+    expect(buscarFicha().getByRole('heading', { name: 'Barrer' })).toBeVisible();
+  });
+});
+
+describe('lo que se hace desde ella', () => {
+  it('se completa y se vuelve a dejar pendiente', async () => {
+    const { usuaria } = await abrir([crear('Regar')]);
+    const hecha = buscarFicha().getByRole('button', { name: /^Hecha: / });
+    await usuaria.click(hecha);
+    expect(buscarFicha().getByRole('button', { name: /^Hecha: / })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await usuaria.click(buscarFicha().getByRole('button', { name: /^Hecha: / }));
+    expect(buscarFicha().getByRole('button', { name: /^Hecha: / })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('al cambiar el día sigue abierta y dice para cuándo estaba', async () => {
+    const { usuaria } = await abrir([crear('Regar')]);
+    await usuaria.click(buscarFicha().getByRole('button', { name: /^Cuándo/ }));
     await usuaria.click(screen.getByRole('button', { name: 'Mañana' }));
     expect(screen.getByText('Regar, a mañana')).toBeVisible();
+    expect(buscarFicha().getByText(/Estaba para hoy\.$/)).toBeVisible();
+
+    await usuaria.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(buscarFicha().queryByText(/Estaba para/)).toBeNull();
   });
 
-  it('«Hecha» la marca y la cierra, y se puede volver atrás', async () => {
-    const usuaria = await abrir(crear('Regar'));
-    await usuaria.click(buscarFicha().getByRole('button', { name: 'Hecha' }));
-    await esperarAQueSeCierre();
-    await usuaria.click(screen.getByRole('button', { name: /^Llevas 1 de 1/ }));
-    await usuaria.click(screen.getByRole('button', { name: 'Regar' }));
-    expect(buscarFicha().queryByRole('button', { name: /^Día/ })).toBeNull();
-
-    await usuaria.click(buscarFicha().getByRole('button', { name: 'Volver a pendiente' }));
-    expect(screen.getByRole('region', { name: 'Lo siguiente' })).toBeVisible();
-  });
-
-  it('se borra con aviso, y se puede deshacer', async () => {
-    const usuaria = await abrir(crear('Regar'));
+  it('al borrarla vuelve a la lista, con aviso y deshacer', async () => {
+    const { usuaria } = await abrir([crear('Regar')]);
     await usuaria.click(buscarFicha().getByRole('button', { name: 'Borrar' }));
+    await esperarAQueSeCierre();
     expect(screen.getByText('Borrado: Regar')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Regar' })).toBeNull();
 
@@ -151,26 +197,38 @@ describe('la ficha', () => {
   });
 
   it('al borrar una que se repite, pregunta', async () => {
-    const usuaria = await abrir(crear('Regar', { repeticion: 'semana' }));
+    const { usuaria } = await abrir([crear('Regar', { repeticion: 'semana' })]);
     await usuaria.click(buscarFicha().getByRole('button', { name: 'Borrar' }));
     await usuaria.click(screen.getByRole('button', { name: 'Todas' }));
     expect(screen.getByText('Borrado: Regar')).toBeVisible();
   });
+
+  it('si se mueven todas las que se repiten, la ficha sigue en la misma', async () => {
+    const { usuaria } = await abrir([crear('Regar', { repeticion: 'semana' })]);
+    await usuaria.click(buscarFicha().getByRole('button', { name: /^Cuándo/ }));
+    await usuaria.click(screen.getByRole('button', { name: 'Mañana' }));
+    await usuaria.click(screen.getByRole('button', { name: 'Todas' }));
+    expect(buscarFicha().getByText('Cada semana, los domingos')).toBeVisible();
+
+    await usuaria.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(buscarFicha().getByText('Cada semana, los sábados')).toBeVisible();
+  });
 });
 
-it('en el mes, pinchar una tarea abre la misma ficha sin cambiar el día elegido', async () => {
-  vi.mocked(crearTareasInventadas).mockReturnValue([crear('Regar', { dia: '2027-01-07' })]);
-  render(
-    <ConConsultas>
-      <MemoryRouter>
-        <PaginaDelMes />
-      </MemoryRouter>
-    </ConConsultas>,
-  );
-  fireEvent.click(screen.getByText('Regar'));
+describe('en el mes', () => {
+  it('pinchar una en su casilla la abre sin cambiar el día elegido', async () => {
+    const { usuaria } = pintar([crear('Regar', { dia: '2027-01-07' })], '/calendario');
+    await usuaria.click(screen.getByRole('button', { name: 'Regar' }));
+    expect(buscarFicha().getByRole('heading', { name: 'Regar' })).toBeVisible();
+    expect(screen.getByRole('gridcell', { selected: true })).toHaveAccessibleName(/^Sábado 2 /);
+  });
 
-  await waitFor(() => expect(buscarFicha().getByDisplayValue('Regar')).toBeVisible());
-  expect(screen.getByRole('gridcell', { selected: true, hidden: true })).toHaveAccessibleName(
-    /^Sábado 2 /,
-  );
+  it('en el móvil, sale a pantalla completa', async () => {
+    simularVentana({ esEstrecha: true });
+    const { usuaria } = pintar([crear('Regar')], '/calendario');
+    const delDia = within(screen.getByRole('region', { name: /^Hoy|^Sábado 2/ }));
+    await usuaria.click(delDia.getByRole('button', { name: 'Regar' }));
+    const pantalla = screen.getByRole('dialog', { name: 'La tarea' });
+    expect(within(pantalla).getByRole('heading', { name: 'Regar' })).toBeVisible();
+  });
 });

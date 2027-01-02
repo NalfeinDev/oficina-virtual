@@ -20,6 +20,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${HOY}T11:00:00Z`) });
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -150,15 +151,9 @@ it('la casilla enseña las que caben según lo que mida el mes', () => {
     },
   );
   pintar({ esBaja: false });
-  const medida = {
-    target: document.body,
-    contentRect: new DOMRect(0, 0, 700, 300),
-    borderBoxSize: [],
-    contentBoxSize: [],
-    devicePixelContentBoxSize: [],
-  };
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300);
   act(() => {
-    for (const avisar of observadores) avisar([medida], new ObservadorQuieto());
+    for (const avisar of observadores) avisar([], new ObservadorQuieto());
   });
   expect(
     within(screen.getByRole('gridcell', { name: /^Sábado 2 de/ })).getByText('3 más'),

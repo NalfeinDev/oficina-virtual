@@ -22,7 +22,7 @@ export function completarCorreccion(
   };
 }
 
-export type Cambio = Partial<TareaNueva & { notas: string }>;
+export type Cambio = Partial<TareaNueva>;
 
 interface Correccion {
   id: string;
