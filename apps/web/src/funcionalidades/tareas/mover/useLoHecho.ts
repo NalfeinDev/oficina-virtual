@@ -1,0 +1,82 @@
+import { use, useState } from 'react';
+
+import { ponerArticulo } from '../../../compartido/fechas/horas';
+import { enMayuscula, redactarAlDia } from '../../../compartido/fechas/redactar-dia';
+import { buscarChoque } from '../choques/choques';
+import { ContextoDelPanel } from '../ContextoDelPanel';
+import { nombrarAlEmpezar, nombrarTarea } from '../contar-tarea';
+import type { Alcance } from '../datos/mover';
+import { escribirCosas } from '../saludo/resumen';
+import type { Tarea } from '../tarea';
+import { useCambiosDeTareas, useTareas } from '../tareas.consultas';
+
+interface Cambio {
+  antes: Tarea[];
+  despues: Tarea[];
+}
+
+interface Hecho extends Cambio {
+  aviso: string;
+  idQuePuedeChocar?: string | undefined;
+}
+
+export function useLoHecho() {
+  const { departamento, hoy, hora } = use(ContextoDelPanel);
+  const tareas = useTareas();
+  const { mover, borrar, corregir, dejarPara, restaurar } = useCambiosDeTareas();
+  const [ultimo, setUltimo] = useState<Hecho>();
+  const ahora = { dia: hoy, hora };
+  const nombrar = (tarea: Tarea) => nombrarTarea(tarea, departamento);
+
+  const hecho = ultimo?.despues === tareas ? ultimo : undefined;
+  const tarea = tareas.find(({ id }) => id === hecho?.idQuePuedeChocar);
+  const choque = tarea && buscarChoque(tareas, tarea.id, ahora);
+
+  return {
+    aviso: choque ? undefined : hecho?.aviso,
+    choque: hecho && choque && { choque, tarea, hoy },
+    mover: (movida: Tarea, dia: string | undefined, alcance: Alcance) => {
+      const cambio = mover({ tarea: movida, dia, alcance, hoy });
+      setUltimo({
+        ...cambio,
+        idQuePuedeChocar: buscarLaMovida(cambio, movida.id),
+        aviso: `${nombrar(movida)}, ${redactarAlDia(dia, hoy)}`,
+      });
+    },
+    borrar: (borrada: Tarea, alcance: Alcance) =>
+      setUltimo({
+        ...borrar({ tarea: borrada, alcance, hoy }),
+        aviso: `Borrado: ${nombrar(borrada)}`,
+      }),
+    dejarVarias: (varias: Tarea[], dia: string | undefined) => {
+      const ids = varias.map(({ id }) => id);
+      const cambio = dejarPara(ids, dia);
+      const [nombre] =
+        varias.length === 1
+          ? varias.map((una) => nombrarAlEmpezar(una, departamento))
+          : [enMayuscula(escribirCosas(varias.length))];
+      setUltimo({
+        ...cambio,
+        idQuePuedeChocar: ids.find((id) => buscarChoque(cambio.despues, id, ahora)),
+        aviso: `${nombre}, ${redactarAlDia(dia, hoy)}`,
+      });
+    },
+    dejarlaIgual: () => setUltimo(hecho && { ...hecho, idQuePuedeChocar: undefined }),
+    cambiarLaHora: (nueva: string) => {
+      if (!hecho || !tarea) return;
+      const { despues } = corregir(tarea.id, { hora: nueva });
+      setUltimo({
+        antes: hecho.antes,
+        despues,
+        aviso: `${nombrar(tarea)}, a ${ponerArticulo(nueva)}`,
+      });
+    },
+    deshacer: () => hecho && restaurar(hecho.antes),
+    olvidar: () => setUltimo(undefined),
+  };
+}
+
+function buscarLaMovida({ antes, despues }: Cambio, id: string): string | undefined {
+  const esNueva = (tarea: Tarea) => !antes.some((una) => una.id === tarea.id);
+  return (despues.find((tarea) => tarea.id === id) ?? despues.find(esNueva))?.id;
+}

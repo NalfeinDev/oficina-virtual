@@ -32,20 +32,21 @@ export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTar
   const [otroDia, setOtroDia] = useState<string>();
   const dia = otroDia ?? hoy;
   const deLaSemana = desplegarRepetidas(tareas, hoy, listarSemana(hoy).at(-1) ?? hoy);
+  const conSemana = CON_SEMANA.includes(departamento);
   const volver = () => setOtraVista(undefined);
 
   return (
     <ContextoDelPanel value={{ departamento, hoy, hora, alApuntar, ...marcado }}>
-      <ParaMover hoy={hoy}>
+      <ParaMover>
         <div className="flex flex-col gap-6 p-4 outline-none md:p-6" {...contenedor}>
           {otraVista === 'Próximas' && <Proximas tareas={tareas} alVolver={volver} />}
           {otraVista === 'Algún día' && <AlgunDia tareas={tareas} alVolver={volver} />}
           {!otraVista && (
             <>
-              {CON_SEMANA.includes(departamento) && (
+              {conSemana && (
                 <Bloque
                   titulo="Esta semana"
-                  accion={<EnlaceAlMes dia={dia} desde={departamento} />}
+                  accion={<EnlaceAlMes dia={dia} desde={departamento} className="-mr-2" />}
                 >
                   <Semana
                     tareas={deLaSemana}
@@ -56,7 +57,7 @@ export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTar
                 </Bloque>
               )}
               <ElDiaElegido tareas={deLaSemana} dia={dia} />
-              <nav aria-label="Más tareas" className="-mx-4 flex">
+              <nav aria-label="Más tareas" className="-mx-4 flex flex-wrap">
                 {OTRAS_VISTAS.map((vista) => (
                   <Button
                     key={vista}
@@ -67,6 +68,9 @@ export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTar
                     {vista}
                   </Button>
                 ))}
+                {!conSemana && (
+                  <EnlaceAlMes dia={dia} desde={departamento} className="mr-2 ml-auto" />
+                )}
               </nav>
             </>
           )}

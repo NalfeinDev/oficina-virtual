@@ -1,7 +1,9 @@
 import { cn } from 'cn';
+import { use } from 'react';
 
 import { separarDia } from '../../../compartido/fechas/dias';
 import { redactarFechaEntera } from '../../../compartido/fechas/redactar-dia';
+import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarTarea } from '../contar-tarea';
 import { Puntos } from '../dia/Puntos';
 import { ILUMINADO, useCaer } from '../mover/useCaer';
@@ -33,8 +35,13 @@ export function CasillaDelMes({
   sePuedeElegir,
   alElegir,
 }: PropiedadesCasillaDelMes) {
+  const { departamento, chocan } = use(ContextoDelPanel);
   const caida = useCaer<HTMLTableCellElement>(dia);
-  const nombres = tareas.map((tarea) => nombrarTarea(tarea, 'coordinacion')).join(', ');
+  const nombres = tareas
+    .map(
+      (tarea) => `${nombrarTarea(tarea, departamento)}${chocan?.has(tarea.id) ? ' (choca)' : ''}`,
+    )
+    .join(', ');
   const ocultas = tareas.length - TAREAS_A_LA_VISTA;
 
   return (

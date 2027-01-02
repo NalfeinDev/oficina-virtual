@@ -8,6 +8,8 @@ interface DatosDelPanel {
   hoy: string;
   hora: string;
   celebrando: string | undefined;
+  chocan?: ReadonlySet<string>;
+  soloSeApuntaAqui?: boolean;
   alMarcar: (tarea: Tarea) => void;
   alApuntar: () => void;
 }

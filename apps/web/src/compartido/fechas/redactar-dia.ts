@@ -56,6 +56,6 @@ export function redactarDiaDeLaSemana(dia: string): string {
   return enMayuscula(SEMANA.format(new Date(dia)));
 }
 
-function enMayuscula(texto: string): string {
+export function enMayuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }

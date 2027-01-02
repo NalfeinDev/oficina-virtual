@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { use } from 'react';
 
+import { MarcaDeChoque } from '../choques/MarcaDeChoque';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarTarea } from '../contar-tarea';
 import { ContextoDeMover } from '../mover/ContextoDeMover';
@@ -25,6 +26,7 @@ export function NombreQueAbre({ tarea, className }: PropiedadesNombreQueAbre) {
       )}
       onClick={({ currentTarget }) => alAbrirFicha(tarea, currentTarget)}
     >
+      <MarcaDeChoque id={tarea.id} />
       {nombrarTarea(tarea, departamento)}
     </button>
   );

@@ -73,7 +73,7 @@ export function LoEntendido({ nueva, hoy, alCorregir, alPulsarElDia }: Propiedad
         <Button
           variant="ligero"
           size="accion"
-          className="-mt-2 self-start"
+          className="-mt-2 -ml-4 self-start"
           onClick={() => {
             setPideElFin(true);
             setAbierta('Hora');

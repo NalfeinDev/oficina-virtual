@@ -12,6 +12,7 @@ interface PropiedadesFormularioDeApuntar extends ReturnType<typeof useApuntar> {
 
 export function FormularioDeApuntar({
   campo,
+  ahora,
   hoy,
   frase,
   nueva,
@@ -21,6 +22,7 @@ export function FormularioDeApuntar({
   guardar,
   escribir,
   deshacer,
+  cambiarLaHora,
 }: PropiedadesFormularioDeApuntar) {
   return (
     <form
@@ -41,7 +43,12 @@ export function FormularioDeApuntar({
         alEscribir={escribir}
       />
       <LoEntendido key={ultima?.id} nueva={nueva} hoy={hoy} alCorregir={corregir} />
-      <UltimaApuntada ultima={ultima} hoy={hoy} alDeshacer={deshacer} />
+      <UltimaApuntada
+        ultima={ultima}
+        ahora={ahora}
+        alDeshacer={deshacer}
+        alCambiarLaHora={cambiarLaHora}
+      />
       <Button type="submit">Apuntar</Button>
     </form>
   );

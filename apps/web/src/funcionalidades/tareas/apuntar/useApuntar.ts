@@ -6,25 +6,32 @@ import { completarCorreccion, type Correcciones } from '../datos/corregir';
 import { entenderFrase } from '../entender/entender-frase';
 import { aprender, proponerDepartamento } from '../proponer/proponer-departamento';
 import type { Tarea } from '../tarea';
-import { useAprendido, useCambiosDeTareas } from '../tareas.consultas';
+import { useAprendido, useCambiosDeTareas, useTareas } from '../tareas.consultas';
 
 interface DondeSeApunta {
   departamento?: Departamento;
   dia?: string;
+  esSoloDeAqui?: boolean;
 }
 
-export function useApuntar({ departamento = 'coordinacion', dia }: DondeSeApunta = {}) {
+export function useApuntar({
+  departamento = 'coordinacion',
+  dia,
+  esSoloDeAqui = false,
+}: DondeSeApunta = {}) {
   const ahora = useMomento();
-  const { apuntar, quitar } = useCambiosDeTareas();
+  const { apuntar, corregir: corregirTarea, quitar } = useCambiosDeTareas();
   const { aprendido, recordar } = useAprendido();
   const [frase, setFrase] = useState('');
   const [correcciones, setCorrecciones] = useState<Correcciones>({});
   const [faltaElTexto, setFaltaElTexto] = useState(false);
-  const [ultima, setUltima] = useState<Tarea>();
+  const [apuntada, setApuntada] = useState<Tarea>();
+  const ultima = useTareas().find((tarea) => tarea === apuntada);
 
   const entendida = entenderFrase(frase, ahora, dia);
   const porSusPalabras = proponerDepartamento(entendida.texto, aprendido);
-  const propuesto = porSusPalabras === 'coordinacion' ? departamento : porSusPalabras;
+  const propuesto =
+    esSoloDeAqui || porSusPalabras === 'coordinacion' ? departamento : porSusPalabras;
   const nueva = { ...entendida, departamento: propuesto, ...correcciones };
 
   const corregir = (cambio: Correcciones) =>
@@ -39,12 +46,13 @@ export function useApuntar({ departamento = 'coordinacion', dia }: DondeSeApunta
     if (nueva.departamento !== propuesto) {
       recordar(aprender(nueva.texto, nueva.departamento, aprendido));
     }
-    setUltima(apuntar(nueva));
+    setApuntada(apuntar(nueva));
     setFrase('');
     setCorrecciones({});
   };
 
   return {
+    ahora,
     hoy: ahora.dia,
     frase,
     nueva,
@@ -56,10 +64,14 @@ export function useApuntar({ departamento = 'coordinacion', dia }: DondeSeApunta
       setFrase(texto);
       setFaltaElTexto(false);
     },
+    cambiarLaHora: ({ id }: Tarea, hora: string) => {
+      const { despues } = corregirTarea(id, { hora });
+      setApuntada(despues.find((tarea) => tarea.id === id));
+    },
     deshacer: ({ id }: Tarea) => {
       quitar(id);
-      setUltima(undefined);
+      setApuntada(undefined);
     },
-    olvidarLaUltima: () => setUltima(undefined),
+    olvidarLaUltima: () => setApuntada(undefined),
   };
 }

@@ -12,7 +12,7 @@ import { LoQueSePaso } from './LoQueSePaso';
 import { LoSiguiente } from './LoSiguiente';
 
 export function ElDiaElegido({ tareas, dia }: { tareas: Tarea[]; dia: string }) {
-  const { departamento, hoy, hora, celebrando } = use(ContextoDelPanel);
+  const { departamento, hoy, hora, celebrando, soloSeApuntaAqui = false } = use(ContextoDelPanel);
   const { pendientes, pasadas, hechas, cuantasHechas } = pedirElDia(
     tareas,
     dia,
@@ -24,7 +24,9 @@ export function ElDiaElegido({ tareas, dia }: { tareas: Tarea[]; dia: string }) 
 
   return (
     <>
-      {dia >= hoy && <ApuntarEnElPanel departamento={departamento} dia={dia} />}
+      {dia >= hoy && (
+        <ApuntarEnElPanel departamento={departamento} dia={dia} esSoloDeAqui={soloSeApuntaAqui} />
+      )}
       {siguiente && (
         <Bloque titulo={dia === hoy ? 'Lo siguiente' : 'Lo primero'}>
           <LoSiguiente key={siguiente.id} tarea={siguiente} />

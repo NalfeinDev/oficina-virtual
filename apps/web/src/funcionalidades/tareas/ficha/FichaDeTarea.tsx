@@ -3,9 +3,11 @@ import { use, useState } from 'react';
 
 import { Button } from '../../../compartido/interfaz/button';
 import { LoEntendido } from '../apuntar/LoEntendido';
+import { AvisoDeChoque } from '../choques/AvisoDeChoque';
+import { buscarChoque } from '../choques/choques';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { MAXIMO_DE_LAS_NOTAS, type Tarea } from '../tarea';
-import { useCambiosDeTareas } from '../tareas.consultas';
+import { useCambiosDeTareas, useTareas } from '../tareas.consultas';
 import { TextoQueCrece } from './TextoQueCrece';
 
 interface PropiedadesFichaDeTarea {
@@ -16,9 +18,12 @@ interface PropiedadesFichaDeTarea {
 }
 
 export function FichaDeTarea({ tarea, alCambiarDia, alBorrar, alCerrar }: PropiedadesFichaDeTarea) {
-  const { hoy, alMarcar } = use(ContextoDelPanel);
+  const { hoy, hora, alMarcar } = use(ContextoDelPanel);
   const { corregir } = useCambiosDeTareas();
   const [texto, setTexto] = useState(tarea.texto);
+  const [choqueAceptado, setChoqueAceptado] = useState<string>();
+  const cuando = `${tarea.hora}, ${tarea.duracion}`;
+  const choque = buscarChoque(useTareas(), tarea.id, { dia: hoy, hora });
   const estaHecha = tarea.hechaEl !== undefined;
 
   return (
@@ -61,6 +66,15 @@ export function FichaDeTarea({ tarea, alCambiarDia, alBorrar, alCerrar }: Propie
           hoy={hoy}
           alCorregir={(cambio) => corregir(tarea.id, cambio)}
           alPulsarElDia={alCambiarDia}
+        />
+      )}
+      {choque && choqueAceptado !== cuando && (
+        <AvisoDeChoque
+          choque={choque}
+          tarea={tarea}
+          hoy={hoy}
+          alDejarla={() => setChoqueAceptado(cuando)}
+          alCambiarLaHora={(nueva) => corregir(tarea.id, { hora: nueva })}
         />
       )}
       {tarea.repeticion && !estaHecha && (

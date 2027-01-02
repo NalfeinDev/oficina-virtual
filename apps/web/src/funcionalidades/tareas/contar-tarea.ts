@@ -1,6 +1,7 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
+import { enMayuscula } from '../../compartido/fechas/redactar-dia';
 import { ponerArticulo, redactarTramo, sumarMinutos } from '../../compartido/fechas/horas';
 import { type Tarea, TEXTOS_DE_LA_REPETICION } from './tarea';
 
@@ -37,6 +38,15 @@ export function pedirLaPrimeraNota(tarea: Tarea): string | undefined {
 
 export function contarHastaCuando({ hora = '', duracion = 0 }: Tarea): string {
   return `Ahora, hasta ${ponerArticulo(sumarMinutos(hora, duracion))}`;
+}
+
+export function contarChoque(con: Tarea, otroDia?: string): string {
+  const { texto, departamento, hora = '', duracion } = con;
+  const cuando = duracion ? `de ${redactarTramo(hora, duracion)}` : `a ${ponerArticulo(hora)}`;
+  const que = EN_DISCRETO.includes(departamento)
+    ? `una cita con ${FICHAS_DE_DEPARTAMENTOS[departamento].avatar}`
+    : `«${texto}»`;
+  return enMayuscula(`${otroDia ? `${otroDia}, ` : ''}${cuando} ya tienes ${que}.`);
 }
 
 export function leerEnVozAlta(tarea: Tarea, panel: Departamento): string {

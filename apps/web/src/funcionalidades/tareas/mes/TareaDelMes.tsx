@@ -2,12 +2,15 @@ import { cn } from 'cn';
 import { use } from 'react';
 
 import { pedirColorSuave } from '../../../compartido/departamentos/colores';
+import { MarcaDeChoque } from '../choques/MarcaDeChoque';
+import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarTarea } from '../contar-tarea';
 import { ContextoDeMover } from '../mover/ContextoDeMover';
 import { LEVANTADA, useCoger } from '../mover/useCoger';
 import type { Tarea } from '../tarea';
 
 export function TareaDelMes({ tarea }: { tarea: Tarea }) {
+  const { departamento } = use(ContextoDelPanel);
   const { alAbrirFicha } = use(ContextoDeMover);
   const cogida = useCoger<HTMLLIElement>(tarea);
 
@@ -30,7 +33,8 @@ export function TareaDelMes({ tarea }: { tarea: Tarea }) {
           alAbrirFicha(tarea, evento.currentTarget);
         }}
       >
-        {nombrarTarea(tarea, 'coordinacion')}
+        <MarcaDeChoque id={tarea.id} />
+        {nombrarTarea(tarea, departamento)}
       </button>
     </li>
   );

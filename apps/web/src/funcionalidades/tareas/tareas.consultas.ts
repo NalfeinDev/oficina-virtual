@@ -54,13 +54,13 @@ export function useCambiosDeTareas() {
     completar: (id: string) => cambiar((tareas) => completar(tareas, id, leerAhora().dia)),
     deshacer: (id: string) => cambiar((tareas) => deshacer(tareas, id)),
     corregir: (id: string, cambio: Parameters<typeof corregirTarea>[2]) =>
-      cambiar((tareas) => corregirTarea(tareas, id, cambio, leerAhora().dia)),
+      cambiarConVuelta((tareas) => corregirTarea(tareas, id, cambio, leerAhora().dia)),
     mover: (movimiento: Movimiento) => cambiarConVuelta((tareas) => mover(tareas, movimiento)),
     borrar: (borrado: Parameters<typeof borrar>[1]) =>
       cambiarConVuelta((tareas) => borrar(tareas, borrado)),
     restaurar: (antes: Tarea[]) => cambiar(() => antes),
     dejarPara: (ids: string[], dia: string | undefined) =>
-      cambiar((tareas) => dejarPara(tareas, ids, dia, leerAhora())),
+      cambiarConVuelta((tareas) => dejarPara(tareas, ids, dia, leerAhora())),
   };
 }
 

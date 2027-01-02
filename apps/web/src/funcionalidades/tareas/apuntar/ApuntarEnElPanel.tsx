@@ -9,16 +9,16 @@ import { LoEntendido } from './LoEntendido';
 import { UltimaApuntada } from './UltimaApuntada';
 import { useApuntar } from './useApuntar';
 
-export function ApuntarEnElPanel({
-  departamento,
-  dia,
-}: {
+interface PropiedadesApuntarEnElPanel {
   departamento: Departamento;
   dia: string;
-}) {
+  esSoloDeAqui: boolean;
+}
+
+export function ApuntarEnElPanel({ departamento, dia, esSoloDeAqui }: PropiedadesApuntarEnElPanel) {
   const campo = useRef<HTMLInputElement>(null);
-  const apuntado = useApuntar({ departamento, dia });
-  const { frase, nueva, hoy, ultima } = apuntado;
+  const apuntado = useApuntar({ departamento, dia, esSoloDeAqui });
+  const { frase, nueva, ahora, hoy, ultima } = apuntado;
   const invitacion = `Apunta algo para ${redactarParaCuando(dia, hoy)}`;
 
   return (
@@ -50,7 +50,14 @@ export function ApuntarEnElPanel({
         }
       />
       {frase && <LoEntendido nueva={nueva} hoy={hoy} alCorregir={apuntado.corregir} />}
-      {ultima && <UltimaApuntada ultima={ultima} hoy={hoy} alDeshacer={apuntado.deshacer} />}
+      {ultima && (
+        <UltimaApuntada
+          ultima={ultima}
+          ahora={ahora}
+          alDeshacer={apuntado.deshacer}
+          alCambiarLaHora={apuntado.cambiarLaHora}
+        />
+      )}
     </form>
   );
 }

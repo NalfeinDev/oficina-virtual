@@ -7,21 +7,17 @@ import { Button } from '../../../compartido/interfaz/button';
 import { Desplegado } from '../../../compartido/movimiento/Desplegado';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarAlEmpezar } from '../contar-tarea';
+import { ContextoDeMover } from '../mover/ContextoDeMover';
 import { escribirCosas } from '../saludo/resumen';
 import type { Tarea } from '../tarea';
-import { useCambiosDeTareas } from '../tareas.consultas';
 
 const ES_FEMENINA = /^la /i;
 
 export function LoQueSePaso({ tareas }: { tareas: Tarea[] }) {
   const { departamento, hoy } = use(ContextoDelPanel);
-  const { dejarPara } = useCambiosDeTareas();
+  const { alDejarPara } = use(ContextoDeMover);
   const [eligeCuando, setEligeCuando] = useState(false);
-  const mover = (dia: string | undefined) =>
-    dejarPara(
-      tareas.map(({ id }) => id),
-      dia,
-    );
+  const mover = (dia: string | undefined) => alDejarPara(tareas, dia);
   const masAdelante = [
     ['Mañana', sumarDias(hoy, 1)],
     ['La semana que viene', pedirElLunesQueViene(hoy)],
