@@ -18,6 +18,8 @@ const CAMARA_SIN_TECLADO = {
   alVerTodo: () => {},
 };
 
+const SIN_BARRA = { elegido: undefined, barra: { ancho: 0, alto: 0 } };
+
 beforeEach(() => {
   simularPreferenciaDeMovimiento(true);
 });
@@ -25,13 +27,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function colocarEn(width: number, height: number) {
+async function colocarEn(width: number, height: number, cambios = {}) {
   const contenedor = createRef<HTMLDivElement>();
   render(<Rotulos contenedor={contenedor} />);
   const { advanceFrames, unmount } = await create(
     <>
       <Camara {...CAMARA_SIN_TECLADO} />
-      <ColocarRotulos contenedor={contenedor} />
+      <ColocarRotulos contenedor={contenedor} {...SIN_BARRA} {...cambios} />
     </>,
     { orthographic: true, width, height },
   );
@@ -85,6 +87,31 @@ describe('rótulos', () => {
     expect(rotulo('juegos').formato).toBe(comun);
   });
 
+  it('en el móvil, con un departamento elegido, solo sale el suyo', async () => {
+    const rotulo = await colocarEn(767, 900, { elegido: 'salud' });
+
+    expect(rotulo('salud').formato).toBeDefined();
+    for (const { id } of LUGARES_CON_ROTULO.filter((lugar) => lugar.id !== 'salud')) {
+      expect(rotulo(id).formato).toBeUndefined();
+    }
+  });
+
+  it('en ordenador salen todos, también con uno elegido', async () => {
+    const rotulo = await colocarEn(1440, 900, { elegido: 'salud' });
+
+    for (const { id } of LUGARES_CON_ROTULO) expect(rotulo(id).formato).toBeDefined();
+  });
+
+  it('en el móvil, en la vista general, no sale el que queda debajo de la barra', async () => {
+    const sinBarra = await colocarEn(390, 844);
+    const { x, y } = sinBarra('creativos');
+    const conBarra = await colocarEn(390, 844, { barra: { ancho: x, alto: y } });
+
+    expect(sinBarra('creativos').formato).toBe('corto');
+    expect(conBarra('creativos').formato).toBeUndefined();
+    expect(conBarra('salud').formato).toBe('corto');
+  });
+
   it('en el mismo fotograma en que se mueve la cámara, se mueven y se ocultan', async () => {
     const contenedor = createRef<HTMLDivElement>();
     render(<Rotulos contenedor={contenedor} />);
@@ -96,7 +123,7 @@ describe('rótulos', () => {
     const { advanceFrames, unmount } = await create(
       <>
         <Camara {...CAMARA_SIN_TECLADO} />
-        <ColocarRotulos contenedor={contenedor} />
+        <ColocarRotulos contenedor={contenedor} {...SIN_BARRA} />
         <Espia />
       </>,
       { orthographic: true, width: 1440, height: 900 },
@@ -123,7 +150,7 @@ describe('rótulos', () => {
     const pintar = () => (
       <>
         <Camara {...CAMARA_SIN_TECLADO} />
-        <ColocarRotulos contenedor={contenedor} />
+        <ColocarRotulos contenedor={contenedor} {...SIN_BARRA} />
       </>
     );
     const escena = await create(pintar(), camara);
@@ -139,7 +166,9 @@ describe('rótulos', () => {
   });
 
   it('la escena funciona aunque los rótulos todavía no estén', async () => {
-    const { advanceFrames, unmount } = await create(<ColocarRotulos contenedor={createRef()} />);
+    const { advanceFrames, unmount } = await create(
+      <ColocarRotulos contenedor={createRef()} {...SIN_BARRA} />,
+    );
 
     await expect(advanceFrames(1, 0)).resolves.not.toThrow();
     await unmount();

@@ -1,23 +1,22 @@
 import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter } from 'react-router';
-import { RouterProvider } from 'react-router/dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FALLOS } from '../compartido/errores/fallos';
+import { simularSesion } from '../pruebas/api-simulada';
+import { pintarRutas } from '../pruebas/pintar-rutas';
 import { prepararLienzo } from '../pruebas/preparar-lienzo';
-import { rutas } from './rutas';
 
 prepararLienzo();
 beforeAll(() => import('./PaginaOficina'));
 beforeEach(() => {
   vi.stubGlobal('innerWidth', 1920);
+  simularSesion();
 });
 
 async function abrir(direccion: string) {
-  const enrutador = createMemoryRouter(rutas, { initialEntries: [direccion] });
-  render(<RouterProvider router={enrutador} />);
+  const { enrutador } = pintarRutas(direccion);
   await screen.findByRole('heading', { level: 1 });
   return enrutador;
 }
@@ -25,7 +24,7 @@ async function abrir(direccion: string) {
 const buscarElegido = () => screen.queryByRole('link', { current: 'page' })?.textContent;
 
 it('en la raíz avisa de que está abriendo y enseña la oficina', async () => {
-  render(<RouterProvider router={createMemoryRouter(rutas, { initialEntries: ['/'] })} />);
+  pintarRutas('/');
 
   expect(screen.getByText('Abriendo la oficina…')).toBeVisible();
   expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(NOMBRE_APLICACION);

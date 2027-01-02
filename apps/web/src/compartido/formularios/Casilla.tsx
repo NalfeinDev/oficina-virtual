@@ -1,0 +1,31 @@
+import { Check } from 'lucide-react';
+import { type ComponentProps, useId } from 'react';
+
+interface PropiedadesCasilla extends Omit<ComponentProps<'input'>, 'id' | 'type'> {
+  etiqueta: string;
+}
+
+export function Casilla({ etiqueta, ...propiedades }: PropiedadesCasilla) {
+  const id = useId();
+
+  return (
+    <label
+      htmlFor={id}
+      className="flex min-h-toque cursor-pointer items-center gap-2 text-base leading-6 md:text-balance"
+    >
+      <span className="relative flex size-6 shrink-0">
+        <input
+          id={id}
+          type="checkbox"
+          className="peer size-full cursor-pointer appearance-none rounded-minimo border-2 border-borde-campo bg-campo outline-principal transition-colors checked:border-principal checked:bg-principal focus-visible:outline-3 focus-visible:outline-offset-2 motion-reduce:transition-none"
+          {...propiedades}
+        />
+        <Check
+          aria-hidden
+          className="pointer-events-none absolute inset-0 m-auto hidden size-4 text-superficie peer-checked:block"
+        />
+      </span>
+      {etiqueta}
+    </label>
+  );
+}

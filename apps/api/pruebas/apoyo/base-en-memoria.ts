@@ -42,7 +42,11 @@ export class TablaEnMemoria {
     return fila;
   }
 
-  async findMany({ where, skip, take }: Consulta & { skip: number; take: number }) {
+  async findMany({
+    where,
+    skip = 0,
+    take = Infinity,
+  }: Consulta & { skip?: number; take?: number }) {
     return this.#buscar(where).slice(skip, skip + take);
   }
 
@@ -65,6 +69,19 @@ export class TablaEnMemoria {
     const encontradas = this.#buscar(where);
     for (const fila of encontradas) cambiar(fila, data);
     return { count: encontradas.length };
+  }
+
+  async updateManyAndReturn(consulta: Consulta & { data: Fila }) {
+    const encontradas = this.#buscar(consulta.where);
+    await this.updateMany(consulta);
+    return encontradas.map((fila) => ({ ...fila }));
+  }
+
+  async groupBy({ by: [campo], where }: Consulta & { by: [string] }) {
+    return [...Map.groupBy(this.#buscar(where), (fila) => fila[campo])].map(([valor, filas]) => ({
+      [campo]: valor,
+      _count: filas.length,
+    }));
   }
 
   async deleteMany({ where }: Consulta) {
@@ -90,9 +107,15 @@ export class BaseEnMemoria {
     totpCifrado: null,
     totpActivadoEn: null,
     totpUltimoIntervalo: null,
+    codigoCerradoEn: null,
   });
-  readonly sesion = new TablaEnMemoria();
-  readonly dispositivoConfianza = new TablaEnMemoria();
+  readonly sesion = new TablaEnMemoria({
+    ciudad: null,
+    region: null,
+    pais: null,
+    dispositivoId: null,
+  });
+  readonly dispositivoConfianza = new TablaEnMemoria({ conocidoId: null });
   readonly dispositivoConocido = new TablaEnMemoria();
   readonly accesoPendiente = new TablaEnMemoria({
     contrasenaHash: null,
@@ -133,6 +156,7 @@ function cumple(fila: Fila, where: Condicion): boolean {
     if (campo === 'tipo_claveHash' && esObjeto(esperado)) return cumple(fila, esperado);
     if (!esObjeto(esperado)) return Object.is(fila[campo], esperado);
     if (Array.isArray(esperado['in'])) return esperado['in'].includes(fila[campo]);
+    if (Array.isArray(esperado['notIn'])) return !esperado['notIn'].includes(fila[campo]);
     if ('not' in esperado) return !Object.is(fila[campo], esperado['not']);
     return Object.entries(esperado).every(
       ([comparacion, limite]) =>

@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
+import { LimpiezaService } from '../../src/modulos/acceso/limpieza.service.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import { codigoDe, CONTRASENA, otroCodigo } from '../fabricas/usuaria.js';
 
@@ -8,6 +9,7 @@ const QUINCE_MINUTOS = 15 * 60 * 1000;
 
 const MINUTO = 60 * 1000;
 const VARIOS_FALLOS = 'Varios intentos fallidos de entrar en tu oficina';
+const SIGUEN = 'Siguen intentando entrar en tu oficina';
 const LA_SABEN = 'Alguien sabe la contraseña de tu oficina';
 
 const api = prepararApiConBase();
@@ -39,7 +41,7 @@ it('entrar desde un dispositivo de confianza no avisa', async () => {
   expect(await leerAsuntos()).toEqual([]);
 });
 
-it('diez fallos seguidos dan un solo aviso', async () => {
+it('diez fallos el mismo día dan un solo aviso', async () => {
   const datos = { correo: api.usuaria.correo, contrasena: MALA };
   for (let i = 0; i < 10; i += 1) {
     expect((await api.enviar('/acceso/entrar', datos)).status).toBe(401);
@@ -47,6 +49,42 @@ it('diez fallos seguidos dan un solo aviso', async () => {
   }
 
   expect(await leerAsuntos()).toEqual([VARIOS_FALLOS]);
+});
+
+it('si el ataque sigue, un resumen al día con cuántos intentos ha habido', async () => {
+  const datos = { correo: api.usuaria.correo, contrasena: MALA };
+  for (let i = 0; i < 5; i += 1) await api.enviar('/acceso/entrar', datos);
+  for (let hora = 1; hora <= 48; hora += 1) {
+    api.pasar(60 * MINUTO);
+    const respuesta = await api.enviar('/acceso/entrar', datos, { ip: `203.0.113.${hora}` });
+    expect(respuesta.status).toBe(401);
+  }
+
+  const cartas = await api.leerCartas();
+  expect(cartas.map(({ asunto }) => asunto)).toEqual([VARIOS_FALLOS, SIGUEN, SIGUEN]);
+  for (const { texto } of cartas.slice(1)) expect(texto).toContain('Ha habido 24 intentos');
+});
+
+it('si el ataque para antes de un día, el resumen sale igual con la tarea diaria', async () => {
+  const limpieza = api.aplicacion.get(LimpiezaService, { strict: false });
+  const datos = { correo: api.usuaria.correo, contrasena: MALA };
+  for (let i = 0; i < 5; i += 1) await api.enviar('/acceso/entrar', datos);
+  for (let hora = 1; hora <= 20; hora += 1) {
+    api.pasar(60 * MINUTO);
+    await api.enviar('/acceso/entrar', datos, { ip: `203.0.113.${hora}` });
+  }
+  await limpieza.limpiar();
+  expect(await leerAsuntos()).toEqual([VARIOS_FALLOS]);
+
+  api.pasar(28 * 60 * MINUTO);
+  await limpieza.limpiar();
+  await limpieza.limpiar();
+
+  const [, resumen, ...otros] = await api.leerCartas();
+  expect(otros).toEqual([]);
+  expect(resumen?.asunto).toBe(SIGUEN);
+  expect(resumen?.texto).toContain('Ha habido 20 intentos');
+  expect(resumen?.texto).toContain('miércoles, 2 de diciembre de 2026, 7:00');
 });
 
 it('diez fallos a la vez, también uno solo', async () => {
@@ -91,7 +129,7 @@ it('con la contraseña buena, un código mal tecleado no avisa y el segundo sí'
   expect(await leerAsuntos()).toEqual([LA_SABEN]);
 });
 
-it('como mucho avisa una vez por hora, aunque se siga probando', async () => {
+it('como mucho avisa una vez al día, aunque se siga probando', async () => {
   await fallarElCodigo();
   await fallarElCodigo();
   for (let i = 0; i < 3; i += 1) {
@@ -100,7 +138,8 @@ it('como mucho avisa una vez por hora, aunque se siga probando', async () => {
   }
   expect(await leerAsuntos()).toEqual([LA_SABEN]);
 
-  api.pasar(QUINCE_MINUTOS);
+  api.pasar(24 * 60 * MINUTO);
+  await fallarElCodigo();
   await fallarElCodigo();
   expect(await leerAsuntos()).toEqual([LA_SABEN, LA_SABEN]);
 });

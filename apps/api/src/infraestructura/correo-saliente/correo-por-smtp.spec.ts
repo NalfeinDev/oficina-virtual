@@ -2,9 +2,17 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 
 import { abrirServidorSmtp } from '../../../pruebas/apoyo/servidor-smtp.js';
 import { type Entorno, leerEntorno } from '../../configuracion/entorno.js';
+import type { Carta } from './correo-saliente.js';
 import { CorreoPorSmtp } from './correo-por-smtp.js';
 
-const CARTA = { para: 'vera@ejemplo.test', asunto: 'Aviso', texto: 'Una línea' };
+const CARTA: Carta = {
+  para: 'vera@ejemplo.test',
+  deParteDe: 'Kiro',
+  asunto: 'Aviso',
+  texto: 'Una línea',
+  html: '<p>Una línea</p>',
+  imagenes: ['kiro-retrato'],
+};
 
 let smtp: Awaited<ReturnType<typeof abrirServidorSmtp>>;
 let entorno: Entorno;
@@ -19,6 +27,8 @@ beforeEach(async () => {
     PIMIENTAS: `1:${'b'.repeat(64)}`,
     CORREO_SALIENTE: `smtp://127.0.0.1:${smtp.puerto}`,
     CORREO_REMITENTE: 'oficina@ejemplo.test',
+    CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
+    NOMBRE_DE_CONTACTO: 'Leo',
     ORIGEN_PUBLICO: 'https://oficina.test',
     PROXIES_DE_CONFIANZA: '10.0.0.1',
   });
@@ -26,26 +36,30 @@ beforeEach(async () => {
 
 afterEach(() => smtp.cerrar());
 
-it('entrega la carta como texto, con el remitente de la configuración', async () => {
+it('entrega la carta en texto y en HTML, con el remitente de la configuración', async () => {
   await new CorreoPorSmtp(entorno).enviar(CARTA);
 
   expect(smtp.recibido).toContain('MAIL FROM:<oficina@ejemplo.test>');
   expect(smtp.recibido).toContain('RCPT TO:<vera@ejemplo.test>');
-  expect(smtp.recibido.join('\n')).toContain('Content-Type: text/plain');
-  expect(smtp.recibido.join('\n')).not.toContain('text/html');
+  const todo = smtp.recibido.join('\n');
+  expect(todo).toContain('Content-Type: multipart/alternative');
+  expect(todo.indexOf('Content-Type: text/plain')).toBeLessThan(
+    todo.indexOf('Content-Type: text/html'),
+  );
+  expect(todo).toMatch(/From: .*oficina@ejemplo\.test/);
+  expect(todo).toContain('Content-ID: <kiro-retrato@oficina>');
+  expect(todo).toContain('Content-Disposition: inline; filename=kiro-retrato.png');
 });
 
-it('un salto de línea o HTML no añaden cabeceras, destinatarios ni formato', async () => {
+it('un salto de línea en el asunto no añade cabeceras ni destinatarios', async () => {
   await new CorreoPorSmtp(entorno).enviar({
     ...CARTA,
     asunto: 'Aviso\r\nBcc: leo@ejemplo.test',
-    texto: '<img src=x>',
   });
 
   const todo = smtp.recibido.join('\n');
   expect(todo).not.toMatch(/^Bcc:/im);
   expect(smtp.recibido.filter((orden) => orden.startsWith('RCPT'))).toHaveLength(1);
-  expect(todo).toContain('Content-Type: text/plain');
 });
 
 it('si el servidor no cifra y no es de este equipo, no envía nada', async () => {

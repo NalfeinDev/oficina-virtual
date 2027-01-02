@@ -2,21 +2,37 @@ import { Injectable } from '@nestjs/common';
 
 import type { Tramo } from '../../comun/paginacion/paginar.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
+import type { Sitio } from '../../infraestructura/sitios/sitio.js';
 
-interface SesionNueva {
+interface SesionNueva extends Partial<Sitio> {
   identificadorHash: string;
   dispositivo: string;
+  dispositivoId: string | undefined;
   creadoEn: Date;
   ultimoUsoEn: Date;
   verificadaEn: Date | null;
   caducaEn: Date;
 }
 
-interface Seleccion {
+export interface Vigencia {
   ahora: Date;
   usadasDesde: Date;
+}
+
+interface Seleccion extends Vigencia {
   tramo: Tramo;
 }
+
+const DATOS_PARA_ENSENAR = {
+  id: true,
+  dispositivo: true,
+  dispositivoId: true,
+  ciudad: true,
+  region: true,
+  pais: true,
+  creadoEn: true,
+  ultimoUsoEn: true,
+} as const;
 
 @Injectable()
 export class SesionesRepository {
@@ -41,17 +57,45 @@ export class SesionesRepository {
     return fila !== null;
   }
 
-  listarVigentes(usuariaId: string, { ahora, usadasDesde, tramo }: Seleccion) {
-    const where = { usuariaId, caducaEn: { gt: ahora }, ultimoUsoEn: { gt: usadasDesde } };
-    return Promise.all([
-      this.prisma.sesion.findMany({
-        where,
-        select: { id: true, dispositivo: true, creadoEn: true, ultimoUsoEn: true },
-        orderBy: [{ ultimoUsoEn: 'desc' }, { id: 'desc' }],
-        ...tramo,
-      }),
-      this.prisma.sesion.count({ where }),
-    ]);
+  buscarVigente(usuariaId: string, id: string, vigencia: Vigencia) {
+    return this.prisma.sesion.findUnique({
+      where: { id, usuariaId, ...estarVigente(vigencia) },
+      select: DATOS_PARA_ENSENAR,
+    });
+  }
+
+  listarLasDemas(usuariaId: string, id: string, { tramo, ...vigencia }: Seleccion) {
+    return this.prisma.sesion.findMany({
+      where: { usuariaId, id: { not: id }, ...estarVigente(vigencia) },
+      select: DATOS_PARA_ENSENAR,
+      orderBy: [{ ultimoUsoEn: 'desc' }, { id: 'desc' }],
+      ...tramo,
+    });
+  }
+
+  contarLasDemas(usuariaId: string, id: string, vigencia: Vigencia): Promise<number> {
+    return this.prisma.sesion.count({
+      where: { usuariaId, id: { not: id }, ...estarVigente(vigencia) },
+    });
+  }
+
+  async contarEnCadaDispositivo(
+    usuariaId: string,
+    vigencia: Vigencia,
+  ): Promise<Map<string | null, number>> {
+    const grupos = await this.prisma.sesion.groupBy({
+      by: ['dispositivoId'],
+      where: { usuariaId, dispositivoId: { not: null }, ...estarVigente(vigencia) },
+      _count: true,
+    });
+    return new Map(grupos.map(({ dispositivoId, _count }) => [dispositivoId, _count]));
+  }
+
+  buscarDispositivo(usuariaId: string, id: string, transaccion: Transaccion = this.prisma) {
+    return transaccion.sesion.findUnique({
+      where: { id, usuariaId },
+      select: { dispositivoId: true },
+    });
   }
 
   async cambiarIdentificador(
@@ -62,7 +106,7 @@ export class SesionesRepository {
   ): Promise<boolean> {
     const { count } = await transaccion.sesion.updateMany({
       where: { id, usuariaId },
-      data: { identificadorHash },
+      data: { identificadorHash, verificadaEn: null },
     });
     return count === 1;
   }
@@ -97,6 +141,17 @@ export class SesionesRepository {
     await transaccion.sesion.deleteMany({ where: { usuariaId, id: { not: id } } });
   }
 
+  async borrarLasDeDispositivos(
+    usuariaId: string,
+    dispositivos: string[],
+    { menos }: { menos: string },
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.sesion.deleteMany({
+      where: { usuariaId, dispositivoId: { in: dispositivos }, id: { not: menos } },
+    });
+  }
+
   async borrarTodas(usuariaId: string, transaccion: Transaccion): Promise<void> {
     await transaccion.sesion.deleteMany({ where: { usuariaId } });
   }
@@ -104,4 +159,8 @@ export class SesionesRepository {
   async borrarCaducadas(usuariaId: string, ahora: Date, transaccion: Transaccion): Promise<void> {
     await transaccion.sesion.deleteMany({ where: { usuariaId, caducaEn: { lte: ahora } } });
   }
+}
+
+function estarVigente({ ahora, usadasDesde }: Vigencia) {
+  return { caducaEn: { gt: ahora }, ultimoUsoEn: { gt: usadasDesde } };
 }

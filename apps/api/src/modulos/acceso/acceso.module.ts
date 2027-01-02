@@ -6,6 +6,7 @@ import { AltaController } from './alta.controller.js';
 import { AltaService } from './alta.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
+import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import { CierreService } from './cierre.service.js';
 import { CodigoService } from './codigo.service.js';
 import { ContrasenaNuevaService } from './contrasena-nueva.service.js';
@@ -17,6 +18,7 @@ import { EnlacesService } from './enlaces.service.js';
 import { EntrarService } from './entrar.service.js';
 import { IntentosRepository } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
+import { InvitacionesService } from './invitaciones.service.js';
 import { LimpiezaRepository } from './limpieza.repository.js';
 import { LimpiezaService } from './limpieza.service.js';
 import { LimpiezaTarea } from './limpieza.tarea.js';
@@ -29,6 +31,7 @@ import { SesionesService } from './sesiones.service.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 import { UsuariasService } from './usuarias.service.js';
 import { AccesosAbiertosController } from './accesos-abiertos.controller.js';
+import { AccesosAbiertosService } from './accesos-abiertos.service.js';
 import { ContrasenaOlvidadaController } from './contrasena-olvidada.controller.js';
 import { CuentaController } from './cuenta.controller.js';
 import { CambiarContrasenaService } from './cambiar-contrasena.service.js';
@@ -39,7 +42,9 @@ import { IdentificarseService } from './identificarse.service.js';
 import { SegundoFactorService } from './segundo-factor.service.js';
 import { ConocidosRepository } from './conocidos.repository.js';
 import { ConocidosService } from './conocidos.service.js';
+import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
+import { SitiosDeLosFallosService } from './sitios-de-los-fallos.service.js';
 
 @Module({
   controllers: [
@@ -50,9 +55,12 @@ import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
     CuentaController,
   ],
   providers: [
+    AccesosAbiertosService,
     ConocidosRepository,
     ConocidosService,
+    FallosAlEntrarService,
     FallosDelCodigoService,
+    SitiosDeLosFallosService,
     CambiarContrasenaService,
     CambiarSegundoFactorService,
     ContrasenaOlvidadaService,
@@ -62,6 +70,7 @@ import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
     AltaService,
     AuditoriaRepository,
     AvisosDeSeguridadService,
+    CierreDelCodigoService,
     CierreService,
     CodigoService,
     ContrasenaNuevaService,
@@ -74,6 +83,7 @@ import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
     EntrarService,
     IntentosRepository,
     IntentosService,
+    InvitacionesService,
     LimpiezaRepository,
     LimpiezaService,
     LimpiezaTarea,

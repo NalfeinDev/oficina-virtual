@@ -5,10 +5,10 @@ import { FRASES_DE_LOS_AGENTES } from './frases';
 
 export function EnObras({ departamento }: { departamento: Departamento }) {
   return (
-    <div className="flex flex-col gap-5 p-5">
-      <p className="text-lg leading-7">«{FRASES_DE_LOS_AGENTES[departamento]}»</p>
-      <p className="flex gap-3 text-sm leading-5 text-tinta-suave">
-        <Hammer aria-hidden className="mt-0.5 size-4 shrink-0" />
+    <div className="flex flex-col gap-4 p-4 md:gap-6 md:p-6">
+      <p className="text-base leading-6">«{FRASES_DE_LOS_AGENTES[departamento]}»</p>
+      <p className="flex gap-2 text-base leading-6 text-tinta-suave">
+        <Hammer aria-hidden className="h-lh w-5 shrink-0" />
         <span>
           <strong className="text-tinta">En obras.</strong> Todavía estoy montando este despacho y
           aún no se puede usar.

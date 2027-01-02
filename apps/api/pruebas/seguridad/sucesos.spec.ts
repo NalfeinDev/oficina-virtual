@@ -54,7 +54,7 @@ it.each([
   {
     suceso: 'cambiar de móvil',
     hacer: cambiarDeMovil,
-    asunto: 'El segundo factor de tu oficina ha cambiado',
+    asunto: 'El código del móvil de tu oficina ha cambiado',
     accion: 'cambiar_segundo_factor',
   },
   {
@@ -72,7 +72,7 @@ it.each([
   {
     suceso: 'rehacer el alta',
     hacer: rehacerElAlta,
-    asunto: 'Tu cuenta de la oficina está lista',
+    asunto: 'Tu oficina tiene llaves nuevas',
     accion: 'alta',
   },
 ])('$suceso manda un solo correo y deja una sola fila', async ({ hacer, asunto, accion }) => {

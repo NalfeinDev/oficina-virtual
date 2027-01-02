@@ -6,9 +6,11 @@ import { ErrorDeDominio } from '../../comun/errores/error-de-dominio.js';
 import { PrismaService, type Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
+import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import { ConocidosService } from './conocidos.service.js';
 import type { Paso } from './decoradores/paso.js';
 import { DispositivosService } from './dispositivos.service.js';
+import { FallosAlEntrarService } from './fallos-al-entrar.service.js';
 import { FallosDelCodigoService } from './fallos-del-codigo.service.js';
 import type { Contador } from './intentos.repository.js';
 import { IntentosService } from './intentos.service.js';
@@ -18,12 +20,9 @@ import { type MedioDelSegundoFactor, SegundoFactorService } from './segundo-fact
 import { SesionesService } from './sesiones.service.js';
 import { UsuariasRepository } from './usuarias.repository.js';
 
-export interface Anteriores {
+export interface CookiesAnteriores {
   sesion: string | undefined;
   dispositivo: string | undefined;
-}
-
-interface CookiesAnteriores extends Anteriores {
   conocido: string | undefined;
 }
 
@@ -36,6 +35,7 @@ interface AccesoAbierto {
 
 interface EntradaConCodigo {
   paso: Paso;
+  correo: string;
   codigo: string;
   confiar: boolean;
   origen: OrigenDeLaPeticion;
@@ -53,7 +53,9 @@ export class CodigoService {
     private readonly dispositivos: DispositivosService,
     private readonly conocidos: ConocidosService,
     private readonly intentos: IntentosService,
+    private readonly fallosAlEntrar: FallosAlEntrarService,
     private readonly fallosDelCodigo: FallosDelCodigoService,
+    private readonly cierreDelCodigo: CierreDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
@@ -67,63 +69,82 @@ export class CodigoService {
   ): Promise<AccesoAbierto> {
     const { usuariaId } = paso;
     const { correo } = await this.usuarias.leerPresentacion(usuariaId);
-    const contadores = this.intentos.contadoresDe(correo, origen.ip);
+    const conocidoId = await this.conocidos.reconocer(usuariaId, anteriores.conocido);
+    const contadores = this.intentos.contadoresDelCodigo({ correo, ip: origen.ip, conocidoId });
 
     const acceso = await this.intentos.intentar(
       contadores,
-      () => this.#abrir({ paso, codigo, confiar, origen, anteriores, contadores }),
-      (haAgotadoLosLibres) =>
-        this.fallosDelCodigo.apuntar(usuariaId, haAgotadoLosLibres, origen.navegador),
+      () => this.#abrir({ paso, correo, codigo, confiar, origen, anteriores, contadores }),
+      async (haAgotadoLosLibres) => {
+        const haLlegadoAlLimite =
+          haAgotadoLosLibres || (await this.cierreDelCodigo.estaCerrado(usuariaId));
+        await this.fallosDelCodigo.apuntar(usuariaId, haLlegadoAlLimite, origen);
+      },
     );
     if (acceso) {
-      if (acceso.aviso) this.avisos.avisar(usuariaId, acceso.aviso, origen.navegador);
+      if (acceso.aviso) this.avisos.avisar(usuariaId, acceso.aviso, origen);
       return acceso;
     }
 
     await this.pasos.sumarFallo(paso);
     const { peticionId } = origen;
     await this.auditoria.anotar(usuariaId, { accion: 'entrar', resultado: 'fallido', peticionId });
-    throw new ErrorDeDominio('CODIGO_NO_VALIDO');
+    await this.cierreDelCodigo.exigirAbierto(usuariaId);
+    const yaSeHaUsado = await this.segundoFactor.acabaDeUsarse(usuariaId, codigo);
+    throw new ErrorDeDominio(yaSeHaUsado ? 'CODIGO_YA_USADO' : 'CODIGO_NO_VALIDO');
   }
 
   #abrir(entrada: EntradaConCodigo): Promise<AccesoAbierto | undefined> {
-    const { paso, codigo, origen, anteriores, contadores } = entrada;
+    const { paso, correo, codigo, origen, anteriores, contadores } = entrada;
     const { usuariaId } = paso;
-    const { navegador, peticionId } = origen;
+    const { ip, navegador, peticionId } = origen;
 
     return this.prisma.$transaction(async (transaccion) => {
       await this.usuarias.bloquear(usuariaId, transaccion);
+      await this.cierreDelCodigo.exigirAbierto(usuariaId, transaccion);
       const medio = await this.segundoFactor.gastar(usuariaId, codigo, peticionId, transaccion);
-      if (!medio) return undefined;
+      if (!medio) {
+        await this.cierreDelCodigo.sumarFallo(usuariaId, transaccion);
+        return undefined;
+      }
       if (!(await this.pasos.gastar(paso, transaccion))) {
         throw new ErrorDeDominio('PASO_CADUCADO');
       }
+      const conocido = await this.conocidos.apuntarUso(usuariaId, anteriores.conocido, transaccion);
+      const dispositivo = await this.#confiarSiLoPide(entrada, conocido.id, transaccion);
       const sesion = await this.sesiones.abrir(
         usuariaId,
-        { navegador, haPasadoElCodigo: true, anterior: anteriores.sesion },
-        transaccion,
-      );
-      const dispositivo = await this.#confiarSiLoPide(entrada, transaccion);
-      const { identificador: conocido, esNuevo } = await this.conocidos.apuntarUso(
-        usuariaId,
-        anteriores.conocido,
+        {
+          ip,
+          navegador,
+          haPasadoElCodigo: true,
+          dispositivoId: dispositivo?.id,
+          anterior: anteriores.sesion,
+        },
         transaccion,
       );
       await this.intentos.olvidar(contadores, transaccion);
+      await this.fallosAlEntrar.olvidarLosDespistes(correo, transaccion);
       await this.fallosDelCodigo.olvidar(usuariaId, transaccion);
       await this.auditoria.anotar(
         usuariaId,
         { accion: 'entrar', resultado: 'correcto', peticionId },
         transaccion,
       );
-      return { sesion, dispositivo, conocido, aviso: elegirAviso(medio, esNuevo) };
+      return {
+        sesion,
+        dispositivo: dispositivo?.identificador,
+        conocido: conocido.identificador,
+        aviso: elegirAviso(medio, conocido.esNuevo),
+      };
     });
   }
 
   async #confiarSiLoPide(
     { paso: { usuariaId }, confiar, origen, anteriores }: EntradaConCodigo,
+    conocidoId: string,
     transaccion: Transaccion,
-  ): Promise<string | undefined> {
+  ): Promise<{ id: string; identificador: string } | undefined> {
     if (!confiar) return undefined;
     const { navegador, peticionId } = origen;
     await this.auditoria.anotar(
@@ -133,7 +154,7 @@ export class CodigoService {
     );
     return this.dispositivos.confiar(
       usuariaId,
-      { navegador, anterior: anteriores.dispositivo },
+      { navegador, anterior: anteriores.dispositivo, conocidoId },
       transaccion,
     );
   }

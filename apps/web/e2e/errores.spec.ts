@@ -1,22 +1,14 @@
 import { expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { prueba } from './apoyo/prueba.js';
+import { perderElDibujo } from './apoyo/dibujo.js';
+import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 import { buscarRotulo, esperarQuieta } from './apoyo/rotulos.js';
 
 const buscarAviso = (page: Page) => page.getByRole('alert');
 
 function quitarWebGL() {
   HTMLCanvasElement.prototype.getContext = () => null;
-}
-
-async function perderElDibujo(page: Page, vuelveEnMs?: number) {
-  await page.locator('canvas').evaluate((lienzo: HTMLCanvasElement, espera) => {
-    const extension = lienzo.getContext('webgl2')?.getExtension('WEBGL_lose_context');
-    if (!extension) throw new Error('No se puede simular la pérdida del dibujo');
-    extension.loseContext();
-    if (espera !== undefined) setTimeout(() => extension.restoreContext(), espera);
-  }, vuelveEnMs);
 }
 
 prueba('una página que no existe lo dice y ofrece volver', async ({ page }) => {
@@ -32,6 +24,19 @@ prueba('una página que no existe lo dice y ofrece volver', async ({ page }) => 
   await expect(page).toHaveURL('/');
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
 });
+
+prueba(
+  'pide a los buscadores que no la enseñen, en la cabecera y en la página',
+  async ({ page }) => {
+    const respuesta = await page.goto('/no-existe');
+
+    expect(respuesta?.headers()['x-robots-tag']).toBe('noindex, nofollow');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      'noindex, nofollow',
+    );
+  },
+);
 
 prueba('si la oficina no se puede cargar, sale el aviso y se recupera', async ({ page }) => {
   await page.route(/PaginaOficina.*\.js/, (ruta) => ruta.abort());
@@ -55,8 +60,8 @@ for (const [width, height] of [
     await expect(buscarAviso(page)).toContainText('no puede mostrar la vista en 3D');
     expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 
-    const boton = page.getByRole('button', { name: 'Departamentos' });
-    if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.press('Enter');
+    await page.getByRole('button', { name: 'Ver los departamentos' }).press('Enter');
+    await expect(page.getByRole('link', { name: 'Coordinación de mi vida' })).toBeFocused();
     await page.getByRole('link', { name: 'Gastos y ahorro' }).press('Enter');
     await expect(page.getByRole('dialog')).toHaveAccessibleName('Gastos y ahorro');
     await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');

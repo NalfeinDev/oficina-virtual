@@ -1,10 +1,11 @@
 import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
+import { buscarRetratos } from '../../pruebas/buscar-retratos';
 import { ListaDeDepartamentos } from './ListaDeDepartamentos';
 import { useListaPlegable } from './useListaPlegable';
 
@@ -16,8 +17,14 @@ afterEach(() => {
 });
 
 function Lista() {
-  const { estaAbierta, abrirOPlegar } = useListaPlegable();
-  return <ListaDeDepartamentos estaAbierta={estaAbierta} alAbrirOPlegar={abrirOPlegar} />;
+  const { estaAbierta, primerEnlace, abrirOPlegar } = useListaPlegable();
+  return (
+    <ListaDeDepartamentos
+      estaAbierta={estaAbierta}
+      primerEnlace={primerEnlace}
+      alAbrirOPlegar={abrirOPlegar}
+    />
+  );
 }
 
 function pintarEn(direccion: string) {
@@ -30,9 +37,19 @@ function pintarEn(direccion: string) {
 
 it('tiene los nueve departamentos, y ninguna zona común', () => {
   pintarEn('/');
-  const enlaces = screen.getAllByRole('link').map((enlace) => enlace.textContent);
+  const lista = within(screen.getByRole('navigation', { name: 'Departamentos' }));
+  const enlaces = lista.getAllByRole('link').map((enlace) => enlace.textContent);
 
   expect(enlaces).toEqual(DEPARTAMENTOS.map((id) => FICHAS_DE_DEPARTAMENTOS[id].nombre));
+});
+
+it('cada uno lleva el retrato de su agente, sin repetirlo a quien escucha la pantalla', () => {
+  pintarEn('/');
+
+  expect(buscarRetratos(screen.getByRole('navigation'))).toEqual(
+    DEPARTAMENTOS.map((id) => FICHAS_DE_DEPARTAMENTOS[id].avatar.toLowerCase()),
+  );
+  expect(screen.queryByRole('img')).not.toBeInTheDocument();
 });
 
 it('dice cuál está elegido', () => {
@@ -65,4 +82,14 @@ it('en una ventana estrecha empieza plegada', () => {
   pintarEn('/');
 
   expect(screen.getByRole('button', { expanded: false })).toBeVisible();
+});
+
+it.each([1920, 390])('a %i de ancho, la configuración está a la vista', (ancho) => {
+  vi.stubGlobal('innerWidth', ancho);
+  pintarEn('/');
+
+  expect(screen.getByRole('link', { name: 'Configuración' })).toHaveAttribute(
+    'href',
+    '/configuracion',
+  );
 });

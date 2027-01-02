@@ -5,6 +5,7 @@ import { type INestApplication, Logger } from '@nestjs/common';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { arrancar } from './arranque.js';
+import { EnviosService } from './infraestructura/correo-saliente/envios.service.js';
 
 const DIRECCION = '127.0.0.1';
 const ENTORNO = {
@@ -14,6 +15,8 @@ const ENTORNO = {
   PIMIENTAS: `1:${'b'.repeat(64)}`,
   CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
   CORREO_REMITENTE: 'oficina@ejemplo.test',
+  CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
+  NOMBRE_DE_CONTACTO: 'Leo',
   ORIGEN_PUBLICO: 'http://localhost:5173',
 };
 
@@ -55,6 +58,39 @@ it('si falta una variable lo explica sin traza y termina con error', async () =>
   expect(aplicacion).toBeUndefined();
   expect(registrar).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Falta PUERTO.'));
   expect(process.exitCode).toBe(1);
+});
+
+it('publicada, no arranca si finge la IP, y dice qué quitar', async () => {
+  const registrar = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+  aplicacion = await arrancar({
+    ...ENTORNO,
+    PUERTO: puerto,
+    ORIGEN_PUBLICO: 'https://oficina.test',
+    PROXIES_DE_CONFIANZA: '10.0.0.1',
+    IP_DE_PRUEBA: '81.2.69.142',
+  });
+
+  expect(aplicacion).toBeUndefined();
+  expect(registrar).toHaveBeenCalledExactlyOnceWith(
+    expect.stringMatching(/IP_DE_PRUEBA.*En producción, quítala/),
+  );
+  expect(process.exitCode).toBe(1);
+});
+
+it('al apagarse espera a los correos que están saliendo', async () => {
+  const terminar = vi.spyOn(process, 'kill').mockReturnValue(true);
+  ocupante.close();
+  await once(ocupante, 'close');
+  aplicacion = await arrancar({ ...ENTORNO, PUERTO: puerto });
+  const carta = Promise.withResolvers<never>();
+  aplicacion?.get(EnviosService).encargar(() => carta.promise);
+
+  process.emit('SIGTERM', 'SIGTERM');
+  await expect(fetch(`http://${DIRECCION}:${puerto}/api/servicio/estado`)).resolves.toBeDefined();
+  expect(terminar).not.toHaveBeenCalled();
+  carta.reject(new Error('No sale'));
+
+  await vi.waitFor(() => expect(terminar).toHaveBeenCalledWith(process.pid, 'SIGTERM'));
 });
 
 it('no esconde los demás errores, como un puerto ocupado', async () => {

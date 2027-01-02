@@ -1,15 +1,33 @@
 import { esquemaNombre } from '@oficina/contratos/acceso/alta';
 import { esquemaCorreo } from '@oficina/contratos/acceso/correo';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import { Reloj } from '../../comun/fechas/reloj.js';
-import { ErrorDeEntorno, leerEntorno } from '../../configuracion/entorno.js';
+import { type Entorno, ErrorDeEntorno, leerEntorno } from '../../configuracion/entorno.js';
+import { CorreoPorSmtp } from '../../infraestructura/correo-saliente/correo-por-smtp.js';
 import { PrismaService } from '../../infraestructura/prisma/prisma.service.js';
 import { describirError } from '../../infraestructura/registros/describir-error.js';
+import { EnlacesRepository } from '../../modulos/acceso/enlaces.repository.js';
+import { EnlacesService } from '../../modulos/acceso/enlaces.service.js';
+import {
+  type CuentaExistente,
+  InvitacionesService,
+  InvitacionNoEnviada,
+} from '../../modulos/acceso/invitaciones.service.js';
+import { UsuariasRepository } from '../../modulos/acceso/usuarias.repository.js';
 import type { Terminal } from './consola.js';
-import { crearEnlaceDeAlta, type CuentaExistente, leerCuentaExistente } from './enlace-de-alta.js';
 
 const RESPUESTA_AFIRMATIVA = /^s[ií]$/i;
+
+const esquemaSiONo = z
+  .string()
+  .trim()
+  .regex(/^(s[ií]|no)$/i, 'Responde sí o no.');
+const esquemaQueHacer = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.enum(['reintentar', 'enlace', 'nada'], { error: 'Escribe reintentar, enlace o nada.' }));
 
 class AltaCancelada extends Error {}
 
@@ -26,16 +44,10 @@ export async function darDeAlta(
     const entorno = leerEntorno(variables);
     const prisma = new PrismaService(entorno);
     try {
-      const secreto = await pedirDatosYCrear(prisma, consola);
-      await consola.ensenarUnaVez(
-        `Enlace para el alta. Vale 30 minutos y un solo uso, y no se vuelve a enseñar:\n\n` +
-          `${entorno.ORIGEN_PUBLICO}/alta#${secreto}\n`,
-        'Cópialo y pulsa Intro: desaparecerá de la pantalla. ',
-      );
+      await invitar(prepararInvitaciones(prisma, entorno), consola);
     } finally {
       await prisma.$disconnect();
     }
-    consola.decir('Hecho. Si se pierde o caduca, repite el comando.');
     return true;
   } catch (error) {
     consola.decir(explicarFallo(error));
@@ -43,14 +55,64 @@ export async function darDeAlta(
   }
 }
 
-async function pedirDatosYCrear(prisma: PrismaService, consola: Terminal): Promise<string> {
+function prepararInvitaciones(prisma: PrismaService, entorno: Entorno): InvitacionesService {
+  return new InvitacionesService(
+    new UsuariasRepository(prisma),
+    new EnlacesService(new EnlacesRepository(prisma), new Reloj()),
+    new CorreoPorSmtp(entorno),
+    prisma,
+    entorno,
+  );
+}
+
+async function invitar(invitaciones: InvitacionesService, consola: Terminal): Promise<void> {
   const datos = {
     correo: await preguntarHastaQueValga(consola, 'Correo: ', esquemaCorreo),
     nombre: await preguntarHastaQueValga(consola, 'Nombre: ', esquemaNombre),
   };
-  const cuenta = await leerCuentaExistente(prisma);
+  const cuenta = await invitaciones.buscarCuenta();
   if (cuenta) await confirmarQueSeRehace(consola, cuenta, datos.correo);
-  return crearEnlaceDeAlta(prisma, new Reloj(), datos, cuenta);
+  const haSalidoPorCorreo =
+    !cuenta?.estaActiva &&
+    (await preguntarSiONo(consola, '¿Se lo mando por correo? (sí/no) ')) &&
+    (await enviarPorCorreo(consola, () => invitaciones.enviarPorCorreo(datos, cuenta)));
+  if (haSalidoPorCorreo) {
+    consola.decir('Invitación enviada. Vale 24 horas. Si se pierde o caduca, repite el comando.');
+    return;
+  }
+  await consola.ensenarUnaVez(
+    `Enlace para el alta. Vale 30 minutos y un solo uso, y no se vuelve a enseñar:\n\n` +
+      `${await invitaciones.crearEnlace(datos, cuenta)}\n`,
+    'Cópialo y pulsa Intro: desaparecerá de la pantalla. ',
+  );
+  consola.decir('Hecho. Si se pierde o caduca, repite el comando.');
+}
+
+async function enviarPorCorreo(consola: Terminal, enviar: () => Promise<void>): Promise<boolean> {
+  for (;;) {
+    try {
+      await enviar();
+      return true;
+    } catch (error) {
+      if (!(error instanceof InvitacionNoEnviada)) throw error;
+      consola.decir(
+        `El correo no ha salido (${resumirError(error.cause)}). No se ha guardado nada: ` +
+          'si había una invitación anterior, sigue valiendo.',
+      );
+    }
+    const queHacer = await preguntarHastaQueValga(
+      consola,
+      '¿Qué hago? (reintentar/enlace/nada) ',
+      esquemaQueHacer,
+    );
+    if (queHacer === 'enlace') return false;
+    if (queHacer === 'nada') throw new AltaCancelada('No se ha tocado nada.');
+  }
+}
+
+async function preguntarSiONo(consola: Terminal, pregunta: string): Promise<boolean> {
+  const respuesta = await preguntarHastaQueValga(consola, pregunta, esquemaSiONo);
+  return RESPUESTA_AFIRMATIVA.test(respuesta);
 }
 
 async function preguntarHastaQueValga(
@@ -75,8 +137,9 @@ async function confirmarQueSeRehace(
   }
   const respuesta = await consola.preguntar(
     estaActiva
-      ? 'Ya hay una cuenta con ese correo. Lo de ahora valdrá hasta que termine el alta nueva; ' +
-          'entonces se cerrarán todas las sesiones. ¿Seguimos? (sí/no) '
+      ? 'Ya hay una cuenta con ese correo. Cuando termine el alta nueva se perderán la contraseña, ' +
+          'el código del móvil y los códigos de recuperación de ahora, y se cerrarán todas las ' +
+          'sesiones. El enlace saldrá solo aquí, nunca por correo: dáselo en persona. ¿Seguimos? (sí/no) '
       : 'Hay un alta sin terminar. Su enlace dejará de valer y se usarán estos datos. ¿Seguimos? (sí/no) ',
   );
   if (!RESPUESTA_AFIRMATIVA.test(respuesta.trim()))
@@ -86,7 +149,10 @@ async function confirmarQueSeRehace(
 function explicarFallo(error: unknown): string {
   if (error instanceof AltaCancelada || error instanceof ErrorDeEntorno) return error.message;
   if (error instanceof Error && error.name === 'AbortError') return '\nCancelado.';
+  return `No se ha podido crear el enlace (${resumirError(error)}). ¿Está en marcha la base de datos? Repite el comando.`;
+}
+
+function resumirError(error: unknown): string {
   const { tipo, codigo } = describirError(error);
-  const detalle = [tipo, codigo].filter(Boolean).join(' ');
-  return `No se ha podido crear el enlace (${detalle}). ¿Está en marcha la base de datos? Repite el comando.`;
+  return [tipo, codigo].filter(Boolean).join(' ');
 }

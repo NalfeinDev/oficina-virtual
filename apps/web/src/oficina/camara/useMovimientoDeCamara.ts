@@ -1,10 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useLayoutEffect, useState } from 'react';
 
+import { usePrefiereMenosMovimiento } from '../../compartido/movimiento/usePrefiereMenosMovimiento';
 import { crearNitidez } from './nitidez';
 import { crearReloj } from './reloj';
 import type { Teclado } from './teclado';
-import { usePrefiereMenosMovimiento } from './usePrefiereMenosMovimiento';
 import type { VistaDeLaOficina } from './vista';
 
 const ANTES_QUE_LOS_ROTULOS = -1;

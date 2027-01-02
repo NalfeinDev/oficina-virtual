@@ -21,13 +21,12 @@ import type { Response } from 'express';
 
 import { Origen, type OrigenDeLaPeticion } from '../../comun/decoradores/origen-de-la-peticion.js';
 import { Publica } from '../../comun/decoradores/publica.js';
-import { UsuariaActual } from '../../comun/decoradores/usuaria-actual.js';
 import { LimiteEstricto } from '../../comun/guards/limite-de-peticiones.js';
 import { CodigoService } from './codigo.service.js';
 import { ponerCookie, quitarCookie } from './cookies.js';
 import { Cookie } from './decoradores/cookie.js';
 import { ConPaso, type Paso, PasoActual } from './decoradores/paso.js';
-import { SesionAbierta, type SesionReconocida } from './decoradores/sesion.js';
+import { SesionAbierta, type SesionReconocida, SinAlargarLaSesion } from './decoradores/sesion.js';
 import { EntrarService } from './entrar.service.js';
 import { IdentificarseService } from './identificarse.service.js';
 import { SesionesService } from './sesiones.service.js';
@@ -53,9 +52,14 @@ export class AccesoController {
     @Origen() origen: OrigenDeLaPeticion,
     @Cookie('sesion') sesion: string | undefined,
     @Cookie('dispositivo') dispositivo: string | undefined,
+    @Cookie('conocido') conocido: string | undefined,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<ResultadoDeEntrar> {
-    const entrada = await this.acceso.entrar(datos, origen, { sesion, dispositivo });
+    const entrada = await this.acceso.entrar(datos, origen, {
+      sesion,
+      dispositivo,
+      conocido,
+    });
     if (entrada.siguiente === 'codigo') ponerCookie(respuesta, 'paso', entrada.paso);
     else {
       quitarCookie(respuesta, 'paso');
@@ -111,7 +115,14 @@ export class AccesoController {
 
   @Get('sesion')
   @SerializeOptions({ schema: esquemaSesionActual })
-  leerSesionActual(@UsuariaActual() usuariaId: string): Promise<SesionActual> {
-    return this.usuarias.presentar(usuariaId);
+  leerSesionActual(@SesionAbierta() sesion: SesionReconocida): Promise<SesionActual> {
+    return this.usuarias.presentar(sesion);
+  }
+
+  @SinAlargarLaSesion()
+  @Get('sesion/sigue-abierta')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  sigueAbierta(): void {
+    return;
   }
 }

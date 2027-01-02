@@ -17,6 +17,7 @@ export async function arrancar(
       OPCIONES_DE_LA_APLICACION,
     );
     configurarAplicacion(aplicacion);
+    aplicacion.enableShutdownHooks();
     await aplicacion.listen(entorno.PUERTO, entorno.DIRECCION);
     return aplicacion;
   } catch (error) {

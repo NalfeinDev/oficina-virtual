@@ -11,6 +11,7 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 import { AuditoriaRepository } from './auditoria.repository.js';
 import { AvisosDeSeguridadService } from './avisos-de-seguridad.service.js';
 import { CierreService } from './cierre.service.js';
+import { CierreDelCodigoService } from './cierre-del-codigo.service.js';
 import { ConocidosService } from './conocidos.service.js';
 import { ContrasenaNuevaService } from './contrasena-nueva.service.js';
 import { ContrasenasService } from './contrasenas.service.js';
@@ -33,6 +34,7 @@ import { UsuariasRepository } from './usuarias.repository.js';
 
 interface AltaTerminada {
   sesion: string;
+  seHaRehecho: boolean;
   conocido: string;
   codigos: string[];
 }
@@ -59,6 +61,7 @@ export class AltaService {
     private readonly conocidos: ConocidosService,
     private readonly cierre: CierreService,
     private readonly intentos: IntentosService,
+    private readonly cierreDelCodigo: CierreDelCodigoService,
     private readonly auditoria: AuditoriaRepository,
     private readonly avisos: AvisosDeSeguridadService,
     private readonly prisma: PrismaService,
@@ -79,7 +82,11 @@ export class AltaService {
     return { paso: await this.pasos.empezarAlta(enlace), datos: { nombre, correo } };
   }
 
-  async elegirContrasena(paso: Paso, contrasena: string): Promise<SecretoNuevo> {
+  async elegirContrasena(
+    paso: Paso,
+    contrasena: string,
+    origen: OrigenDeLaPeticion,
+  ): Promise<SecretoNuevo> {
     const { nombre, correo } = await this.usuarias.leerPresentacion(paso.usuariaId);
     try {
       await this.contrasenaNueva.exigirQueSeaSegura(contrasena, { nombre, correo });
@@ -88,7 +95,10 @@ export class AltaService {
       throw error;
     }
 
-    const guardada = await this.contrasenas.crear(contrasena);
+    const guardada = await this.contrasenas.crear(contrasena, {
+      ip: origen.ip,
+      cola: 'reconocidos',
+    });
     const secreto = crearSecretoTotp();
     await this.contenidoDelPaso.guardarCredenciales(paso, {
       ...guardada,
@@ -114,7 +124,7 @@ export class AltaService {
     const terminada = await this.prisma.$transaction((transaccion) =>
       this.#guardar({ paso, alta, secreto, intervalo, origen }, transaccion),
     );
-    this.avisos.avisar(paso.usuariaId, 'cuenta_lista');
+    this.avisos.avisar(paso.usuariaId, terminada.seHaRehecho ? 'cuenta_rehecha' : 'cuenta_lista');
     return terminada;
   }
 
@@ -136,6 +146,8 @@ export class AltaService {
     if (!(await this.enlaces.gastar(usuariaId, alta.enlaceId, transaccion))) {
       throw new ErrorDeDominio('ENLACE_NO_VALIDO');
     }
+    const seHaRehecho = await this.usuarias.estaActiva(usuariaId, transaccion);
+    await this.cierreDelCodigo.abrir(usuariaId, transaccion);
     await this.cierre.cerrarTodo(usuariaId, transaccion);
     await this.usuarias.guardarCredenciales(
       usuariaId,
@@ -153,10 +165,10 @@ export class AltaService {
       transaccion,
     );
     const codigos = await this.recuperacion.renovar(usuariaId, transaccion);
-    const { navegador, peticionId } = origen;
+    const { ip, navegador, peticionId } = origen;
     const sesion = await this.sesiones.abrir(
       usuariaId,
-      { navegador, haPasadoElCodigo: true, anterior: undefined },
+      { ip, navegador, haPasadoElCodigo: true, anterior: undefined },
       transaccion,
     );
     await this.auditoria.anotar(
@@ -169,6 +181,6 @@ export class AltaService {
       undefined,
       transaccion,
     );
-    return { sesion, conocido, codigos };
+    return { sesion, seHaRehecho, conocido, codigos };
   }
 }

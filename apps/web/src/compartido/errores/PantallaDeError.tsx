@@ -1,45 +1,14 @@
-import type { Departamento } from '@oficina/contratos/departamentos/departamento';
-import type { Ref } from 'react';
+import { Escena } from '../ilustraciones/Escena';
+import { ContenidoDeError, type DetallesDelError } from './ContenidoDeError';
+import { FALLOS } from './fallos';
 
-import { FICHAS_DE_DEPARTAMENTOS } from '../departamentos/departamentos';
-import { Button } from '../interfaz/button';
-import { type Fallo, FALLOS } from './fallos';
-import { IdentificadorDeError } from './IdentificadorDeError';
-import { IlustracionDeError } from './IlustracionDeError';
-
-interface PropiedadesPantallaDeError {
-  fallo: Fallo;
-  alPulsar: () => void;
-  agente?: Departamento;
-  identificador?: string | undefined;
-  tituloDeLaPagina?: Ref<HTMLHeadingElement>;
-}
-
-export function PantallaDeError({
-  fallo,
-  alPulsar,
-  agente = FALLOS[fallo].agente,
-  identificador,
-  tituloDeLaPagina,
-}: PropiedadesPantallaDeError) {
-  const { expresion, dibujo, frase, explicacion, boton } = FALLOS[fallo];
-  const Titulo = tituloDeLaPagina ? 'h1' : 'h2';
-
+export function PantallaDeError(detalles: DetallesDelError) {
   return (
-    <div
-      role={tituloDeLaPagina ? undefined : 'alert'}
-      className="mx-auto flex max-w-sm flex-col items-center gap-4 p-5 text-center text-tinta"
-    >
-      <IlustracionDeError agente={agente} expresion={expresion} dibujo={dibujo} />
-      <div>
-        <p className="text-lg leading-7">«{frase}»</p>
-        <p className="text-sm text-tinta-suave">{FICHAS_DE_DEPARTAMENTOS[agente].avatar}</p>
+    <div role="alert" className="flex flex-col gap-4 p-6 text-tinta">
+      <div className="h-[min(15rem,24dvh)] shrink-0 has-data-sin-ilustracion:sr-only max-lateral:h-16">
+        <Escena nombre={FALLOS[detalles.fallo].escena} />
       </div>
-      <Titulo ref={tituloDeLaPagina} tabIndex={-1} className="text-sm leading-5 outline-none">
-        {explicacion}
-      </Titulo>
-      <Button onClick={alPulsar}>{boton}</Button>
-      {identificador && <IdentificadorDeError identificador={identificador} />}
+      <ContenidoDeError {...detalles} renderExplicacion={(explicacion) => <h2>{explicacion}</h2>} />
     </div>
   );
 }

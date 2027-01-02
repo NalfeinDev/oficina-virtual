@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { ContrasenasFiltradasService } from '../../src/infraestructura/contrasenas-filtradas/contrasenas-filtradas.service.js';
 import { AuditoriaRepository } from '../../src/modulos/acceso/auditoria.repository.js';
+import { ConocidosRepository } from '../../src/modulos/acceso/conocidos.repository.js';
 import { crearTotp } from '../../src/modulos/acceso/reglas/totp.js';
 import { UsuariasRepository } from '../../src/modulos/acceso/usuarias.repository.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
@@ -82,13 +83,12 @@ it('al identificarse, lo sensible sigue cerrado y el código no se gasta', async
 it('al cerrar sesiones u olvidar un dispositivo, siguen como estaban', async () => {
   const otro = await api.entrarDelTodo({ confiar: true });
   const este = await api.entrarOtraVez();
-  const [, sesion] = (await este.leer('/sesiones')).body.elementos;
-  const [dispositivo] = (await este.leer('/dispositivos')).body.elementos;
+  const [, suyo] = (await este.leer('/accesos')).body.elementos;
 
   for (const cerrar of [
-    () => este.borrar(`/sesiones/${sesion.id}`),
+    () => este.borrar(`/sesiones/${suyo.id}`),
     () => este.borrar('/sesiones'),
-    () => este.borrar(`/dispositivos/${dispositivo.id}`),
+    () => este.borrar(`/dispositivos/${suyo.confianza.id}`),
     () => este.enviar('/salir'),
   ]) {
     fallarAlAuditar();
@@ -98,4 +98,21 @@ it('al cerrar sesiones u olvidar un dispositivo, siguen como estaban', async () 
   expect((await otro.leer('/sesion')).status).toBe(200);
   expect((await este.leer('/sesion')).status).toBe(200);
   expect(await api.contar('dispositivos_confianza')).toBe(1);
+});
+
+it('si falla a mitad, ni la sesión se cierra, ni el dispositivo ni el navegador se olvidan', async () => {
+  const otro = await api.entrarDelTodo({ confiar: true });
+  const este = await api.entrarOtraVez({ confiar: true });
+  const [, suyo] = (await este.leer('/accesos')).body.elementos;
+  const conocidos = api.aplicacion.get(ConocidosRepository, { strict: false });
+
+  for (const ruta of [`/sesiones/${suyo.id}`, '/sesiones', `/dispositivos/${suyo.confianza.id}`]) {
+    vi.spyOn(conocidos, 'borrarLosQueSobran').mockRejectedValueOnce(new Error('Sin conexión'));
+    expect((await este.borrar(ruta)).status).toBe(500);
+  }
+
+  expect((await otro.leer('/sesion')).status).toBe(200);
+  expect((await otro.enviar('/entrar', datos())).body).toEqual({ siguiente: 'oficina' });
+  expect(await api.contar('dispositivos_confianza')).toBe(2);
+  expect(await api.contar('dispositivos_conocidos')).toBe(2);
 });

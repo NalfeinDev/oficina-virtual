@@ -1,7 +1,7 @@
 import { Secret } from 'otpauth';
 import { expect, it } from 'vitest';
 
-import { buscarIntervalo } from './totp.js';
+import { buscarIntervalo, esElUltimoUsado } from './totp.js';
 
 const EJEMPLO_DEL_RFC_6238 = Secret.fromLatin1('12345678901234567890').base32;
 const OTRO_EJEMPLO = Secret.fromLatin1('09876543210987654321').base32;
@@ -37,4 +37,14 @@ it.each(['081805', '81804', '0818040', 'abcdef', ''])('el código «%s» no vale
 
 it('el código de otra cuenta no vale', () => {
   expect(buscar(INICIO, { secreto: OTRO_EJEMPLO })).toBeUndefined();
+});
+
+it.each([
+  ['el último que entró', CODIGO, INTERVALO, true],
+  ['uno que nunca ha valido', '081805', INTERVALO, false],
+  ['uno anterior al último, sin usar', CODIGO, INTERVALO + 1n, false],
+  ['uno posterior al último', CODIGO, INTERVALO - 1n, false],
+  ['el primero de la cuenta', CODIGO, null, false],
+])('reconoce si es el último usado: %s', (_caso, codigo, ultimoIntervalo, usado) => {
+  expect(esElUltimoUsado({ codigo, secreto: EJEMPLO_DEL_RFC_6238, ultimoIntervalo })).toBe(usado);
 });

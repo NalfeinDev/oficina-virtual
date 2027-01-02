@@ -1,11 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter } from 'react-router';
-import { RouterProvider } from 'react-router/dom';
 import { expect, it, vi } from 'vitest';
 
 import { FALLOS } from '../compartido/errores/fallos';
-import { rutas } from './rutas';
+import { simularSesion } from '../pruebas/api-simulada';
+import { pintarRutas } from '../pruebas/pintar-rutas';
 
 vi.mock(import('./PaginaOficina'), () => ({
   PaginaOficina: () => {
@@ -15,10 +14,10 @@ vi.mock(import('./PaginaOficina'), () => ({
 
 it('si una página se rompe lo cuenta un agente, sin enseñar el detalle', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  const enrutador = createMemoryRouter(rutas, { initialEntries: ['/'] });
-  render(<RouterProvider router={enrutador} />);
+  simularSesion();
+  pintarRutas('/');
 
-  expect(await screen.findByText(`«${FALLOS.inesperado.frase}»`)).toBeVisible();
+  expect(await screen.findByText(FALLOS.inesperado.frase)).toBeVisible();
   expect(document.body).not.toHaveTextContent('detalle interno');
 
   const reload = vi.fn<() => void>();

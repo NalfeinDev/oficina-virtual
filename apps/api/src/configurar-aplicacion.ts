@@ -24,17 +24,27 @@ const cabecerasDeSeguridad = helmet({
   },
 });
 
-const noGuardarEnElNavegador: RequestHandler = (_peticion, respuesta, siguiente) => {
+const noGuardarNiIndexar: RequestHandler = (_peticion, respuesta, siguiente) => {
   respuesta.setHeader('Cache-Control', 'no-store');
+  respuesta.setHeader('X-Robots-Tag', 'noindex, nofollow');
   siguiente();
 };
 
+function fingirLaIp(ip: string): RequestHandler {
+  return (peticion, _respuesta, siguiente) => {
+    Object.defineProperty(peticion, 'ip', { value: ip });
+    siguiente();
+  };
+}
+
 export function configurarAplicacion(aplicacion: NestExpressApplication): void {
+  const { PROXIES_DE_CONFIANZA, IP_DE_PRUEBA } = aplicacion.get<Entorno>(ENTORNO);
   z.config(z.locales.es());
   aplicacion.useLogger(aplicacion.get(Logger));
-  aplicacion.set('trust proxy', aplicacion.get<Entorno>(ENTORNO).PROXIES_DE_CONFIANZA);
+  aplicacion.set('trust proxy', PROXIES_DE_CONFIANZA);
+  if (IP_DE_PRUEBA) aplicacion.use(fingirLaIp(IP_DE_PRUEBA));
   aplicacion.use(registrarPeticiones(aplicacion.get<Registro>(REGISTRO)));
-  aplicacion.use(cabecerasDeSeguridad, noGuardarEnElNavegador);
+  aplicacion.use(cabecerasDeSeguridad, noGuardarNiIndexar);
   aplicacion.useBodyParser('json', { limit: TAMANO_MAXIMO_DEL_CUERPO });
   aplicacion.setGlobalPrefix('api');
 }

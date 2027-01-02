@@ -159,7 +159,7 @@ describe('tablas de acceso', () => {
     await expect(migraciones.query(insertar)).rejects.toMatchObject({ code: REPETIDO });
   });
 
-  it('solo hay un enlace vivo de cada tipo, y al gastarlo cabe otro', async () => {
+  it('solo hay un enlace de alta vivo, y al gastarlo cabe otro', async () => {
     await crearEnlace('alta', HASH);
     await crearEnlace('recuperar_contrasena', 'c'.repeat(64));
     await migraciones.query('SAVEPOINT antes');
@@ -168,6 +168,14 @@ describe('tablas de acceso', () => {
 
     await migraciones.query("UPDATE enlaces_un_uso SET usado_en = now() WHERE tipo = 'alta'");
     await expect(crearEnlace('alta', OTRO_HASH)).resolves.toMatchObject({ rowCount: 1 });
+  });
+
+  it('de recuperar puede haber varios vivos a la vez', async () => {
+    await crearEnlace('recuperar_contrasena', HASH);
+
+    await expect(crearEnlace('recuperar_contrasena', OTRO_HASH)).resolves.toMatchObject({
+      rowCount: 1,
+    });
   });
 
   it('borrar a la usuaria no deja filas suyas en ninguna tabla', async () => {

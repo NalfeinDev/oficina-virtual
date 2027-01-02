@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { prueba } from './apoyo/prueba.js';
+import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 import { buscarRotulo } from './apoyo/rotulos.js';
 
 async function medirCentro(page: Page, avatar: string) {
@@ -73,6 +73,8 @@ prueba('la lista se maneja con el teclado y no tapa la oficina', async ({ page }
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
 
   await page.getByRole('button', { name: 'Departamentos' }).press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Configuración' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('application', { name: 'Cámara de la oficina' })).toBeFocused();
 });

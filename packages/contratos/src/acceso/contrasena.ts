@@ -23,6 +23,6 @@ function noEsDemasiadoLarga(contrasena: string): boolean {
   return contarCaracteres(contrasena) <= MAXIMO_DE_LA_CONTRASENA;
 }
 
-function contarCaracteres(texto: string): number {
-  return Array.from(texto).length;
+export function contarCaracteres(texto: string): number {
+  return Array.from(texto.normalize('NFC')).length;
 }

@@ -1,9 +1,7 @@
-import type { RefObject } from 'react';
+import { type OpcionesDeColocacion, useColocacionDeRotulos } from './useColocacionDeRotulos';
 
-import { useColocacionDeRotulos } from './useColocacionDeRotulos';
-
-export function ColocarRotulos({ contenedor }: { contenedor: RefObject<HTMLElement | null> }) {
-  useColocacionDeRotulos(contenedor);
+export function ColocarRotulos(opciones: OpcionesDeColocacion) {
+  useColocacionDeRotulos(opciones);
 
   return null;
 }

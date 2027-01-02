@@ -108,7 +108,7 @@ it('entrar desde un dispositivo de confianza no borra los fallos de la cuenta', 
 it('si se olvida justo antes de abrir la sesión, espera su turno y no vuelve a valer', async () => {
   const ella = await api.entrarDelTodo({ confiar: true });
   const dispositivo = `__Host-dispositivo=${ella.cookies['__Host-dispositivo']}`;
-  const [{ id }] = (await ella.leer('/dispositivos')).body.elementos;
+  const { id } = (await ella.leer('/accesos')).body.elementos[0].confianza;
   const sesiones = api.aplicacion.get(SesionesService, { strict: false });
   const abrir = sesiones.abrir.bind(sesiones);
   let olvidando: ReturnType<typeof ella.borrar> | undefined;
@@ -127,7 +127,7 @@ it('si se olvida justo antes de abrir la sesión, espera su turno y no vuelve a 
 
 it('si se olvida mientras se comprueba la contraseña, ya pide el código', async () => {
   const ella = await api.entrarDelTodo({ confiar: true });
-  const [{ id }] = (await ella.leer('/dispositivos')).body.elementos;
+  const { id } = (await ella.leer('/accesos')).body.elementos[0].confianza;
   const contrasenas = api.aplicacion.get(ContrasenasService, { strict: false });
   const comprobar = contrasenas.comprobar.bind(contrasenas);
   vi.spyOn(contrasenas, 'comprobar').mockImplementationOnce(async (...argumentos) => {

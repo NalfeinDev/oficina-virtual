@@ -2,9 +2,11 @@ import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departament
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
+import { buscarRetratos } from '../pruebas/buscar-retratos';
+import { simularVentanaEstrecha } from '../pruebas/ventana-estrecha';
 import { FRASES_DE_LOS_AGENTES } from './frases';
 import { PanelDeDepartamento } from './PanelDeDepartamento';
 
@@ -35,6 +37,7 @@ it.each(DEPARTAMENTOS)('el de %s dice su nombre, su agente, su frase y que está
   expect(panel).toHaveAccessibleDescription(`Con ${avatar}`);
   expect(within(panel).getByText(`«${FRASES_DE_LOS_AGENTES[id]}»`)).toBeInTheDocument();
   expect(within(panel).getByText('En obras.')).toBeInTheDocument();
+  expect(buscarRetratos(panel)).toEqual([avatar.toLowerCase()]);
   expect(within(panel).getAllByRole('button')).toHaveLength(1);
 });
 
@@ -127,4 +130,89 @@ it('si cambia el departamento con el foco ya dentro del panel, el foco no se mue
 
   expect(buscarPanel()).toHaveAccessibleName('Gastos y ahorro');
   expect(cerrar).toHaveFocus();
+});
+
+const LARGO = { scrollHeight: 400 };
+const buscarTirador = () => screen.getByRole('button', { name: 'Ver el panel entero' });
+
+async function abrirCon({ scrollHeight }: { scrollHeight: number }) {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private readonly avisar: () => void) {}
+      observe = () => this.avisar();
+      disconnect = () => {};
+    },
+  );
+  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(scrollHeight);
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(200);
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(260);
+  HTMLElement.prototype.setPointerCapture = vi.fn<HTMLElement['setPointerCapture']>();
+  render(<Oficina alEmpezar="salud" />);
+  return screen.findByRole('dialog');
+}
+const arrastrar = (desde: number, hasta: number) => {
+  fireEvent.pointerDown(buscarTirador(), { clientY: desde, pointerId: 1 });
+  fireEvent.pointerMove(buscarTirador(), { clientY: hasta });
+};
+const soltar = (donde: number) => {
+  fireEvent.pointerUp(buscarTirador(), { clientY: donde });
+  fireEvent.click(buscarTirador());
+};
+
+describe('en el móvil, si el mensaje no cabe', () => {
+  beforeEach(simularVentanaEstrecha);
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('si cabe entero no hay tirador', async () => {
+    await abrirCon({ scrollHeight: 200 });
+
+    expect(screen.queryByRole('button', { name: 'Ver el panel entero' })).toBeNull();
+  });
+
+  it('se sube y se baja pulsando el tirador', async () => {
+    await abrirCon(LARGO);
+    const usuaria = userEvent.setup();
+
+    await usuaria.click(buscarTirador());
+    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'true');
+    await usuaria.click(buscarTirador());
+    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('sigue al dedo, y al soltarlo se queda arriba o abajo', async () => {
+    const panel = await abrirCon(LARGO);
+
+    arrastrar(500, 400);
+    expect(panel.style.maxHeight).toContain('360px');
+    soltar(400);
+    expect(panel.style.maxHeight).toBe('');
+    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'true');
+
+    arrastrar(100, 200);
+    soltar(200);
+    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('moverlo sin haberlo cogido no hace nada', async () => {
+    const panel = await abrirCon(LARGO);
+
+    fireEvent.pointerMove(buscarTirador(), { clientY: 100 });
+    fireEvent.pointerUp(buscarTirador(), { clientY: 100 });
+
+    expect(panel.style.maxHeight).toBe('');
+    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('al pasar a otro departamento vuelve a su altura', async () => {
+    await abrirCon(LARGO);
+    fireEvent.click(buscarTirador());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a gastos' }));
+
+    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
+  });
 });

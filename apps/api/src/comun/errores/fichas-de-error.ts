@@ -23,6 +23,10 @@ export const FICHAS_DE_ERROR = {
     estado: HttpStatus.UNAUTHORIZED,
     mensaje: 'Tienes que entrar para ver esto.',
   },
+  SESION_CERRADA: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Esta sesión se ha cerrado. Entra otra vez y seguimos.',
+  },
   ORIGEN_NO_PERMITIDO: {
     estado: HttpStatus.FORBIDDEN,
     mensaje: 'Por seguridad, esto solo se puede hacer desde la propia oficina.',
@@ -33,11 +37,15 @@ export const FICHAS_DE_ERROR = {
   },
   CREDENCIALES_NO_VALIDAS: {
     estado: HttpStatus.UNAUTHORIZED,
-    mensaje: 'El correo o la contraseña no coinciden.',
+    mensaje: 'El correo o la contraseña no coinciden. Revísalos y vuelve a probar.',
   },
   CODIGO_NO_VALIDO: {
     estado: HttpStatus.UNAUTHORIZED,
     mensaje: 'Ese código no es correcto o ya se ha usado. Prueba con el siguiente.',
+  },
+  CODIGO_YA_USADO: {
+    estado: HttpStatus.UNAUTHORIZED,
+    mensaje: 'Ese código ya se ha usado. Espera al siguiente, tarda menos de 30 segundos.',
   },
   PASO_CADUCADO: {
     estado: HttpStatus.UNAUTHORIZED,
@@ -52,14 +60,18 @@ export const FICHAS_DE_ERROR = {
     estado: HttpStatus.UNAUTHORIZED,
     mensaje: 'Se ha acabado el tiempo para terminar. Pide otro enlace a quien te dio este.',
   },
+  HAY_QUE_CAMBIAR_LA_CONTRASENA: {
+    estado: HttpStatus.FORBIDDEN,
+    mensaje:
+      'Ha habido muchos códigos malos y, por seguridad, ya no se aceptan. Cambia la contraseña con «He olvidado la contraseña» y vuelve a entrar.',
+  },
   HAY_QUE_IDENTIFICARSE: {
     estado: HttpStatus.FORBIDDEN,
     mensaje: 'Antes de este cambio, confirma que eres tú con tu contraseña y un código.',
   },
   IDENTIFICACION_NO_VALIDA: {
     estado: HttpStatus.UNAUTHORIZED,
-    mensaje:
-      'La contraseña o el código no coinciden. Si acabas de usar ese código, espera al siguiente.',
+    mensaje: 'La contraseña o el código no coinciden. Revísalos y vuelve a probar.',
   },
   CAMBIO_CADUCADO: {
     estado: HttpStatus.CONFLICT,

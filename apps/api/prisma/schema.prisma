@@ -18,6 +18,7 @@ model Usuaria {
   totpCifrado         Bytes?    @map("totp_cifrado")
   totpActivadoEn      DateTime? @map("totp_activado_en") @db.Timestamptz(6)
   totpUltimoIntervalo BigInt?   @map("totp_ultimo_intervalo")
+  codigoCerradoEn     DateTime? @map("codigo_cerrado_en") @db.Timestamptz(6)
   zonaHoraria         String    @default("Europe/Madrid") @map("zona_horaria")
   creadoEn            DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
   actualizadoEn       DateTime  @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
@@ -38,14 +39,20 @@ model Sesion {
   usuariaId         String    @map("usuaria_id") @db.Uuid
   identificadorHash String    @unique @map("identificador_hash")
   dispositivo       String
+  dispositivoId     String?   @map("dispositivo_id") @db.Uuid
+  ciudad            String?
+  region            String?
+  pais              String?
   ultimoUsoEn       DateTime  @default(now()) @map("ultimo_uso_en") @db.Timestamptz(6)
   verificadaEn      DateTime? @map("verificada_en") @db.Timestamptz(6)
   caducaEn          DateTime  @map("caduca_en") @db.Timestamptz(6)
   creadoEn          DateTime  @default(now()) @map("creado_en") @db.Timestamptz(6)
 
-  usuaria Usuaria @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+  usuaria     Usuaria               @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+  deConfianza DispositivoConfianza? @relation(fields: [dispositivoId], references: [id], onDelete: SetNull)
 
   @@index([usuariaId])
+  @@index([dispositivoId])
   @@index([caducaEn])
   @@map("sesiones")
 }
@@ -55,12 +62,16 @@ model DispositivoConfianza {
   usuariaId         String   @map("usuaria_id") @db.Uuid
   identificadorHash String   @unique @map("identificador_hash")
   nombre            String
+  conocidoId        String?  @map("conocido_id") @db.Uuid
   caducaEn          DateTime @map("caduca_en") @db.Timestamptz(6)
   creadoEn          DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
 
-  usuaria Usuaria @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+  usuaria  Usuaria              @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+  conocido DispositivoConocido? @relation(fields: [conocidoId], references: [id], onDelete: SetNull)
+  sesiones Sesion[]
 
   @@index([usuariaId])
+  @@index([conocidoId])
   @@index([caducaEn])
   @@map("dispositivos_confianza")
 }
@@ -72,7 +83,8 @@ model DispositivoConocido {
   caducaEn          DateTime @map("caduca_en") @db.Timestamptz(6)
   creadoEn          DateTime @default(now()) @map("creado_en") @db.Timestamptz(6)
 
-  usuaria Usuaria @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+  usuaria      Usuaria                @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+  dispositivos DispositivoConfianza[]
 
   @@index([usuariaId])
   @@index([caducaEn])
@@ -111,6 +123,7 @@ model EnlaceUnUso {
   usuaria           Usuaria           @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
   accesosPendientes AccesoPendiente[]
 
+  @@index([usuariaId])
   @@index([caducaEn])
   @@map("enlaces_un_uso")
 }
@@ -147,13 +160,19 @@ model AccesoPendiente {
 
 enum TipoDeIntento {
   cuenta
+  cuenta_origen
   ip
   dispositivo
+  conocido
   recuperacion_cuenta
   recuperacion_ip
   codigo_fallido
   identificacion
   restablecer
+  aviso_de_fallos
+  codigo_del_dia
+  recuperacion_cuenta_origen
+  recuperacion_conocido
 
   @@map("tipo_intento")
 }

@@ -4,7 +4,8 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 import type { Recuento, TipoDeContador } from './reglas/contar-intentos.js';
 import type { TipoDeCupo } from './reglas/cupo-por-hora.js';
 
-type TipoGuardado = TipoDeContador | TipoDeCupo | 'codigo_fallido';
+type TipoGuardado =
+  TipoDeContador | TipoDeCupo | 'codigo_fallido' | 'codigo_del_dia' | 'aviso_de_fallos';
 
 export interface Contador<Tipo extends TipoGuardado = TipoDeContador> {
   tipo: Tipo;
@@ -28,6 +29,25 @@ export class IntentosRepository {
     });
   }
 
+  leer({ tipo, claveHash }: Contador<TipoGuardado>): Promise<Recuento | null> {
+    return this.prisma.intentoDeAcceso.findUnique({
+      where: { tipo_claveHash: { tipo, claveHash } },
+      select: { fallos: true, siguienteIntentoEn: true, actualizadoEn: true },
+    });
+  }
+
+  async sustituir(
+    contador: Contador<TipoGuardado>,
+    { fallos, siguienteIntentoEn }: Recuento,
+    nuevo: Recuento,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.intentoDeAcceso.updateMany({
+      where: { ...contador, fallos, siguienteIntentoEn },
+      data: nuevo,
+    });
+    return count === 1;
+  }
+
   async guardar(
     contador: Contador<TipoGuardado>,
     recuento: Recuento,
@@ -49,6 +69,16 @@ export class IntentosRepository {
   ): Promise<void> {
     await transaccion.intentoDeAcceso.updateMany({
       where: { tipo, claveHash },
+      data: { fallos: 0 },
+    });
+  }
+
+  async ponerACeroSiNoEspera(
+    { tipo, claveHash }: Contador<TipoGuardado>,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.intentoDeAcceso.updateMany({
+      where: { tipo, claveHash, siguienteIntentoEn: null },
       data: { fallos: 0 },
     });
   }

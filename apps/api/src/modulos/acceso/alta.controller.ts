@@ -59,8 +59,9 @@ export class AltaController {
   elegirContrasena(
     @PasoActual() paso: Paso,
     @Body({ schema: esquemaElegirContrasena }) { contrasena }: ElegirContrasena,
+    @Origen() origen: OrigenDeLaPeticion,
   ): Promise<SecretoNuevo> {
-    return this.alta.elegirContrasena(paso, contrasena);
+    return this.alta.elegirContrasena(paso, contrasena, origen);
   }
 
   @ConPaso('alta')

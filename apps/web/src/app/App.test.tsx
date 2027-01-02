@@ -1,16 +1,33 @@
-import { render, screen } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
+import { render, screen, waitFor } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { servidorSimulado } from '../pruebas/servidor-simulado';
+import { fallarCon, simularSesion } from '../pruebas/api-simulada';
+import { App } from './App';
 
-it('muestra el estado del servicio en /estado', async () => {
-  servidorSimulado.use(
-    http.get('*/api/servicio/estado', () => HttpResponse.json({ estado: 'bien' })),
-  );
-  window.history.replaceState(null, '', '/estado');
-  const { App } = await import('./App');
+it('al abrir la web sin sesión, lo primero es entrar', async () => {
+  simularSesion(fallarCon('SIN_SESION'));
   render(<App />);
 
-  expect(await screen.findByText('Todo funciona.')).toBeVisible();
+  expect(await screen.findByRole('button', { name: 'Entrar' })).toBeVisible();
+});
+
+it('lo que hace falta cuando algo falla se trae al acabar la carga, sin estorbarla', async () => {
+  simularSesion(fallarCon('SIN_SESION'));
+  const { container } = render(<App />);
+
+  const traidas = () => [...container.querySelectorAll<HTMLImageElement>('[hidden] img')];
+  expect(traidas()).toEqual([]);
+  await waitFor(() => expect(traidas()).toHaveLength(6), { timeout: 2_000 });
+
+  for (const nombre of [
+    'hugo-conexion',
+    'kiro-papeles',
+    'ignacio-caido',
+    'hugo',
+    'kiro',
+    'ignacio',
+  ]) {
+    expect(traidas().some(({ src }) => src.includes(`/${nombre}-`))).toBe(true);
+  }
+  expect(traidas().some(({ loading }) => loading === 'lazy')).toBe(false);
 });

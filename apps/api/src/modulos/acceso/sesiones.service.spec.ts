@@ -66,10 +66,20 @@ it('con su cookie, la petición sabe de quién es', async () => {
   expect(respuesta.body).toEqual({ usuariaId: 'vera' });
 });
 
-it('sin una sesión guardada, o ya caducada, responde 401', async () => {
-  expect((await preguntar('otro')).status).toBe(401);
-  ahora = fila.caducaEn;
-  expect((await preguntar(IDENTIFICADOR)).status).toBe(401);
+it('una que ya no está guardada responde 401 y dice que se ha cerrado', async () => {
+  const { status, body } = await preguntar('otro');
+
+  expect([status, body.codigo]).toEqual([401, 'SESION_CERRADA']);
+});
+
+it.each([
+  ['a los 30 días', { caducaEn: ENTRADA }],
+  ['tras 7 días sin uso', { ultimoUsoEn: new Date(ENTRADA.getTime() - 7 * 24 * 60 * MINUTO) }],
+])('una caducada %s responde 401, pero no dice que se haya cerrado', async (_caso, cambio) => {
+  fila = { ...fila, ...cambio };
+  const { status, body } = await preguntar(IDENTIFICADOR);
+
+  expect([status, body.codigo]).toEqual([401, 'SIN_SESION']);
 });
 
 it('el uso solo se apunta si han pasado 5 minutos', async () => {

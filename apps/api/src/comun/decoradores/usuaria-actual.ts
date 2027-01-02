@@ -2,7 +2,7 @@ import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
 
 export interface PeticionConSesion extends Request {
-  sesion?: { id: string; usuariaId: string };
+  sesion?: { id: string; usuariaId: string; estaIdentificada: boolean };
 }
 
 export const UsuariaActual = createParamDecorator((_: unknown, contexto: ExecutionContext) => {

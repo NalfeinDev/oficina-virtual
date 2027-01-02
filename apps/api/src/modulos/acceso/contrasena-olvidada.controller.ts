@@ -1,6 +1,8 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
 import {
+  type ComprobarEnlace,
   type ContrasenaOlvidada,
+  esquemaComprobarEnlace,
   esquemaContrasenaOlvidada,
   esquemaRestablecer,
   type Restablecer,
@@ -11,7 +13,8 @@ import { Origen, type OrigenDeLaPeticion } from '../../comun/decoradores/origen-
 import { Publica } from '../../comun/decoradores/publica.js';
 import { LimiteEstricto } from '../../comun/guards/limite-de-peticiones.js';
 import { ContrasenaOlvidadaService } from './contrasena-olvidada.service.js';
-import { quitarCookie } from './cookies.js';
+import { ponerCookie, quitarCookie } from './cookies.js';
+import { Cookie } from './decoradores/cookie.js';
 
 @Controller('acceso/contrasena')
 export class ContrasenaOlvidadaController {
@@ -24,8 +27,20 @@ export class ContrasenaOlvidadaController {
   pedirEnlace(
     @Body({ schema: esquemaContrasenaOlvidada }) { correo }: ContrasenaOlvidada,
     @Origen() origen: OrigenDeLaPeticion,
+    @Cookie('conocido') conocido: string | undefined,
   ): Promise<void> {
-    return this.olvidada.pedirEnlace(correo, origen);
+    return this.olvidada.pedirEnlace(correo, origen, conocido);
+  }
+
+  @Publica()
+  @LimiteEstricto()
+  @Post('comprobar-enlace')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  comprobarEnlace(
+    @Body({ schema: esquemaComprobarEnlace }) { secreto }: ComprobarEnlace,
+    @Origen() origen: OrigenDeLaPeticion,
+  ): Promise<void> {
+    return this.olvidada.comprobarEnlace(secreto, origen);
   }
 
   @Publica()
@@ -37,9 +52,9 @@ export class ContrasenaOlvidadaController {
     @Origen() origen: OrigenDeLaPeticion,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<void> {
-    await this.olvidada.restablecer(datos, origen);
+    const conocido = await this.olvidada.restablecer(datos, origen);
     quitarCookie(respuesta, 'sesion');
     quitarCookie(respuesta, 'dispositivo');
-    quitarCookie(respuesta, 'conocido');
+    ponerCookie(respuesta, 'conocido', conocido);
   }
 }

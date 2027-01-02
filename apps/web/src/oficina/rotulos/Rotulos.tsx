@@ -1,4 +1,5 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
+import { cn } from 'cn';
 import type { RefObject } from 'react';
 
 import { type LugarConRotulo, LUGARES_CON_ROTULO } from './lugares-con-rotulo';
@@ -6,14 +7,18 @@ import { type LugarConRotulo, LUGARES_CON_ROTULO } from './lugares-con-rotulo';
 interface PropiedadesRotulos {
   contenedor: RefObject<HTMLDivElement | null>;
   elegido?: Departamento | undefined;
+  estaLaListaAbierta?: boolean;
 }
 
-export function Rotulos({ contenedor, elegido }: PropiedadesRotulos) {
+export function Rotulos({ contenedor, elegido, estaLaListaAbierta = false }: PropiedadesRotulos) {
   return (
     <div
       ref={contenedor}
       aria-hidden
-      className="pointer-events-none absolute inset-0 overflow-hidden select-none"
+      className={cn(
+        'pointer-events-none absolute inset-0 overflow-hidden select-none',
+        estaLaListaAbierta && 'max-md:opacity-0',
+      )}
     >
       {LUGARES_CON_ROTULO.map((lugar) => (
         <div
@@ -30,7 +35,7 @@ export function Rotulos({ contenedor, elegido }: PropiedadesRotulos) {
 
 function RotuloDeDepartamento({ avatar, nombre }: LugarConRotulo) {
   return (
-    <div className="rounded-control bg-superficie/90 px-2 py-0.5 shadow-superficie group-data-elegido:bg-tinta group-data-elegido:text-superficie">
+    <div className="rounded-base bg-superficie/90 px-2 shadow-superficie group-data-elegido:bg-tinta group-data-elegido:text-superficie">
       <p className="text-sm leading-5 font-bold">{avatar}</p>
       <p className="text-xs leading-4 group-data-[formato=corto]:hidden">{nombre}</p>
     </div>
@@ -38,5 +43,5 @@ function RotuloDeDepartamento({ avatar, nombre }: LugarConRotulo) {
 }
 
 function RotuloDiscreto({ nombre }: LugarConRotulo) {
-  return <p className="rounded-lg bg-superficie/50 px-1.5 text-xs leading-5">{nombre}</p>;
+  return <p className="rounded-minimo bg-superficie/50 px-1 text-xs leading-5">{nombre}</p>;
 }

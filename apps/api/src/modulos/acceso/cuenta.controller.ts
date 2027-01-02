@@ -52,15 +52,15 @@ export class CuentaController {
   @Put('contrasena')
   @HttpCode(HttpStatus.NO_CONTENT)
   async cambiarContrasena(
-    @SesionAbierta() sesion: SesionReconocida,
+    @SesionAbierta() abierta: SesionReconocida,
     @Body({ schema: esquemaCambiarContrasena }) { contrasena }: CambiarContrasena,
-    @Origen() { peticionId }: OrigenDeLaPeticion,
+    @Origen() origen: OrigenDeLaPeticion,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<void> {
-    const identificador = await this.contrasena.cambiar(sesion, contrasena, peticionId);
-    ponerCookie(respuesta, 'sesion', identificador);
+    const { sesion, conocido } = await this.contrasena.cambiar(abierta, contrasena, origen);
+    ponerCookie(respuesta, 'sesion', sesion);
     quitarCookie(respuesta, 'dispositivo');
-    quitarCookie(respuesta, 'conocido');
+    ponerCookie(respuesta, 'conocido', conocido);
   }
 
   @ConIdentificacionReciente()
@@ -83,22 +83,22 @@ export class CuentaController {
   @HttpCode(HttpStatus.OK)
   @SerializeOptions({ schema: esquemaCodigosDeRecuperacion })
   async confirmarSegundoFactor(
-    @SesionAbierta() sesion: SesionReconocida,
+    @SesionAbierta() abierta: SesionReconocida,
     @Cookie('paso') paso: string | undefined,
     @Body({ schema: esquemaConfirmarSegundoFactor }) { codigo }: ConfirmarSegundoFactor,
-    @Origen() { peticionId }: OrigenDeLaPeticion,
+    @Origen() origen: OrigenDeLaPeticion,
     @Res({ passthrough: true }) respuesta: Response,
   ): Promise<CodigosDeRecuperacion> {
-    const { identificador, codigos } = await this.segundoFactor.confirmar(
-      sesion,
+    const { sesion, conocido, codigos } = await this.segundoFactor.confirmar(
+      abierta,
       paso,
       codigo,
-      peticionId,
+      origen,
     );
-    ponerCookie(respuesta, 'sesion', identificador);
+    ponerCookie(respuesta, 'sesion', sesion);
     quitarCookie(respuesta, 'paso');
     quitarCookie(respuesta, 'dispositivo');
-    quitarCookie(respuesta, 'conocido');
+    ponerCookie(respuesta, 'conocido', conocido);
     return { codigos };
   }
 
@@ -109,8 +109,8 @@ export class CuentaController {
   @SerializeOptions({ schema: esquemaCodigosDeRecuperacion })
   async crearCodigos(
     @SesionAbierta() sesion: SesionReconocida,
-    @Origen() { peticionId }: OrigenDeLaPeticion,
+    @Origen() origen: OrigenDeLaPeticion,
   ): Promise<CodigosDeRecuperacion> {
-    return { codigos: await this.recuperacion.crearNuevos(sesion, peticionId) };
+    return { codigos: await this.recuperacion.crearNuevos(sesion, origen) };
   }
 }

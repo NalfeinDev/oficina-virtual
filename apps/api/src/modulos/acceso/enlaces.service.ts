@@ -28,16 +28,23 @@ export class EnlacesService {
     private readonly reloj: Reloj,
   ) {}
 
-  async crear(usuariaId: string, tipo: TipoDeEnlace, transaccion: Transaccion): Promise<string> {
+  async crear(
+    usuariaId: string,
+    tipo: TipoDeEnlace,
+    transaccion: Transaccion,
+    duracionEnMs: number = DURACIONES[tipo],
+  ): Promise<string> {
     const secreto = crearIdentificador();
     const ahora = this.reloj.ahora();
-    await this.enlaces.sustituir(
+    if (tipo === 'alta') await this.enlaces.borrarTodos(usuariaId, tipo, transaccion);
+    else await this.enlaces.borrarCaducados(usuariaId, tipo, ahora, transaccion);
+    await this.enlaces.guardar(
       usuariaId,
       {
         tipo,
         identificadorHash: resumirIdentificador(secreto),
         creadoEn: ahora,
-        caducaEn: sumarMs(ahora, DURACIONES[tipo]),
+        caducaEn: sumarMs(ahora, duracionEnMs),
       },
       transaccion,
     );

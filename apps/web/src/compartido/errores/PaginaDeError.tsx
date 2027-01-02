@@ -1,28 +1,23 @@
-import { useEffect, useRef } from 'react';
+import { SobreLaOficina } from '../composicion/SobreLaOficina';
+import { TarjetaConPersonaje } from '../composicion/TarjetaConPersonaje';
+import { Escena } from '../ilustraciones/Escena';
+import { ContenidoDeError, type DetallesDelError } from './ContenidoDeError';
+import { FALLOS } from './fallos';
+import { TituloConFoco } from './TituloConFoco';
 
-import type { Fallo } from './fallos';
-import { PantallaDeError } from './PantallaDeError';
-
-interface PropiedadesPaginaDeError {
-  fallo: Fallo;
-  alPulsar: () => void;
-  identificador?: string;
-}
-
-export function PaginaDeError({ fallo, alPulsar, identificador }: PropiedadesPaginaDeError) {
-  const titulo = useRef<HTMLHeadingElement>(null);
-  useEffect(() => titulo.current?.focus(), []);
-
+export function PaginaDeError(detalles: DetallesDelError) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-fondo p-margen">
-      <div className="rounded-superficie bg-superficie shadow-superficie">
-        <PantallaDeError
-          fallo={fallo}
-          alPulsar={alPulsar}
-          identificador={identificador}
-          tituloDeLaPagina={titulo}
+    <SobreLaOficina>
+      <TarjetaConPersonaje
+        esDeCristal
+        personaje={<Escena nombre={FALLOS[detalles.fallo].escena} />}
+        className="h-dvh p-margen lateral:py-10 bajo:py-margen"
+      >
+        <ContenidoDeError
+          {...detalles}
+          renderExplicacion={(explicacion) => <TituloConFoco>{explicacion}</TituloConFoco>}
         />
-      </div>
-    </main>
+      </TarjetaConPersonaje>
+    </SobreLaOficina>
   );
 }

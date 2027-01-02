@@ -41,3 +41,17 @@ it('al salir de la oficina deja de escuchar', () => {
 
   expect(alPulsar).not.toHaveBeenCalled();
 });
+
+it('con una capa encima de la oficina, Esc no llega a ella', () => {
+  const capa = document.createElement('dialog');
+  document.body.append(capa);
+  capa.showModal();
+  renderHook(() => useTeclaEscape(alPulsar));
+
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(alPulsar).not.toHaveBeenCalled();
+
+  capa.remove();
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  expect(alPulsar).toHaveBeenCalledOnce();
+});

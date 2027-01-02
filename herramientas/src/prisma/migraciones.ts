@@ -1,4 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 
@@ -9,6 +8,7 @@ import {
   RAIZ_DEL_REPOSITORIO,
   type Resultado,
 } from '../ejecutar.ts';
+import { leerSiExiste } from '../leer-si-existe.ts';
 import { RequisitoIncumplido } from '../requisito-incumplido.ts';
 import { MOTOR_CONOCIDO } from './huellas.ts';
 import { leerMotorInstalado } from './motor-instalado.ts';
@@ -54,7 +54,7 @@ async function lanzarConElMotorComprobado(
 }
 
 export function leerDirecciones(archivo: string, delSistema: Variables) {
-  const delArchivo = existsSync(archivo) ? parseEnv(readFileSync(archivo, 'utf8')) : {};
+  const delArchivo = parseEnv(leerSiExiste(archivo) ?? '');
   const variables: Variables = { ...delArchivo, ...delSistema };
   const contrasena = variables['BD_CONTRASENA_MIGRACIONES'];
   if (!contrasena) {

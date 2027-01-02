@@ -3,7 +3,7 @@ import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../src/compartido/departamentos/departamentos.js';
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { prueba } from './apoyo/prueba.js';
+import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 
 function leerColoresPublicados(page: Page) {
   return page.evaluate((ids) => {

@@ -1,34 +1,61 @@
 import { Button as ButtonPrimitive } from '@base-ui/react/button';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from 'cn';
+import { LoaderCircle } from 'lucide-react';
 
 const buttonVariants = cva(
-  'inline-flex min-h-toque shrink-0 cursor-pointer items-center justify-center gap-3 rounded-control text-sm font-bold outline-tinta transition-colors select-none focus-visible:outline-3',
+  'inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 font-bold outline-principal transition-colors select-none focus-visible:outline-3 data-disabled:cursor-default motion-reduce:transition-none',
   {
     variants: {
       variant: {
-        principal: 'bg-tinta text-superficie hover:bg-tinta-suave focus-visible:outline-offset-2',
+        principal:
+          'min-h-control bg-principal text-lg text-superficie hover:bg-principal-encima focus-visible:outline-offset-3 active:bg-principal-pulsado data-disabled:not-aria-busy:bg-apagado data-disabled:not-aria-busy:text-tinta-suave',
         flotante:
-          'bg-superficie text-tinta shadow-superficie hover:bg-fondo focus-visible:outline-offset-2',
-        suave: 'text-tinta hover:bg-fondo focus-visible:-outline-offset-3',
+          'min-h-toque bg-superficie text-base text-principal shadow-superficie dark:border dark:border-filo hover:bg-principal-suave focus-visible:outline-offset-2 data-disabled:text-tinta-suave',
+        ligero:
+          'min-h-11 text-base font-medium text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
+        suave:
+          'min-h-toque text-base text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
+        fila: 'min-h-control text-base font-medium text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
       },
       size: {
-        texto: 'px-4',
-        icono: 'w-toque',
+        texto: 'rounded-base px-6',
+        icono: 'w-toque rounded-base',
+        enCampo: 'min-w-toque rounded-medio px-2',
+        fila: 'w-full shrink justify-start px-4 py-2 text-left',
+        accion: 'px-4',
+        enLista: 'justify-start rounded-pequenio px-2',
       },
     },
+    compoundVariants: [{ variant: ['suave', 'ligero'], size: 'texto', className: 'px-4' }],
     defaultVariants: { variant: 'principal', size: 'texto' },
   },
 );
 
-type PropiedadesButton = ButtonPrimitive.Props & VariantProps<typeof buttonVariants>;
+type PropiedadesButton = ButtonPrimitive.Props &
+  VariantProps<typeof buttonVariants> & { estaCargando?: boolean };
 
-export function Button({ className, variant, size, ...props }: PropiedadesButton) {
+export function Button({
+  className,
+  variant,
+  size,
+  estaCargando = false,
+  disabled,
+  children,
+  ...props
+}: PropiedadesButton) {
   return (
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size }), className)}
+      disabled={disabled || estaCargando}
+      aria-busy={estaCargando || undefined}
       {...props}
-    />
+    >
+      {estaCargando && (
+        <LoaderCircle aria-hidden className="size-5 animate-spin motion-reduce:hidden" />
+      )}
+      {children}
+    </ButtonPrimitive>
   );
 }

@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { prueba } from './apoyo/prueba.js';
+import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 import { buscarRotulo, esperarQuieta, medir } from './apoyo/rotulos.js';
 
 const JUNTO_A_KIRO = { x: 640, y: 480 };
@@ -109,6 +109,8 @@ prueba('el medidor de fps no llega a la versión publicada', async ({ page }) =>
 
 prueba('solo con el teclado: acercar, desplazar, girar y volver', async ({ page }) => {
   const alAbrir = await medir(page, 'Kiro');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Configuración' })).toBeFocused();
   await page.keyboard.press('Tab');
   const escena = page.getByRole('application', { name: 'Cámara de la oficina' });
   await expect(escena).toBeFocused();

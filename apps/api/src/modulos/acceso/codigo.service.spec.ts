@@ -74,18 +74,23 @@ it('la contraseña y el código abren la sesión, y el paso intermedio desaparec
     nombre: 'Vera',
     correo: vera.correo,
     quedanCodigosDeRecuperacion: 0,
+    estaIdentificada: true,
   });
   expect(cookies['__Host-paso']).toBe('');
   expect(base.accesoPendiente.filas).toEqual([]);
   expect(base.auditoria.filas).toMatchObject([{ accion: 'entrar', resultado: 'correcto' }]);
 });
 
-it('entrar del todo pone a cero los fallos de la cuenta, pero no los de la IP', async () => {
+it('entrar del todo pone a cero los fallos de ese origen, pero no los de la IP ni los de la cuenta', async () => {
   await entrar('cinco patos en bicicleta');
   await entrar();
   await escribirCodigo();
 
-  expect(base.intentoDeAcceso.filas).toMatchObject([{ tipo: 'ip', fallos: 1 }]);
+  expect(base.intentoDeAcceso.filas).toMatchObject([
+    { tipo: 'ip', fallos: 1 },
+    { tipo: 'cuenta', fallos: 1 },
+    { tipo: 'aviso_de_fallos', fallos: 0 },
+  ]);
 });
 
 it('un código malo se rechaza, se cuenta y se audita', async () => {
@@ -98,10 +103,24 @@ it('un código malo se rechaza, se cuenta y se audita', async () => {
   expect(base.accesoPendiente.filas).toMatchObject([{ fallos: 1 }]);
   expect(base.intentoDeAcceso.filas).toMatchObject([
     { tipo: 'ip', fallos: 1 },
-    { tipo: 'cuenta', fallos: 1 },
+    { tipo: 'cuenta_origen', fallos: 1 },
+    { tipo: 'cuenta', fallos: 0 },
+    { tipo: 'codigo_del_dia', fallos: 1 },
     { tipo: 'codigo_fallido', fallos: 1 },
   ]);
   expect(base.auditoria.filas).toMatchObject([{ accion: 'entrar', resultado: 'fallido' }]);
+});
+
+it('repetir el código que acaba de abrir otra sesión dice que ya se ha usado', async () => {
+  await entrar();
+  await escribirCodigo();
+  cookies = {};
+  await entrar();
+
+  const respuesta = await escribirCodigo();
+
+  expect(respuesta.status).toBe(401);
+  expect(respuesta.body.codigo).toBe('CODIGO_YA_USADO');
 });
 
 it('tras cinco códigos malos con la contraseña buena, un solo aviso de que alguien la sabe', async () => {
@@ -213,4 +232,30 @@ it('un navegador que ya ha entrado no vuelve a avisar, y sin su cookie sí', asy
   expect(await entrarYContarCartas()).toBe(1);
   delete cookies['__Host-conocido'];
   expect(await entrarYContarCartas()).toBe(2);
+});
+
+it('al décimo código malo del día se dejan de aceptar, y se dice qué hacer', async () => {
+  const codigos = [];
+  for (let i = 0; i < 10; i += 1) {
+    await entrar();
+    codigos.push((await escribirCodigo(otroCodigo(codigoDe(vera, ahora)))).body.codigo);
+    pasar(15 * MINUTO);
+  }
+
+  expect(codigos).toEqual([...Array(9).fill('CODIGO_NO_VALIDO'), 'HAY_QUE_CAMBIAR_LA_CONTRASENA']);
+  const respuesta = await entrar();
+  expect(respuesta.status).toBe(403);
+  expect(respuesta.body.mensaje).toContain('«He olvidado la contraseña»');
+});
+
+it('un navegador donde ya ha entrado lleva su propio contador', async () => {
+  await entrar();
+  await escribirCodigo();
+  pasar(MINUTO);
+  await entrar('cinco patos en bicicleta');
+  await entrar();
+
+  const conFallos = base.intentoDeAcceso.filas.filter(({ fallos }) => fallos === 1);
+  expect(conFallos).toMatchObject([{ tipo: 'conocido' }, { tipo: 'aviso_de_fallos' }]);
+  expect((await escribirCodigo()).status).toBe(204);
 });

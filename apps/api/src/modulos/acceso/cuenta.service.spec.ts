@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -85,7 +87,7 @@ it('quien olvida la contraseña recibe un enlace y, con su código, elige otra',
   expect((await restablecer(secreto)).status).toBe(204);
 
   expect(await leerAsuntos()).toEqual([
-    'Elige una contraseña nueva para tu oficina',
+    'Elige una contraseña nueva',
     'La contraseña de tu oficina ha cambiado',
   ]);
   const datos = { correo: vera.correo, contrasena: NUEVA };
@@ -190,11 +192,11 @@ it('no deja poner la misma contraseña', async () => {
 it('si otra petición la cambia antes, o cierra esta sesión, no se guarda', async () => {
   await entrar();
   const cambiarUsuaria = vi.spyOn(base.usuaria, 'updateMany').mockResolvedValueOnce({ count: 0 });
-  expect((await cambiarContrasena()).body.codigo).toBe('SIN_SESION');
+  expect((await cambiarContrasena()).body.codigo).toBe('SESION_CERRADA');
   cambiarUsuaria.mockRestore();
 
   vi.spyOn(base.sesion, 'updateMany').mockResolvedValueOnce({ count: 0 });
-  expect((await cambiarContrasena()).body.codigo).toBe('SIN_SESION');
+  expect((await cambiarContrasena()).body.codigo).toBe('SESION_CERRADA');
   expect(await leerAsuntos()).not.toContain('La contraseña de tu oficina ha cambiado');
 });
 
@@ -208,6 +210,13 @@ it('pasados 5 minutos hay que identificarse, con contraseña y código', async (
   expect((await identificar()).status).toBe(204);
   expect((await pedirCodigos()).body.codigos).toHaveLength(10);
   expect(await leerAsuntos()).toContain('Tienes códigos de recuperación nuevos');
+});
+
+it('un código repetido se explica solo a quien sabe la contraseña', async () => {
+  await entrar();
+
+  expect((await identificar(NUEVA)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
+  expect((await identificar()).body.codigo).toBe('CODIGO_YA_USADO');
 });
 
 it('identificarse con un código de recuperación avisa, y cinco fallos también', async () => {
@@ -232,7 +241,7 @@ it('el móvil nuevo sustituye al anterior al confirmar su primer código', async
   expect(bueno.status).toBe(200);
   expect(bueno.body.codigos).toHaveLength(10);
 
-  expect(await leerAsuntos()).toContain('El segundo factor de tu oficina ha cambiado');
+  expect(await leerAsuntos()).toContain('El código del móvil de tu oficina ha cambiado');
   pasar(MINUTO);
   expect((await entrar()).status).toBe(401);
   expect((await entrar(generar(body.secreto))).status).toBe(204);
@@ -259,28 +268,112 @@ it('ve y cierra sus sesiones y sus dispositivos, y sale', async () => {
       id: '0197c9a0-0000-7000-8000-000000000000',
       usuariaId: vera.id,
       dispositivo: 'Firefox en Linux',
+      ciudad: 'Oviedo',
+      region: 'Asturias',
+      pais: 'ES',
       creadoEn: ahora,
       ultimoUsoEn: ahora,
       caducaEn: new Date(ahora.getTime() + MINUTO),
     },
   });
-  const [esta, otra] = (await navegador.leer('/sesiones')).body.elementos;
-  const [dispositivo] = (await navegador.leer('/dispositivos')).body.elementos;
-  expect([esta.esLaActual, otra.esLaActual]).toEqual([true, false]);
+  const [este, otra] = (await navegador.leer('/accesos')).body.elementos;
+  expect([este.esElActual, otra.esElActual]).toEqual([true, false]);
+  expect((await navegador.leer(`/accesos/${otra.id}`)).body).toEqual(otra);
+  expect([este.sesion.sitio, otra.sesion.sitio]).toEqual([
+    null,
+    'cerca de Oviedo, Asturias (aproximado)',
+  ]);
 
   expect((await navegador.borrar(`/sesiones/${otra.id}`)).status).toBe(204);
   expect((await navegador.borrar(`/sesiones/${otra.id}`)).body.codigo).toBe('NO_ENCONTRADO');
   expect((await navegador.borrar('/sesiones')).status).toBe(204);
-  const olvidar = () => navegador.borrar(`/dispositivos/${dispositivo.id}`);
+  const olvidar = () => navegador.borrar(`/dispositivos/${este.confianza.id}`);
   expect((await olvidar()).status).toBe(204);
   expect((await olvidar()).body.codigo).toBe('NO_ENCONTRADO');
   expect((await navegador.enviar('/salir')).status).toBe(204);
   expect(base.sesion.filas).toEqual([]);
 });
 
+it('cerrar otra sesión olvida su dispositivo, salvo que sea el que está usando', async () => {
+  await entrar(undefined, true);
+  const [suya] = base.dispositivoConfianza.filas;
+  const ajeno = await base.dispositivoConfianza.create({
+    data: { ...suya, id: randomUUID(), nombre: 'Firefox en Linux' },
+  });
+  const crearOtra = (id: string, dispositivoId: unknown) =>
+    base.sesion.create({
+      data: { ...base.sesion.filas[0], id, identificadorHash: id, dispositivoId },
+    });
+  const [vieja, lejana, vecina] = [1, 2, 3].map((n) => `0197c9a0-0000-7000-8000-00000000000${n}`);
+  await crearOtra(String(vieja), suya?.['id']);
+  await crearOtra(String(lejana), ajeno['id']);
+  await crearOtra(String(vecina), ajeno['id']);
+  const abiertas = (await navegador.leer('/accesos')).body.elementos;
+  expect(
+    abiertas.map(({ esDeEsteDispositivo, otrasDelDispositivo }: Record<string, unknown>) => [
+      esDeEsteDispositivo,
+      otrasDelDispositivo,
+    ]),
+  ).toEqual([
+    [true, 1],
+    [true, 1],
+    [false, 1],
+    [false, 1],
+  ]);
+
+  await navegador.borrar(`/sesiones/${vieja}`);
+  expect(base.dispositivoConfianza.filas).toHaveLength(2);
+  await navegador.borrar(`/sesiones/${lejana}`);
+
+  expect(base.dispositivoConfianza.filas).toEqual([suya]);
+  expect(base.sesion.filas).toHaveLength(1);
+});
+
+it('un dispositivo de confianza sin sesión sale sin abrir, y se puede leer solo', async () => {
+  await entrar();
+  const cerrado = await base.dispositivoConfianza.create({
+    data: {
+      usuariaId: vera.id,
+      nombre: 'Firefox en Linux',
+      caducaEn: new Date(ahora.getTime() + MINUTO),
+    },
+  });
+
+  const [, sinAbrir] = (await navegador.leer('/accesos')).body.elementos;
+
+  expect(sinAbrir).toMatchObject({ id: cerrado['id'], sesion: null });
+  expect((await navegador.leer('/accesos?pagina=2')).body.elementos).toEqual([]);
+  expect((await navegador.leer(`/accesos/${sinAbrir.id}`)).body).toEqual(sinAbrir);
+  pasar(MINUTO);
+  expect((await navegador.leer(`/accesos/${sinAbrir.id}`)).body.codigo).toBe('NO_ENCONTRADO');
+});
+
+it('el dispositivo de una sesión abierta no se lee como si estuviera sin abrir', async () => {
+  await entrar(undefined, true);
+  const [{ confianza }] = (await navegador.leer('/accesos')).body.elementos;
+
+  const { body } = await navegador.leer(`/accesos/${confianza.id}`);
+
+  expect(body.codigo).toBe('NO_ENCONTRADO');
+});
+
+it('si su sesión se cierra mientras pide la lista, no le llega', async () => {
+  await entrar();
+  vi.spyOn(SesionesRepository.prototype, 'buscarVigente').mockResolvedValueOnce(null);
+
+  expect((await navegador.leer('/accesos')).body.codigo).toBe('SESION_CERRADA');
+});
+
+it('si su sesión se cierra a la vez, no llega a cerrar las demás', async () => {
+  await entrar();
+  vi.spyOn(SesionesRepository.prototype, 'buscarDispositivo').mockResolvedValueOnce(null);
+
+  expect((await navegador.borrar('/sesiones')).body.codigo).toBe('SESION_CERRADA');
+});
+
 it('al cerrar la propia sesión se quita su cookie', async () => {
   await entrar();
-  const [{ id }] = (await navegador.leer('/sesiones')).body.elementos;
+  const [{ id }] = (await navegador.leer('/accesos')).body.elementos;
 
   await navegador.borrar(`/sesiones/${id}`);
 
@@ -307,6 +400,6 @@ it('si la sesión se cierra mientras pide códigos nuevos, los de antes no cambi
     false,
   );
 
-  expect((await pedirCodigos()).body.codigo).toBe('SIN_SESION');
+  expect((await pedirCodigos()).body.codigo).toBe('SESION_CERRADA');
   expect(base.codigoRecuperacion.filas).toEqual(antes);
 });

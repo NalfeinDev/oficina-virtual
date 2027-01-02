@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { ContrasenasFiltradasService } from '../../src/infraestructura/contrasenas-filtradas/contrasenas-filtradas.service.js';
+import { PrismaService } from '../../src/infraestructura/prisma/prisma.service.js';
 import { AuditoriaRepository } from '../../src/modulos/acceso/auditoria.repository.js';
+import { CierreDelCodigoService } from '../../src/modulos/acceso/cierre-del-codigo.service.js';
+import { IntentosRepository } from '../../src/modulos/acceso/intentos.repository.js';
 import { crearTotp } from '../../src/modulos/acceso/reglas/totp.js';
+import { SegundoFactorService } from '../../src/modulos/acceso/segundo-factor.service.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import type { Navegador } from '../apoyo/navegador.js';
 import { crearEnlace } from '../fabricas/enlace.js';
@@ -175,20 +179,70 @@ it('el dispositivo de confianza no se salta la identificación', async () => {
   await navegador.enviar('/entrar', { correo: api.usuaria.correo, contrasena: CONTRASENA });
 
   expect((await cambiar(navegador)).status).toBe(403);
+  expect((await navegador.leer('/sesion')).body.estaIdentificada).toBe(false);
 });
 
 it('identificarse exige las dos cosas, no admite el código ya usado y suma fallos', async () => {
   const este = await api.entrarDelTodo();
-  expect((await identificar(este)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
+  expect((await identificar(este)).body.codigo).toBe('CODIGO_YA_USADO');
+  expect((await identificar(este, NUEVA)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
   api.pasar(MEDIO_MINUTO);
   expect((await identificar(este, NUEVA)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
 
   const { rows } = await api.base.query(
     "SELECT fallos FROM intentos_acceso WHERE tipo = 'identificacion'",
   );
-  expect(rows).toEqual([{ fallos: 2 }]);
-  for (let i = 0; i < 3; i += 1) await identificar(este, NUEVA);
-  expect((await identificar(este)).status).toBe(429);
+  expect(rows).toEqual([{ fallos: 3 }]);
+  await identificar(este, NUEVA);
+  expect((await identificar(este, NUEVA)).body.codigo).toBe('SESION_CERRADA');
+});
+
+it('con la contraseña buena y con la mala se hace el mismo trabajo', async () => {
+  const este = await api.entrarDelTodo();
+  const buscar = <T>(servicio: new (...argumentos: never[]) => T) =>
+    api.aplicacion.get(servicio, { strict: false });
+  const pasos = [
+    vi.spyOn(buscar(SegundoFactorService), 'gastar'),
+    vi.spyOn(buscar(SegundoFactorService), 'acabaDeUsarse'),
+    vi.spyOn(buscar(CierreDelCodigoService), 'sumarFallo'),
+    vi.spyOn(buscar(CierreDelCodigoService), 'estaCerrado'),
+    vi.spyOn(buscar(IntentosRepository), 'guardar'),
+    vi.spyOn(buscar(PrismaService), '$transaction'),
+  ];
+  const malo = otroCodigo(codigoDe(api.usuaria, api.ahora));
+  const medir = async (contrasena: string) => {
+    for (const paso of pasos) paso.mockClear();
+    const { body } = await este.enviar('/identificar-de-nuevo', { contrasena, codigo: malo });
+    return { codigo: body.codigo, veces: pasos.map(({ mock }) => mock.calls.length) };
+  };
+
+  const conLaBuena = await medir(CONTRASENA);
+
+  expect(conLaBuena.veces).not.toContain(0);
+  expect(await medir(NUEVA)).toEqual(conLaBuena);
+});
+
+it('con la contraseña mala no se gasta el código bueno', async () => {
+  const este = await api.entrarDelTodo();
+  api.pasar(MEDIO_MINUTO);
+  expect((await identificar(este, NUEVA)).body.codigo).toBe('IDENTIFICACION_NO_VALIDA');
+
+  expect((await identificar(este)).status).toBe(204);
+});
+
+it('cambiar la contraseña o el móvil gasta la confirmación', async () => {
+  const este = await api.entrarDelTodo();
+  expect((await cambiar(este)).status).toBe(204);
+  expect((await este.leer('/sesion')).body.estaIdentificada).toBe(false);
+  expect((await este.enviar('/segundo-factor')).body.codigo).toBe('HAY_QUE_IDENTIFICARSE');
+  api.pasar(MEDIO_MINUTO);
+  expect((await identificar(este, NUEVA)).status).toBe(204);
+
+  const secreto = await empezarCambioDeMovil(este);
+  expect((await confirmar(este, generar(secreto))).status).toBe(200);
+
+  expect((await este.enviar('/codigos-recuperacion')).body.codigo).toBe('HAY_QUE_IDENTIFICARSE');
+  expect((await cambiar(este, 'nueve nubes de algodon')).body.codigo).toBe('HAY_QUE_IDENTIFICARSE');
 });
 
 it('el móvil nuevo vale, el viejo no, y los demás dispositivos caen', async () => {
@@ -200,7 +254,7 @@ it('el móvil nuevo vale, el viejo no, y los demás dispositivos caen', async ()
 
   expect((await este.leer('/sesion')).status).toBe(200);
   expect((await otro.leer('/sesion')).status).toBe(401);
-  expect((await leerAsuntos()).at(-1)).toBe('El segundo factor de tu oficina ha cambiado');
+  expect((await leerAsuntos()).at(-1)).toBe('El código del móvil de tu oficina ha cambiado');
   api.pasar(MEDIO_MINUTO);
   const entrando = api.navegador();
   const datos = { correo: api.usuaria.correo, contrasena: CONTRASENA };

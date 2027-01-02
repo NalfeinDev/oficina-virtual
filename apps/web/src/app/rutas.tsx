@@ -1,8 +1,56 @@
 import type { RouteObject } from 'react-router';
 
-import { PaginaEstado } from '../funcionalidades/servicio/PaginaEstado';
+import { cargarAparte } from '../compartido/trozos/cargar-aparte';
+import { ConIdentificacion } from '../configuracion/identificacion/ConIdentificacion';
+import { AbriendoLaOficina } from './AbriendoLaOficina';
+import { ConSesion } from './ConSesion';
+import { EntradaALaOficina } from './EntradaALaOficina';
 import { ErrorInesperado } from './ErrorInesperado';
+import { importarLaOficina } from './importar-la-oficina';
 import { PaginaQueNoExiste } from './PaginaQueNoExiste';
+import { SinSesion } from './SinSesion';
+
+const PaginaOficina = cargarAparte(importarLaOficina);
+
+const PaginaAlta = cargarAparte(async () => (await import('../acceso/alta/PaginaAlta')).PaginaAlta);
+
+const PaginaCodigoUsado = cargarAparte(
+  async () => (await import('../acceso/entrar/PaginaCodigoUsado')).PaginaCodigoUsado,
+);
+
+const PaginaContrasenaOlvidada = cargarAparte(
+  async () =>
+    (await import('../acceso/olvidada/PaginaContrasenaOlvidada')).PaginaContrasenaOlvidada,
+);
+
+const PaginaRestablecer = cargarAparte(
+  async () => (await import('../acceso/restablecer/PaginaRestablecer')).PaginaRestablecer,
+);
+
+const PaginaConfiguracion = cargarAparte(
+  async () => (await import('../configuracion/PaginaConfiguracion')).PaginaConfiguracion,
+);
+
+const PaginaCambiarContrasena = cargarAparte(
+  async () =>
+    (await import('../configuracion/seguridad/contrasena/PaginaCambiarContrasena'))
+      .PaginaCambiarContrasena,
+);
+
+const PaginaCambiarDeMovil = cargarAparte(
+  async () =>
+    (await import('../configuracion/seguridad/movil/PaginaCambiarDeMovil')).PaginaCambiarDeMovil,
+);
+
+const PaginaCrearCodigos = cargarAparte(
+  async () =>
+    (await import('../configuracion/seguridad/codigos/PaginaCrearCodigos')).PaginaCrearCodigos,
+);
+
+const PaginaDeUnAcceso = cargarAparte(
+  async () =>
+    (await import('../configuracion/seguridad/accesos/PaginaDeUnAcceso')).PaginaDeUnAcceso,
+);
 
 const RUTAS_DE_DESARROLLO: RouteObject[] = import.meta.env.DEV
   ? [
@@ -19,17 +67,36 @@ const RUTAS_DE_DESARROLLO: RouteObject[] = import.meta.env.DEV
 export const rutas: RouteObject[] = [
   {
     ErrorBoundary: ErrorInesperado,
+    HydrateFallback: AbriendoLaOficina,
     children: [
       {
-        path: '/:departamento?',
-        lazy: async () => {
-          const { PaginaOficina } = await import('./PaginaOficina');
-          return { Component: PaginaOficina };
-        },
-        HydrateFallback: () => <output className="block p-8">Abriendo la oficina…</output>,
+        Component: SinSesion,
+        children: [
+          { path: '/entrar', Component: EntradaALaOficina },
+          { path: '/alta', Component: PaginaAlta },
+          { path: '/contrasena-olvidada', Component: PaginaContrasenaOlvidada },
+          { path: '/restablecer', Component: PaginaRestablecer },
+        ],
       },
-      { path: '/estado', Component: PaginaEstado },
       ...RUTAS_DE_DESARROLLO,
+      {
+        Component: ConSesion,
+        children: [
+          {
+            path: '/configuracion',
+            Component: ConIdentificacion,
+            children: [
+              { index: true, Component: PaginaConfiguracion },
+              { path: 'contrasena', Component: PaginaCambiarContrasena },
+              { path: 'movil', Component: PaginaCambiarDeMovil },
+              { path: 'accesos/:id', Component: PaginaDeUnAcceso },
+              { path: 'codigos', Component: PaginaCrearCodigos },
+            ],
+          },
+          { path: '/codigo-usado', Component: PaginaCodigoUsado },
+          { path: '/:departamento?', Component: PaginaOficina },
+        ],
+      },
       { path: '*', Component: PaginaQueNoExiste },
     ],
   },

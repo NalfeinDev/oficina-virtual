@@ -10,6 +10,8 @@ const ENTORNO_VALIDO = {
   PIMIENTAS: `1:${'b'.repeat(64)}`,
   CORREO_SALIENTE: 'smtp://127.0.0.1:1025',
   CORREO_REMITENTE: 'oficina@ejemplo.test',
+  CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
+  NOMBRE_DE_CONTACTO: 'Leo',
   ORIGEN_PUBLICO: 'https://oficina.test',
   PROXIES_DE_CONFIANZA: '10.0.0.1',
 };
@@ -36,6 +38,8 @@ describe('leerEntorno', () => {
         exigirStartTls: false,
       },
       CORREO_REMITENTE: 'oficina@ejemplo.test',
+      CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
+      NOMBRE_DE_CONTACTO: 'Leo',
       DIRECCION: '127.0.0.1',
       PUERTO: 3000,
       BD_PUERTO: 5433,
@@ -53,6 +57,8 @@ describe('leerEntorno', () => {
     'PIMIENTAS',
     'CORREO_SALIENTE',
     'CORREO_REMITENTE',
+    'CORREO_DE_CONTACTO',
+    'NOMBRE_DE_CONTACTO',
     'ORIGEN_PUBLICO',
   ])('dice que falta %s, tanto ausente como vacía', (nombre) => {
     const mensaje = `Revisa las variables de entorno. Falta ${nombre}.`;
@@ -65,7 +71,7 @@ describe('leerEntorno', () => {
     expect(mensajeDeError({})).toBe(
       'Revisa las variables de entorno. Falta DIRECCION. Falta PUERTO. ' +
         'Falta BD_CONTRASENA_APP. Falta CLAVES_DE_CIFRADO. Falta PIMIENTAS. ' +
-        'Falta CORREO_SALIENTE. Falta CORREO_REMITENTE. Falta ORIGEN_PUBLICO.',
+        'Falta CORREO_SALIENTE. Falta CORREO_REMITENTE. Falta CORREO_DE_CONTACTO. Falta NOMBRE_DE_CONTACTO. Falta ORIGEN_PUBLICO.',
     );
   });
 
@@ -174,6 +180,29 @@ describe('leerEntorno', () => {
     );
   });
 
+  it.each(['81.2.69.142', '2001:db8::1'])('en desarrollo se puede fingir la IP %s', (ip) => {
+    const local = { ORIGEN_PUBLICO: 'http://localhost:5173', IP_DE_PRUEBA: ip };
+
+    expect(leerEntorno({ ...ENTORNO_VALIDO, ...local }).IP_DE_PRUEBA).toBe(ip);
+  });
+
+  it('vacía es como no ponerla, también en producción', () => {
+    expect(leerEntorno({ ...ENTORNO_VALIDO, IP_DE_PRUEBA: '' }).IP_DE_PRUEBA).toBeUndefined();
+  });
+
+  it.each([
+    ['https://oficina.test', '81.2.69.142'],
+    ['https://localhost:5173', '81.2.69.142'],
+    ['http://localhost:5173', 'valor-secreto'],
+  ])('con el origen %s no arranca con la IP de prueba "%s"', (origen, ip) => {
+    const variables = { ...ENTORNO_VALIDO, ORIGEN_PUBLICO: origen, IP_DE_PRUEBA: ip };
+
+    expect(mensajeDeError(variables)).toBe(
+      'Revisa las variables de entorno. IP_DE_PRUEBA no es válida: ' +
+        'tiene que ser una IP, y solo sirve en desarrollo. En producción, quítala.',
+    );
+  });
+
   it('en local no hace falta ningún proxy', () => {
     const local = { ORIGEN_PUBLICO: 'http://localhost:5173', PROXIES_DE_CONFIANZA: '' };
 
@@ -188,14 +217,42 @@ describe('leerEntorno', () => {
     ).toEqual(['10.0.0.1', 'fd00::/8']);
   });
 
-  it.each(['true', '1', '*', '10.0.0.1;10.0.0.2'])(
-    'no admite confiar en cualquiera: "%s"',
-    (proxies) => {
-      expect(mensajeDeError({ ...ENTORNO_VALIDO, PROXIES_DE_CONFIANZA: proxies })).toBe(
-        'Revisa las variables de entorno. PROXIES_DE_CONFIANZA no es válida.',
-      );
-    },
-  );
+  it.each([
+    '203.0.113.7,2001:db8::1',
+    '10.0.0.0/8,10.1.2.0/24',
+    '172.16.0.0/12,172.31.255.0/24',
+    '203.0.113.7,192.168.1.0/24',
+    '127.0.0.0/8',
+    'fc00::/7,fd12:3456::/32,fe80::/10',
+  ])('admite IP sueltas y rangos privados: "%s"', (proxies) => {
+    expect(
+      leerEntorno({ ...ENTORNO_VALIDO, PROXIES_DE_CONFIANZA: proxies }).PROXIES_DE_CONFIANZA,
+    ).toEqual(proxies.split(','));
+  });
+
+  it.each([
+    'true',
+    '1',
+    '*',
+    '10.0.0.1;10.0.0.2',
+    '0.0.0.0/0',
+    '10.0.0.0/7',
+    '172.16.0.0/11',
+    '172.32.0.0/16',
+    '192.168.0.0/15',
+    '203.0.113.0/24',
+    '::/0',
+    '2001:db8::/32',
+    'fc00::/6',
+    '::ffff:0:0/96',
+    '10.0.0.1,203.0.113.0/24',
+  ])('no admite confiar en cualquiera, y dice por qué: "%s"', (proxies) => {
+    expect(mensajeDeError({ ...ENTORNO_VALIDO, PROXIES_DE_CONFIANZA: proxies })).toBe(
+      'Revisa las variables de entorno. PROXIES_DE_CONFIANZA no es válida: ' +
+        'solo admite IP sueltas o rangos de una red privada. ' +
+        'Con un rango público, cualquiera de él podría fingir desde dónde entra.',
+    );
+  });
 
   it('rechaza una dirección que no es una IP', () => {
     expect(mensajeDeError({ ...ENTORNO_VALIDO, DIRECCION: 'valor-secreto' })).toBe(

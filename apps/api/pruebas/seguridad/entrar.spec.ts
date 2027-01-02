@@ -125,15 +125,15 @@ it('un correo que no existe tarda parecido a uno real', async () => {
 
 it('las esperas crecen, dejan probar al cumplirse y nunca son permanentes', async () => {
   await fallarVeces(5);
-  for (const [vuelta, segundos] of [30, 60, 120, 240, 480, 900, 900].entries()) {
-    const ip = `203.0.113.${vuelta}`;
-    const respuesta = await entrar(CONTRASENA, undefined, ip);
+  for (const segundos of [30, 60, 120, 240, 480, 900, 900]) {
+    empezarOtroMinutoDePeticiones();
+    const respuesta = await entrar(CONTRASENA);
     expect(respuesta.status).toBe(429);
     expect(respuesta.body.esperaEnSegundos).toBe(segundos);
     api.pasar(segundos * 1000 - 1);
-    expect((await entrar(CONTRASENA, undefined, ip)).status).toBe(429);
+    expect((await entrar(CONTRASENA)).status).toBe(429);
     api.pasar(1);
-    await fallarVeces(1, undefined, ip);
+    await fallarVeces(1);
   }
 
   api.pasar(900_000);
@@ -145,28 +145,27 @@ it('tras 24 horas sin fallos se empieza de cero', async () => {
   api.pasar(DIA);
   await fallarVeces(4);
 
-  expect(await leerFallos('cuenta')).toEqual([4]);
+  expect(await leerFallos('cuenta_origen')).toEqual([4]);
 });
 
-it('20 fallos a la vez desde una IP cuentan 20, y el siguiente espera', async () => {
-  const correos = Array.from({ length: 20 }, (_, i) => `nadie${i}@ejemplo.test`);
+it('20 fallos desde una IP, de cinco en cinco a la vez, cuentan 20, y el siguiente espera', async () => {
+  for (let tanda = 0; tanda < 4; tanda += 1) {
+    const correos = Array.from({ length: 5 }, (_, i) => `nadie${tanda}-${i}@ejemplo.test`);
+    const respuestas = await Promise.all(correos.map((correo) => entrar(MALA, correo)));
+    expect(respuestas.map(({ status }) => status)).toEqual(correos.map(() => 401));
+  }
 
-  const respuestas = await Promise.all(correos.map((correo) => entrar(MALA, correo)));
-
-  expect(respuestas.map(({ status }) => status)).toEqual(correos.map(() => 401));
   expect(await leerFallos('ip')).toEqual([20]);
   expect((await entrar(CONTRASENA)).status).toBe(429);
 });
 
-it('de 20 intentos a la vez contra una cuenta solo se comprueban 5', async () => {
-  const respuestas = await Promise.all(
-    Array.from({ length: 20 }, (_, i) => entrar(MALA, undefined, `203.0.113.${i}`)),
-  );
+it('de 20 intentos a la vez desde un sitio contra una cuenta solo se comprueban 5', async () => {
+  const respuestas = await Promise.all(Array.from({ length: 20 }, () => entrar(MALA)));
 
   const estados = respuestas.map(({ status }) => status);
   expect(estados.filter((estado) => estado === 401)).toHaveLength(5);
   expect(estados.filter((estado) => estado === 429)).toHaveLength(15);
-  expect(await leerFallos('cuenta')).toEqual([5]);
+  expect(await leerFallos('cuenta_origen')).toEqual([5]);
 });
 
 it('la IP espera aunque se cambie de cuenta, y en IPv6 cuenta el bloque /64 y no más', async () => {
@@ -189,7 +188,7 @@ it('en la base y en los registros no queda el correo, la IP ni la contraseña', 
   const { rows: auditoria } = await api.base.query('SELECT * FROM auditoria');
   const guardado = JSON.stringify([intentos, auditoria, api.lineas]);
 
-  expect(intentos).toHaveLength(2);
+  expect(intentos).toHaveLength(4);
   for (const dato of [api.usuaria.correo, '203.0.113.99', MALA, CONTRASENA]) {
     expect(guardado).not.toContain(dato);
   }

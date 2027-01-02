@@ -8,8 +8,10 @@ import {
 import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import { ConocidosRepository } from './conocidos.repository.js';
 import { MS_SIN_VER_UN_CONOCIDO, sumarMs } from './duraciones.js';
+import { NADIE } from './reglas/nadie.js';
 
 interface Conocido {
+  id: string;
   identificador: string;
   esNuevo: boolean;
 }
@@ -21,6 +23,19 @@ export class ConocidosService {
     private readonly reloj: Reloj,
   ) {}
 
+  async reconocer(
+    usuariaId: string | undefined,
+    identificador: string | undefined,
+  ): Promise<string | undefined> {
+    if (!identificador) return undefined;
+    const conocido = await this.conocidos.buscarVigente(
+      usuariaId ?? NADIE,
+      resumirIdentificador(identificador),
+      this.reloj.ahora(),
+    );
+    return conocido?.id;
+  }
+
   async apuntarUso(
     usuariaId: string,
     anterior: string | undefined,
@@ -28,23 +43,23 @@ export class ConocidosService {
   ): Promise<Conocido> {
     const ahora = this.reloj.ahora();
     const caducaEn = sumarMs(ahora, MS_SIN_VER_UN_CONOCIDO);
-    const yaEstaba =
-      anterior !== undefined &&
+    const idAnterior =
+      anterior &&
       (await this.conocidos.prolongar(
         usuariaId,
         resumirIdentificador(anterior),
         { ahora, caducaEn },
         transaccion,
       ));
-    if (yaEstaba) return { identificador: anterior, esNuevo: false };
+    if (idAnterior) return { id: idAnterior, identificador: anterior, esNuevo: false };
 
     const identificador = crearIdentificador();
     await this.conocidos.borrarCaducados(usuariaId, ahora, transaccion);
-    await this.conocidos.crear(
+    const id = await this.conocidos.crear(
       usuariaId,
       { identificadorHash: resumirIdentificador(identificador), creadoEn: ahora, caducaEn },
       transaccion,
     );
-    return { identificador, esNuevo: true };
+    return { id, identificador, esNuevo: true };
   }
 }

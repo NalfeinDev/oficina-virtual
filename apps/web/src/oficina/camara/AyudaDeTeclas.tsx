@@ -12,15 +12,15 @@ const TECLAS = [
 export function AyudaDeTeclas() {
   return (
     <>
-      <Button variant="flotante" popoverTarget={ID_DE_LA_AYUDA}>
+      <Button variant="flotante" className="tactil:hidden" popoverTarget={ID_DE_LA_AYUDA}>
         Teclas
       </Button>
       <div
         id={ID_DE_LA_AYUDA}
         popover="auto"
-        className="fixed top-auto right-auto bottom-18 left-margen rounded-superficie bg-superficie p-5 text-sm text-tinta shadow-superficie"
+        className="fixed top-auto right-auto bottom-18 left-margen rounded-base bg-superficie max-w-[calc(100vw-2rem)] p-6 text-base text-tinta shadow-superficie"
       >
-        <p className="mb-3">Con la oficina seleccionada (clic o tabulador):</p>
+        <p className="mb-2">Con la oficina seleccionada (clic o tabulador):</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
           {TECLAS.map(([teclas, accion]) => (
             <div key={teclas} className="contents">

@@ -6,10 +6,13 @@ Una oficina virtual en 3D para organizar la vida personal de una sola persona. C
 
 ![La oficina vista desde arriba: nueve zonas de colores con muebles hechos con cubos, la cafetería y la sala de juegos al fondo y la lista de departamentos a la izquierda](imagenes/oficina.png)
 
-**Está en desarrollo.** La oficina ya se puede recorrer, hecha con cubos. Todavía no guarda datos, no pide contraseña y no tiene modelos ni personajes en 3D.
+**Está en desarrollo.** Ya se entra con contraseña y código, y la oficina se puede recorrer, hecha con cubos. Los departamentos todavía no guardan nada, y no hay modelos ni personajes en 3D.
 
 ## Qué se puede hacer ya
 
+- Crear la cuenta en tres pasos, desde la invitación que crea el servidor: contraseña, código del móvil y códigos de recuperación.
+- Entrar con contraseña y código, o con un código de recuperación si falta el móvil. Si se olvida la contraseña, se cambia con un enlace que llega por correo.
+- Gestionar el acceso en Configuración: ver desde dónde se ha entrado, cerrar sesiones, olvidar dispositivos, y cambiar la contraseña, el móvil o los códigos de recuperación.
 - Ver la oficina completa: nueve departamentos, cada uno con su color, sus muebles y su rótulo, y al fondo una cafetería y una sala de juegos.
 - Elegir un departamento con un clic en su zona o desde la lista. La cámara se acerca y se abre su panel, a la derecha o desde abajo según el ancho de la ventana. De momento solo presenta a su personaje y dice que está en obras.
 - Compartir o guardar la dirección de cada departamento, y usar atrás y adelante del navegador.
@@ -62,29 +65,31 @@ Cada respuesta se describe una vez, con un esquema Zod en `packages/contratos`. 
 
 Cualquier ruta de la API exige una sesión, y las públicas se marcan una a una. Una prueba las recorre todas y falla si aparece una pública que no esté en la lista. Lo que modifica datos comprueba además que la petición salga de la propia web, y hay un límite de peticiones por IP.
 
-La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. La pantalla para entrar todavía no existe; la API ya funciona.
+La sesión se guarda en el servidor. En la base de datos solo está el hash de su identificador, y caduca a los 7 días sin uso o a los 30 en total. Sin sesión, el navegador descarga primero solo la pantalla de acceso, y adelanta el código de la oficina al empezar a escribir: ese código no lleva ningún dato, que solo da la API con sesión. Si caduca con la oficina abierta, se vuelve a entrar encima, sin perder lo que hubiera a medias, y la petición que falló se repite una vez. Si se cerró desde otro dispositivo, la web lo nota al volver a la pestaña o en un minuto como mucho, borra lo que había cargado y lleva a la entrada.
 
 La contraseña sola no abre nada: da un paso intermedio de 5 minutos que solo sirve para escribir el código de 6 cifras de una aplicación de autenticación. Cada código vale una vez, también si llegan dos peticiones iguales a la vez, porque gastarlo y abrir la sesión van en la misma transacción. Se puede confiar en un dispositivo durante 30 días para no escribir el código, pero nunca para saltarse la contraseña.
 
 ### No hay registro: la cuenta se crea desde el servidor
 
-`pnpm usuaria:alta` pregunta el correo y el nombre y enseña un enlace que vale 30 minutos. Se enseña una vez, en una pantalla aparte que desaparece, y en la base solo queda su hash. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
+Los avisos de seguridad y la lista de sesiones dicen desde qué sitio aproximado se hizo cada cosa. Si los intentos fallidos vienen de varios, el aviso dice cuántos: se cuentan en memoria, sin escribirlos en la base de datos. Se calcula en el propio servidor, con la base gratuita de [DB-IP](https://db-ip.com) (CC BY 4.0) cargada en memoria: la dirección IP no sale a ningún servicio ni se guarda, y el navegador nunca pide la ubicación. De la sesión quedan solo ciudad, comunidad y país, que se borran con ella. La IP es la que da el proxy de confianza, no la que diga una cabecera. La base no va en el repositorio: la descarga `pnpm sitios:actualizar`, sale una cada mes y ocupa unos 124 MB. Antes de sustituir a la anterior se comprueba y se prueba; si algo falla, se queda la que había. Si falta, está vieja o no conoce la IP, la línea no sale y todo lo demás funciona igual. En desarrollo todo llega de `localhost`, que no está en ningún sitio: con `IP_DE_PRUEBA` en el `.env` se finge entrar desde otra IP. Publicada, la API no arranca si esa variable tiene valor.
+
+`pnpm usuaria:alta` pregunta el correo y el nombre, y si se manda la invitación por correo. Por correo vale 24 horas; si no, enseña un enlace que vale 30 minutos, una sola vez y en una pantalla aparte que desaparece. En la base solo queda su hash. Si el correo no sale, no se guarda nada y se puede reintentar. El alta de una cuenta que ya existe solo se rehace con el enlace de la terminal: por correo, quien entrara en ese buzón se quedaría con la cuenta. Ninguna ruta de la API puede crear una cuenta. El enlace se gasta al terminar el alta, no al abrirlo: si se corta a medias, se puede volver a empezar. Su secreto va detrás de `#`, que el navegador nunca manda al servidor, y la web lo quita de la barra en cuanto lo lee. El QR del segundo factor se dibuja en el propio navegador. Al rehacer el alta de una cuenta activa, la contraseña y las sesiones de antes valen hasta el último paso, y entonces se cierran todas a la vez.
 
 ### Recuperar la cuenta no rebaja la seguridad
 
 Si olvida la contraseña, recibe un enlace que vale 15 minutos y un solo uso, pero no basta: hace falta también el código del móvil o uno de los diez códigos de recuperación. Tener acceso a su correo no permite entrar. Pedirlo responde lo mismo y tiene el mismo límite tanto si la cuenta existe como si no.
 
-Al cambiar la contraseña o el móvil se cierran las demás sesiones y se olvidan los dispositivos de confianza, en la misma transacción que el cambio. Con un móvil nuevo cambian también los códigos de recuperación: los de antes dejan de valer y se dan otros diez. Para lo delicado hay que haberse identificado en los últimos 5 minutos, con contraseña y código, y una prueba comprueba qué rutas lo exigen.
+Al cambiar la contraseña o el móvil se cierran las demás sesiones y se olvidan los dispositivos de confianza, en la misma transacción que el cambio. Con un móvil nuevo cambian también los códigos de recuperación: los de antes dejan de valer y se dan otros diez. Para lo delicado hay que haberse identificado en los últimos 5 minutos, con contraseña y código, y esa confirmación se gasta al cambiar cualquiera de los dos. Una prueba comprueba qué rutas lo exigen.
 
 ### Adivinar la contraseña sale caro
 
 La contraseña se guarda como un hash Argon2id de 64 MiB. Antes se mezcla con un secreto que vive fuera de la base de datos: con una copia de la base no se puede ni empezar a probar. Si se endurecen los parámetros o se cambia el secreto, cada hash se renueva solo la siguiente vez que se acierta.
 
-Los fallos se cuentan por cuenta y por IP, en la base de datos, y cada intento se apunta antes de comprobarlo: mandar cien a la vez no permite probar más. A partir del límite hay que esperar cada vez más, hasta 15 minutos, pero nunca se bloquea para siempre. Un correo que no existe responde lo mismo, cuenta igual y tarda parecido que uno real.
+Los fallos se cuentan en la base de datos, y cada intento se apunta antes de comprobarlo: mandar cien a la vez no permite probar más. Quien falla demasiado espera él, cada vez más, y no la dueña de la cuenta: se cuenta por cuenta y origen juntos, y aparte hay un límite por cuenta para los ataques repartidos. Un navegador donde ya ha entrado se reconoce con una cookie y lleva su propio límite, así que los fallos de otros no le afectan; esa cookie no da ningún permiso ni quita pasos. Con demasiados códigos malos en un día, alguien sabe ya la contraseña: no se acepta ninguno más hasta que se cambie, y lo que estuviera abierto sigue funcionando. Un correo que no existe responde lo mismo, cuenta igual y tarda parecido que uno real.
 
 ### Los avisos dicen lo justo
 
-Cuando entra un dispositivo nuevo, se agotan los intentos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. Si alguien acierta la contraseña y falla el código, el aviso es otro y sale antes: hay que cambiarla ya. Un navegador que ya ha entrado se reconoce con una cookie que solo sirve para no repetir el aviso; no da ningún permiso. No lleva enlaces, contraseñas ni códigos: así, uno que los pida es falso. Van en texto plano y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
+Cuando entra un dispositivo nuevo, hay varios intentos fallidos o cambia algo del acceso, sale un correo con lo que ha pasado, cuándo y qué hacer si no ha sido ella. Si alguien acierta la contraseña y falla el código, el aviso es otro y sale antes: hay que cambiarla ya. Si un ataque sigue, llega un resumen al día como mucho. Nunca llevan contraseñas ni códigos, y los avisos de seguridad tampoco enlaces: así, uno que los pida es falso. Van en texto y en HTML, con las imágenes dentro para no cargar nada de internet, y salen después de responder, de modo que un servidor de correo lento no retrasa a nadie ni delata si una cuenta existe. Si falla, se repite una vez.
 
 En desarrollo no sale nada: los recoge [Mailpit](https://mailpit.axllent.org).
 
@@ -109,7 +114,10 @@ El registro de auditoría va más allá: la aplicación añade filas y las lee, 
 ### Pruebas contra piezas reales
 
 - **Base de datos:** las pruebas de integración levantan con Testcontainers el mismo `compose.yaml` que se usa para desarrollar, con otro nombre, otro volumen y un puerto libre. Comprueban, entre otras cosas, los permisos de cada usuario.
-- **Navegador:** Playwright prueba la web ya compilada contra la API de verdad. Una de las pruebas para la API, comprueba el mensaje de error, la vuelve a arrancar y reintenta con el teclado. Cada pantalla pasa también por axe para buscar fallos de accesibilidad. Los recorridos principales se repiten en Chromium, Firefox y WebKit, a tamaño de ordenador y de iPhone.
+- **Navegador:** Playwright prueba la web ya compilada contra la API de verdad. Una de las pruebas para la API, comprueba el mensaje de error, la vuelve a arrancar y reintenta con el teclado. Cada pantalla pasa también por axe para buscar fallos de accesibilidad. Los recorridos principales se repiten en Chromium, Firefox y WebKit, a tamaño de ordenador y de móvil: con el perfil de un Android en Chromium y el de un iPhone en WebKit.
+- **Política de contenido:** la web compilada se prueba con una CSP que parte de no permitir nada. No admite estilos ni scripts sueltos, salvo el estilo del arranque, que entra por su huella. Cada prueba falla si algo de la página la incumple.
+- **Aspecto:** las pantallas del acceso, Configuración, los errores y la oficina se comparan con capturas aprobadas, de ordenador y de móvil, y estas en claro y oscuro.
+- **Acceso:** los recorridos crean la cuenta con el comando de verdad y entran con códigos calculados. Van por HTTPS, porque WebKit no guarda la cookie de la sesión sin él: el certificado se crea al empezar, vive solo en memoria y solo lo acepta el navegador de pruebas.
 
 ### Precauciones con las dependencias
 
@@ -151,7 +159,7 @@ Falta también la clave con la que se cifran los datos sensibles, `CLAVES_DE_CIF
 
 Y por último `PIMIENTAS`, el secreto que refuerza las contraseñas. Tiene el mismo formato y debe ser otro distinto: `1:` y 64 cifras nuevas. Si se pierde, ninguna contraseña guardada vuelve a servir.
 
-`CORREO_SALIENTE` y `CORREO_REMITENTE` ya sirven para desarrollar. Fuera de este equipo, el servidor se escribe como `smtps://usuario:contraseña@servidor:465`; con `smtp://` se exige STARTTLS.
+`CORREO_SALIENTE`, `CORREO_REMITENTE`, `CORREO_DE_CONTACTO` y `NOMBRE_DE_CONTACTO` ya sirven para desarrollar. El contacto es quien invita y a quien se pide ayuda, y aparece en los correos. Fuera de este equipo, el servidor se escribe como `smtps://usuario:contraseña@servidor:465`; con `smtp://` se exige STARTTLS.
 
 **3. Arrancar**
 
@@ -159,7 +167,7 @@ Y por último `PIMIENTAS`, el secreto que refuerza las contraseñas. Tiene el mi
 pnpm dev
 ```
 
-Levanta la base de datos, aplica las migraciones pendientes y arranca la API y la web, con recarga al guardar. Abre <http://localhost:5173> para ver la oficina. En <http://localhost:5173/estado>, si la API responde, pone «Todo funciona.».
+Levanta la base de datos, aplica las migraciones pendientes y arranca la API y la web, con recarga al guardar. Abre <http://localhost:5173>: sin sesión, lo primero es entrar. En Safari no se puede, porque no guarda por HTTP la cookie de la sesión; en Chrome y Firefox, sí.
 
 `Ctrl+C` para la API y la web. Los correos se leen en <http://localhost:8025>. La base de datos y Mailpit siguen en marcha; se paran con `docker compose stop`.
 
@@ -168,20 +176,23 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | Comando | Qué hace |
 |---|---|
 | `pnpm dev` | Arranca todo para desarrollar |
-| `pnpm medir` | Compila la web y la abre con un medidor de fps. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
+| `pnpm medir` | Compila la web y la abre con un medidor de fps. Necesita `pnpm dev` en marcha y haber entrado antes. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
 | `pnpm bd:migrar` | Aplica las migraciones pendientes. `pnpm dev` ya lo hace |
 | `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
-| `pnpm usuaria:alta` | Crea la cuenta, o la rehace, y enseña el enlace para terminar el alta |
+| `pnpm usuaria:alta` | Crea la cuenta, o la rehace: manda la invitación por correo o enseña el enlace |
 | `pnpm clave:cambiar` | Cifra de nuevo los datos sensibles con la clave más reciente |
+| `pnpm sitios:actualizar` | Descarga la base de sitios del mes, opcional |
+| `pnpm correos:ejemplos` | Manda a Mailpit un ejemplo de cada correo, solo en desarrollo |
 | `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
-| `pnpm verificar` | Ejecuta todas las comprobaciones de código y la compilación, con un resumen final |
-| `pnpm lint` | oxlint, formato y límites entre carpetas |
+| `pnpm verificar` | Ejecuta todas las comprobaciones, las pruebas y la compilación, con un resumen final |
+| `pnpm lint` | oxlint, formato, estilos y límites entre carpetas |
 | `pnpm formatear` | Aplica el formato |
 | `pnpm tipos` | Comprueba los tipos |
 | `pnpm test` | Pruebas unitarias |
 | `pnpm test:api` | Pruebas de integración y de permisos, con PostgreSQL real |
 | `pnpm test:e2e` | Pruebas en el navegador, con Chromium |
 | `pnpm test:recorridos 'firefox*'` | Los recorridos principales en otro navegador: `'firefox*'` o `'webkit*'` |
+| `pnpm estilos` | Busca espacios, radios, letras y colores fuera del tema |
 | `pnpm comentarios` | Busca comentarios fuera de los permitidos |
 | `pnpm secretos` | Busca secretos en todo el historial |
 | `pnpm auditar` | Busca fallos conocidos en las dependencias de producción |
@@ -227,6 +238,6 @@ Para una plataforma nueva bastan los pasos 2 a 5, con su huella añadida a las d
 
 ## Próximos pasos
 
-1. Acceso con contraseña y segundo factor.
-2. Tareas, notas y avisos, y después cada departamento.
-3. Los modelos y los personajes en 3D.
+1. Tareas, notas y avisos en todos los departamentos.
+2. Los modelos y los personajes en 3D.
+3. Publicarla, y después lo propio de cada departamento.

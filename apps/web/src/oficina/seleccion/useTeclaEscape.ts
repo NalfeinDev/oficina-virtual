@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 
+const CAPA_ENCIMA = 'dialog[open]';
+
 export function useTeclaEscape(alPulsar: () => void): void {
   useEffect(() => {
     function escuchar(evento: KeyboardEvent) {
       if (evento.key !== 'Escape' || evento.defaultPrevented) return;
       const ayudaAbierta = document.querySelector<HTMLElement>(':popover-open');
       if (!ayudaAbierta) {
-        alPulsar();
+        if (!document.querySelector(CAPA_ENCIMA)) alPulsar();
         return;
       }
       evento.preventDefault();

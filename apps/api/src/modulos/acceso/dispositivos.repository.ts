@@ -6,9 +6,17 @@ import { PrismaService, type Transaccion } from '../../infraestructura/prisma/pr
 interface DispositivoNuevo {
   identificadorHash: string;
   nombre: string;
+  conocidoId: string;
   creadoEn: Date;
   caducaEn: Date;
 }
+
+interface SinAbrir {
+  ahora: Date;
+  abiertos: string[];
+}
+
+const DATOS_PARA_ENSENAR = { id: true, nombre: true, caducaEn: true } as const;
 
 @Injectable()
 export class DispositivosRepository {
@@ -26,35 +34,56 @@ export class DispositivosRepository {
     });
   }
 
-  listarVigentes(usuariaId: string, ahora: Date, tramo: Tramo) {
-    const where = { usuariaId, caducaEn: { gt: ahora } };
-    return Promise.all([
-      this.prisma.dispositivoConfianza.findMany({
-        where,
-        select: { id: true, nombre: true, creadoEn: true, caducaEn: true },
-        orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
-        ...tramo,
-      }),
-      this.prisma.dispositivoConfianza.count({ where }),
-    ]);
+  buscarVigentes(usuariaId: string, ids: string[], ahora: Date) {
+    return this.prisma.dispositivoConfianza.findMany({
+      where: { usuariaId, id: { in: ids }, caducaEn: { gt: ahora } },
+      select: DATOS_PARA_ENSENAR,
+    });
   }
 
-  async borrar(usuariaId: string, id: string, transaccion: Transaccion): Promise<boolean> {
-    const { count } = await transaccion.dispositivoConfianza.deleteMany({
-      where: { id, usuariaId },
+  listarSinAbrir(usuariaId: string, { ahora, abiertos }: SinAbrir, tramo: Tramo) {
+    return this.prisma.dispositivoConfianza.findMany({
+      where: { usuariaId, id: { notIn: abiertos }, caducaEn: { gt: ahora } },
+      select: DATOS_PARA_ENSENAR,
+      orderBy: [{ creadoEn: 'desc' }, { id: 'desc' }],
+      ...tramo,
     });
-    return count === 1;
+  }
+
+  contarSinAbrir(usuariaId: string, { ahora, abiertos }: SinAbrir): Promise<number> {
+    return this.prisma.dispositivoConfianza.count({
+      where: { usuariaId, id: { notIn: abiertos }, caducaEn: { gt: ahora } },
+    });
+  }
+
+  buscarVarios(usuariaId: string, ids: string[], transaccion: Transaccion) {
+    return transaccion.dispositivoConfianza.findMany({
+      where: { usuariaId, id: { in: ids } },
+      select: { id: true, conocidoId: true },
+    });
+  }
+
+  buscarLosDemas(usuariaId: string, id: string | null, transaccion: Transaccion) {
+    return transaccion.dispositivoConfianza.findMany({
+      where: { usuariaId, ...(id && { id: { not: id } }) },
+      select: { id: true, conocidoId: true },
+    });
+  }
+
+  async borrar(usuariaId: string, ids: string[], transaccion: Transaccion): Promise<void> {
+    await transaccion.dispositivoConfianza.deleteMany({ where: { usuariaId, id: { in: ids } } });
   }
 
   async crear(
     usuariaId: string,
     dispositivo: DispositivoNuevo,
     transaccion: Transaccion,
-  ): Promise<void> {
-    await transaccion.dispositivoConfianza.create({
+  ): Promise<string> {
+    const { id } = await transaccion.dispositivoConfianza.create({
       data: { usuariaId, ...dispositivo },
       select: { id: true },
     });
+    return id;
   }
 
   async borrarPorHash(

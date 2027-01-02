@@ -7,6 +7,6 @@ import { EnviosService } from './envios.service.js';
 @Global()
 @Module({
   providers: [{ provide: CorreoSaliente, useClass: CorreoPorSmtp }, EnviosService],
-  exports: [EnviosService],
+  exports: [CorreoSaliente, EnviosService],
 })
 export class CorreoSalienteModule {}

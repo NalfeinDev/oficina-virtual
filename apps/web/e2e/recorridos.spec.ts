@@ -3,7 +3,7 @@ import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../src/compartido/departamentos/departamentos.js';
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { prueba } from './apoyo/prueba.js';
+import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 import { buscarRotulo, esperarQuieta, medir } from './apoyo/rotulos.js';
 
 const ALTO_HASTA_EL_CENTRO_DEL_ROTULO = 12;
@@ -118,7 +118,8 @@ prueba('un panel abierto por su dirección cabe y es accesible', async ({ page }
   expect(seDesplaza).toBe(false);
 });
 
-prueba('con la ayuda abierta, el primer Esc cierra solo la ayuda', async ({ page }) => {
+prueba('con la ayuda abierta, el primer Esc cierra solo la ayuda', async ({ page, hasTouch }) => {
+  prueba.skip(hasTouch, 'En una pantalla táctil sin teclado no hay ayuda de teclas');
   await page.goto('/salud');
   await expect(buscarPanel(page)).toBeVisible();
   await page.getByRole('button', { name: 'Teclas' }).click();

@@ -39,6 +39,14 @@ export class UsuariasRepository {
       SELECT id FROM usuarias WHERE id = ${usuariaId}::uuid FOR NO KEY UPDATE`;
   }
 
+  async estaActiva(usuariaId: string, transaccion: Transaccion): Promise<boolean> {
+    const fila = await transaccion.usuaria.findUnique({
+      where: { id: usuariaId, totpActivadoEn: { not: null } },
+      select: { id: true },
+    });
+    return fila !== null;
+  }
+
   async sigueTeniendo(
     usuariaId: string,
     contrasenaHash: string,
@@ -51,6 +59,25 @@ export class UsuariasRepository {
     return fila !== null;
   }
 
+  async tieneElCodigoCerrado(
+    usuariaId: string,
+    transaccion: Transaccion = this.prisma,
+  ): Promise<boolean> {
+    const { codigoCerradoEn } = await transaccion.usuaria.findUniqueOrThrow({
+      where: { id: usuariaId },
+      select: { codigoCerradoEn: true },
+    });
+    return codigoCerradoEn !== null;
+  }
+
+  async cerrarElCodigo(
+    usuariaId: string,
+    codigoCerradoEn: Date | null,
+    transaccion: Transaccion,
+  ): Promise<void> {
+    await transaccion.usuaria.updateMany({ where: { id: usuariaId }, data: { codigoCerradoEn } });
+  }
+
   leerPresentacion(usuariaId: string) {
     return this.prisma.usuaria.findUniqueOrThrow({
       where: { id: usuariaId },
@@ -58,7 +85,10 @@ export class UsuariasRepository {
     });
   }
 
-  async leerSegundoFactor(usuariaId: string, transaccion: Transaccion): Promise<SegundoFactor> {
+  async leerSegundoFactor(
+    usuariaId: string,
+    transaccion: Transaccion = this.prisma,
+  ): Promise<SegundoFactor> {
     const { totpCifrado, totpUltimoIntervalo } = await transaccion.usuaria.findUniqueOrThrow({
       where: { id: usuariaId },
       select: { totpCifrado: true, totpUltimoIntervalo: true },

@@ -7,7 +7,12 @@ import {
 } from '../../infraestructura/cifrado/identificador.js';
 import type { Transaccion } from '../../infraestructura/prisma/prisma.service.js';
 import type { Paso, TipoDePaso } from './decoradores/paso.js';
-import { MS_DEL_CAMBIO_DE_SEGUNDO_FACTOR, MS_DEL_PASO, sumarMs } from './duraciones.js';
+import {
+  MS_DEL_CAMBIO_DE_SEGUNDO_FACTOR,
+  MS_DEL_PASO,
+  MS_DEL_PASO_DEL_ALTA,
+  sumarMs,
+} from './duraciones.js';
 import type { EnlaceVivo } from './enlaces.service.js';
 import { PasosRepository } from './pasos.repository.js';
 import { sigueAbierto } from './reglas/paso-abierto.js';
@@ -34,7 +39,13 @@ export class PasosService {
     return identificador;
   }
 
-  async empezarAlta({ id: enlaceId, usuariaId, caducaEn }: EnlaceVivo): Promise<string> {
+  async empezarAlta({
+    id: enlaceId,
+    usuariaId,
+    caducaEn: finDelEnlace,
+  }: EnlaceVivo): Promise<string> {
+    const finDelPaso = sumarMs(this.reloj.ahora(), MS_DEL_PASO_DEL_ALTA);
+    const caducaEn = finDelPaso < finDelEnlace ? finDelPaso : finDelEnlace;
     const { identificador } = await this.#empezar(usuariaId, { tipo: 'alta', enlaceId, caducaEn });
     return identificador;
   }

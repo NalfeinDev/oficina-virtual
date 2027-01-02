@@ -40,6 +40,8 @@ beforeEach(() => {
       exigirStartTls: false,
     },
     CORREO_REMITENTE: 'oficina@ejemplo.test',
+    CORREO_DE_CONTACTO: 'ayuda@ejemplo.test',
+    NOMBRE_DE_CONTACTO: 'Leo',
     ORIGEN_PUBLICO: 'http://localhost:5173',
     PROXIES_DE_CONFIANZA: [],
   });

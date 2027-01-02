@@ -1,26 +1,137 @@
 @import 'tailwindcss';
 @import '@fontsource/nunito/latin-400.css';
+@import '@fontsource/nunito/latin-500.css';
 @import '@fontsource/nunito/latin-700.css';
+@import '@fontsource/nunito/latin-800.css';
+
+@custom-variant justo (@media (max-height: 50rem));
+@custom-variant tactil (@media (hover: none) and (pointer: coarse));
+@custom-variant bajo (@media (max-height: 30rem));
+@custom-variant opaca {
+  @media (prefers-reduced-transparency: reduce) {
+    @slot;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    @slot;
+  }
+}
 
 @theme static {
   --font-sans: 'Nunito', ui-rounded, system-ui, sans-serif;
 
+  --color-*: initial;
+  --color-transparent: transparent;
   --color-fondo: #f6efe6;
   --color-superficie: #fffdf9;
   --color-tinta: #3b3129;
   --color-tinta-suave: #6b5d51;
+  --color-apagado: #e9e0d5;
+  --color-principal: #5b41b8;
+  --color-principal-encima: #4c34a0;
+  --color-principal-pulsado: #3d2985;
+  --color-principal-suave: #eee9fb;
+  --color-pared: #f5ece3;
+  --color-campo: #f1edfa;
+  --color-campo-encima: #e9e2f8;
+  --color-borde-campo: #6f6584;
+  --color-peligro: #a8281f;
+  --color-confirmado: #1f6b42;
+  --color-filo: rgb(255 255 255 / 0.7);
+  --color-telon: #000000;
+  --color-white: #ffffff;
+  --color-black: #000000;
 
-  --radius-control: 0.75rem;
-  --radius-superficie: 1.25rem;
+  --text-detalle: 0.8125rem;
+  --text-detalle--line-height: 1rem;
+  --text-pagina: 1.5rem;
+  --text-pagina--line-height: 2rem;
+
+  --radius-*: initial;
+  --radius-minimo: 0.5rem;
+  --radius-pequenio: 0.75rem;
+  --radius-medio: 1rem;
+  --radius-base: 1.25rem;
+  --radius-cristal: 2.25rem;
 
   --shadow-superficie: 0 1px 2px rgb(59 49 41 / 0.08), 0 8px 24px rgb(59 49 41 / 0.12);
 
   --spacing-margen: 1rem;
-  --spacing-toque: 2.75rem;
+  --spacing-toque: 3rem;
+  --spacing-control: 3.5rem;
 
+  --breakpoint-md: 768px;
   --breakpoint-lateral: 900px;
   --spacing-ancho-panel: 384px;
-  --spacing-alto-panel: min(260px, 40dvh);
+  --spacing-alto-panel: min(296px, 50dvh);
+
+  --animate-tarjeta: aparecer 200ms ease-out both;
+  --animate-respirar: respirar 4s ease-in-out infinite;
+  --animate-asomarse: asomarse 360ms 100ms ease-out both;
+  --animate-aclarar: aclarar 800ms ease-in-out both;
+  --animate-agitar: agitar 360ms ease-in-out;
+  --animate-desplegar: desplegar 180ms ease-out;
+  --animate-cursor: cursor 1s steps(1) infinite;
+
+  @keyframes aparecer {
+    from {
+      opacity: 0;
+      translate: 0 1rem;
+    }
+  }
+
+  @keyframes respirar {
+    50% {
+      transform: scaleY(1.009);
+    }
+  }
+
+  @keyframes agitar {
+    20%,
+    60% {
+      translate: -0.375rem;
+    }
+
+    40%,
+    80% {
+      translate: 0.375rem;
+    }
+  }
+
+  @keyframes desplegar {
+    from {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+
+  @keyframes cursor {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes aclarar {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes asomarse {
+    from {
+      translate: 0 50%;
+      clip-path: inset(-10% -10% 100% -10%);
+    }
+
+    65% {
+      translate: 0;
+      clip-path: inset(-10% -10% 50% -10%);
+    }
+
+    to {
+      clip-path: inset(-10%);
+    }
+  }
 
   --ease-camara: linear(
     0,
@@ -45,14 +156,6 @@
   --color-zona-comun: #ddd6cc;
   --color-mueble-comun: #a89e92;
 
-  --color-piel-clara: #f2cfa8;
-  --color-piel-morena: #c98f62;
-  --color-piel-oscura: #8a5a3c;
-  --color-pelo-negro: #2f2826;
-  --color-pelo-castanio: #7a5236;
-  --color-pelo-castanio-oscuro: #4f3626;
-  --color-pelo-castanio-rojizo: #9a5033;
-
   --color-departamento-coordinacion: #8b6fe8;
   --color-departamento-salud: #f0956b;
   --color-departamento-estudios: #5db4dd;
@@ -62,4 +165,42 @@
   --color-departamento-gastos: #4fb57a;
   --color-departamento-creativos: #c58ae0;
   --color-departamento-mascota: #45bfa3;
+}
+
+@media (width >= 768px) {
+  :root {
+    --spacing-alto-panel: min(260px, 40dvh);
+    --text-pagina: 1.75rem;
+  }
+}
+
+@utility sobre-cristal {
+  --color-tinta-suave: #51463c;
+  --color-apagado: #d3c8dc;
+  --color-principal: #503aa6;
+  --color-campo: #fffdf9;
+  --color-campo-encima: #f6f2fd;
+
+  @media (prefers-color-scheme: dark) {
+    --color-pared: #2a2f4a;
+    --color-superficie: #383a5a;
+    --color-campo: #1c1d33;
+    --color-campo-encima: #23243d;
+    --color-borde-campo: #a39ec4;
+    --color-tinta: #f6efe6;
+    --color-tinta-suave: #cdc6dc;
+    --color-apagado: #4d4d70;
+    --color-principal: #b9a6f7;
+    --color-principal-encima: #c9bafa;
+    --color-principal-pulsado: #d8cdfc;
+    --color-principal-suave: #3f3d66;
+    --color-peligro: #ffb0a6;
+    --color-confirmado: #8fdcae;
+    --color-filo: rgb(255 255 255 / 0.24);
+  }
+}
+
+@utility barra-fina {
+  scrollbar-color: color-mix(in srgb, var(--color-tinta) 30%, transparent) transparent;
+  scrollbar-width: thin;
 }

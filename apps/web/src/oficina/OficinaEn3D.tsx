@@ -9,6 +9,7 @@ import { Camara } from './camara/Camara';
 import { Escena } from './escena/Escena';
 import { VigilarContexto } from './escena/VigilarContexto';
 import { ColocarRotulos } from './rotulos/ColocarRotulos';
+import type { Barra } from './rotulos/posicion-de-rotulo';
 import { Rotulos } from './rotulos/Rotulos';
 import { ElegirZonas } from './seleccion/ElegirZonas';
 import { useOficinaEn3D } from './useOficinaEn3D';
@@ -22,7 +23,9 @@ const PIXELES_POR_PUNTO: [minimo: number, maximo: number] = [1, 2];
 interface PropiedadesOficinaEn3D {
   elegido: Departamento | undefined;
   claveDelViaje: string;
+  barra: Barra;
   tapadoALaIzquierda: number;
+  estaLaListaAbierta: boolean;
   alElegir: (departamento: Departamento | undefined) => void;
   alVerTodo: () => void;
 }
@@ -30,7 +33,9 @@ interface PropiedadesOficinaEn3D {
 export function OficinaEn3D({
   elegido,
   claveDelViaje,
+  barra,
   tapadoALaIzquierda,
+  estaLaListaAbierta,
   alElegir,
   alVerTodo,
 }: PropiedadesOficinaEn3D) {
@@ -46,7 +51,7 @@ export function OficinaEn3D({
           tabIndex={0}
           aria-label="Cámara de la oficina"
           aria-describedby={ID_DE_LA_AYUDA}
-          className="relative h-full outline-none after:pointer-events-none after:absolute after:inset-1 after:rounded-superficie after:outline-tinta focus-visible:after:outline-3"
+          className="relative h-full outline-none after:pointer-events-none after:absolute after:inset-1 after:rounded-base after:outline-tinta focus-visible:after:outline-3"
         >
           <Canvas
             orthographic
@@ -65,11 +70,15 @@ export function OficinaEn3D({
             />
             <VigilarContexto />
             <Escena colores={colores} elegido={elegido} />
-            <ColocarRotulos contenedor={contenedorDeRotulos} />
+            <ColocarRotulos contenedor={contenedorDeRotulos} elegido={elegido} barra={barra} />
             <ElegirZonas contenedorDeRotulos={contenedorDeRotulos} alElegir={alElegir} />
           </Canvas>
         </div>
-        <Rotulos contenedor={contenedorDeRotulos} elegido={elegido} />
+        <Rotulos
+          contenedor={contenedorDeRotulos}
+          elegido={elegido}
+          estaLaListaAbierta={estaLaListaAbierta}
+        />
       </figure>
       <div
         className={cn(
