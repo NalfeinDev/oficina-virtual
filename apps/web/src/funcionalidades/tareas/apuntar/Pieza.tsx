@@ -19,7 +19,7 @@ export function Pieza({ nombre, icono, valor, siFalta, estaAbierta, alPulsar }: 
       size="enCampo"
       aria-expanded={estaAbierta}
       aria-label={`${nombre}: ${valor ?? siFalta}`}
-      className="justify-start border border-borde-campo font-medium aria-expanded:border-principal aria-expanded:bg-principal-suave"
+      className="justify-start gap-1 border border-borde-campo px-1 font-medium aria-expanded:border-principal aria-expanded:bg-principal-suave"
       onClick={alPulsar}
     >
       <span className="grid size-8 shrink-0 place-items-center">{icono}</span>

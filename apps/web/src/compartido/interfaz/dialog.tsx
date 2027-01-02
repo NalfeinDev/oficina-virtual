@@ -9,14 +9,21 @@ export function DialogClose(props: DialogPrimitive.Close.Props) {
   return <DialogPrimitive.Close {...props} />;
 }
 
-export function DialogContent({ className, ...props }: DialogPrimitive.Popup.Props) {
+interface PropiedadesDialogContent extends DialogPrimitive.Popup.Props {
+  esHoja?: boolean;
+}
+
+export function DialogContent({ className, esHoja = false, ...props }: PropiedadesDialogContent) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop className="fixed inset-0 z-50 bg-telon/45" />
+      <DialogPrimitive.Backdrop forceRender={esHoja} className="fixed inset-0 z-50 bg-telon/45" />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          'sobre-cristal barra-fina fixed inset-x-margen top-margen z-50 mx-auto flex max-h-[calc(100dvh-2rem)] max-w-110 flex-col gap-4 overflow-y-auto rounded-cristal bg-superficie p-6 text-base text-tinta shadow-superficie outline-none md:top-24 md:max-h-[calc(100dvh-7rem)] bajo:top-margen bajo:max-h-[calc(100dvh-2rem)] dark:scheme-dark',
+          'sobre-cristal barra-fina fixed z-50 flex flex-col gap-4 overflow-y-auto bg-superficie text-base text-tinta shadow-superficie outline-none dark:scheme-dark',
+          esHoja
+            ? 'inset-x-0 bottom-0 max-h-[calc(100dvh-4rem)] rounded-t-cristal p-4 pb-6'
+            : 'inset-x-margen top-margen mx-auto max-h-[calc(100dvh-2rem)] max-w-110 rounded-cristal p-6 md:top-24 md:max-h-[calc(100dvh-7rem)] bajo:top-margen bajo:max-h-[calc(100dvh-2rem)]',
           className,
         )}
         {...props}

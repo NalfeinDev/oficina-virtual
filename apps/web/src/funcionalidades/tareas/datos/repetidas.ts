@@ -9,6 +9,14 @@ export function desplegarRepetidas(tareas: Tarea[], desde: string, hasta: string
   return tareas.flatMap((tarea) => [tarea, ...listarVeces(tarea, desde, hasta)]);
 }
 
+export function buscarTarea(tareas: Tarea[], id: string): Tarea | undefined {
+  const dia = id.split(ENTRE_LA_SERIE_Y_SU_DIA)[1];
+  const suelta = tareas.find((tarea) => tarea.id === id);
+  if (suelta || !dia) return suelta;
+  const serie = tareas.filter((tarea) => tarea.id === leerLaSerie(id));
+  return desplegarRepetidas(serie, dia, dia).find((tarea) => tarea.id === id);
+}
+
 export function calcularSiguienteVez(tarea: Tarea, despuesDe: string): string | undefined {
   const { repeticion, repiteDesde, sinDias } = tarea;
   if (!repeticion || !repiteDesde) return undefined;

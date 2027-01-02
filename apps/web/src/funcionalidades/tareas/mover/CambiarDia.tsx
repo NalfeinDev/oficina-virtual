@@ -6,12 +6,11 @@ import { ElegirDia } from '../apuntar/ElegirDia';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarTarea } from '../contar-tarea';
 import type { Tarea } from '../tarea';
-import type { Destino } from './SoloEstaOTodas';
 
 interface PropiedadesCambiarDia {
   tarea: Tarea;
   hoy: string;
-  alElegir: (destino: Destino) => void;
+  alElegir: (dia: string | undefined) => void;
 }
 
 export function CambiarDia({ tarea, hoy, alElegir }: PropiedadesCambiarDia) {
@@ -25,7 +24,7 @@ export function CambiarDia({ tarea, hoy, alElegir }: PropiedadesCambiarDia) {
       className="flex flex-col gap-4"
       onSubmit={(evento) => {
         evento.preventDefault();
-        if (sirve) alElegir({ tarea, dia: escrito });
+        if (sirve) alElegir(escrito);
       }}
     >
       <DialogTitle>Cambiar día</DialogTitle>
@@ -33,7 +32,7 @@ export function CambiarDia({ tarea, hoy, alElegir }: PropiedadesCambiarDia) {
       <ElegirDia
         dia={escrito}
         hoy={hoy}
-        alElegir={({ dia }) => alElegir({ tarea, dia })}
+        alElegir={({ dia }) => alElegir(dia)}
         alEscribir={({ dia }) => setEscrito(dia)}
       />
       <Button type="submit" disabled={!sirve}>

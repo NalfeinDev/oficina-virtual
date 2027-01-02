@@ -19,13 +19,22 @@ const INICIOS = listarHoras().map((hora) => ({ hora, texto: hora }));
 interface PropiedadesElegirHoras {
   hora: string | undefined;
   duracion: number | undefined;
+  empiezaPorElFin?: boolean;
+  ofreceLaOtra?: boolean;
   alElegir: (cambio: Correcciones) => void;
   alTerminar: (cambio: Correcciones) => void;
 }
 
-export function ElegirHoras({ hora, duracion, alElegir, alTerminar }: PropiedadesElegirHoras) {
+export function ElegirHoras({
+  hora,
+  duracion,
+  empiezaPorElFin = false,
+  ofreceLaOtra = false,
+  alElegir,
+  alTerminar,
+}: PropiedadesElegirHoras) {
   const laOtra = hora && sumarMinutos(hora, MEDIO_DIA);
-  const [pideElFin, setPideElFin] = useState(false);
+  const [pideElFin, setPideElFin] = useState(empiezaPorElFin);
 
   return (
     <div className="flex flex-col gap-2">
@@ -39,6 +48,7 @@ export function ElegirHoras({ hora, duracion, alElegir, alTerminar }: Propiedade
         {hora && (duracion !== undefined || pideElFin) && (
           <CampoDeHora
             etiqueta="Fin"
+            detalle={duracion === undefined ? undefined : redactarDuracion(duracion)}
             hora={duracion === undefined ? undefined : sumarMinutos(hora, duracion)}
             opciones={listarFines(hora, MEDIO_DIA).map((fin) => ({
               hora: fin,
@@ -67,9 +77,11 @@ export function ElegirHoras({ hora, duracion, alElegir, alTerminar }: Propiedade
               {duracion === undefined ? 'Añadir hora de fin' : 'Sin hora de fin'}
             </Button>
           )}
-          <Button variant="ligero" size="accion" onClick={() => alTerminar({ hora: laOtra })}>
-            Mejor a {ponerArticulo(laOtra)}
-          </Button>
+          {ofreceLaOtra && (
+            <Button variant="ligero" size="accion" onClick={() => alTerminar({ hora: laOtra })}>
+              Mejor a {ponerArticulo(laOtra)}
+            </Button>
+          )}
           <Button variant="ligero" size="accion" onClick={() => alTerminar({ hora: undefined })}>
             Sin hora
           </Button>

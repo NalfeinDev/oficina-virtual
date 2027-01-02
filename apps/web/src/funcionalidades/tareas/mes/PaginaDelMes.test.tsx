@@ -100,7 +100,11 @@ describe('el mes', () => {
 
     await usuaria.click(screen.getByRole('button', { name: /^Hecha: Barrer/ }));
     expect(buscarElegido()).toHaveAccessibleName('Martes 5 de enero: nada');
-    expect(within(buscarCasilla(/^Sábado 2 de/)).getByText('Barrer')).toHaveClass('line-through');
+    expect(
+      within(buscarCasilla(/^Sábado 2 de/))
+        .getByText('Barrer')
+        .closest('li'),
+    ).toHaveClass('line-through');
   });
 });
 

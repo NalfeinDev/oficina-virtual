@@ -1,25 +1,19 @@
-import { use, useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
-import { redactarAlDia } from '../../../compartido/fechas/redactar-dia';
 import { Button } from '../../../compartido/interfaz/button';
-import { ContextoDelPanel } from '../ContextoDelPanel';
-import { nombrarTarea } from '../contar-tarea';
-import type { Destino } from './SoloEstaOTodas';
 
 export const MS_DEL_AVISO = 8000;
 
 interface PropiedadesAvisoDeMover {
-  movida: Destino | undefined;
-  hoy: string;
+  aviso: string | undefined;
   alDeshacer: () => void;
   alAcabar: () => void;
 }
 
-export function AvisoDeMover({ movida, hoy, alDeshacer, alAcabar }: PropiedadesAvisoDeMover) {
-  const { departamento } = use(ContextoDelPanel);
+export function AvisoDeMover({ aviso, alDeshacer, alAcabar }: PropiedadesAvisoDeMover) {
   const [loEstaMirando, setLoEstaMirando] = useState(false);
   const acabar = useEffectEvent(alAcabar);
-  const seVaSolo = movida !== undefined && !loEstaMirando;
+  const seVaSolo = aviso !== undefined && !loEstaMirando;
 
   useEffect(() => {
     if (!seVaSolo) return undefined;
@@ -35,10 +29,8 @@ export function AvisoDeMover({ movida, hoy, alDeshacer, alAcabar }: PropiedadesA
       onFocus={() => setLoEstaMirando(true)}
       onBlur={() => setLoEstaMirando(false)}
     >
-      <output className="min-w-0 py-2 leading-6">
-        {movida && `${nombrarTarea(movida.tarea, departamento)}, ${redactarAlDia(movida.dia, hoy)}`}
-      </output>
-      {movida && (
+      <output className="min-w-0 py-2 leading-6">{aviso}</output>
+      {aviso && (
         <Button
           variant="ligero"
           size="accion"

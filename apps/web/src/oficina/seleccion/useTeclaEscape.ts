@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const CAPA_ENCIMA = 'dialog[open], [data-slot="dialog-content"]';
+const CAPA_ENCIMA = 'dialog[open], [data-slot="dialog-content"], [data-slot="globo"]';
 
 export function useTeclaEscape(alPulsar: () => void): void {
   useEffect(() => {

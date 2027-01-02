@@ -3,7 +3,8 @@ import { use } from 'react';
 
 import { CuadroDeMarcar } from '../../../compartido/formularios/CuadroDeMarcar';
 import { ContextoDelPanel } from '../ContextoDelPanel';
-import { leerEnVozAlta, nombrarTarea } from '../contar-tarea';
+import { leerEnVozAlta } from '../contar-tarea';
+import { NombreQueAbre } from '../ficha/NombreQueAbre';
 import { LEVANTADA, useCoger } from '../mover/useCoger';
 import type { Tarea } from '../tarea';
 import { CaraDelAgente } from './CaraDelAgente';
@@ -25,17 +26,16 @@ export function FilaDeTarea({ tarea, conHora }: PropiedadesFilaDeTarea) {
     <li
       {...cogida}
       className={cn(
-        'group relative -mx-2 flex min-h-toque items-center gap-2 rounded-pequenio p-2 hover:bg-campo-encima has-focus-visible:bg-campo-encima',
+        'group relative -mx-2 cursor-pointer flex min-h-toque items-center gap-2 rounded-pequenio p-2 hover:bg-campo-encima has-focus-visible:bg-campo-encima',
         LEVANTADA,
       )}
     >
       {conHora && <Hora tarea={tarea} />}
       <span className="min-w-0 grow">
-        <span
-          className={cn('block text-base leading-6 wrap-anywhere', estaHecha && 'text-tinta-suave')}
-        >
-          {nombrarTarea(tarea, departamento)}
-        </span>
+        <NombreQueAbre
+          tarea={tarea}
+          className={cn('text-base after:rounded-pequenio', estaHecha && 'text-tinta-suave')}
+        />
         <PrimeraNota tarea={tarea} />
       </span>
       <CaraOCambiarDia tarea={tarea}>

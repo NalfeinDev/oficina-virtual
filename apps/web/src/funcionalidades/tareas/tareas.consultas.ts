@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { leerMomento } from '../../compartido/fechas/dias';
+import { borrar } from './datos/borrar';
 import { completar, crearTarea, dejarPara, deshacer } from './datos/cambios';
+import { corregirTarea } from './datos/corregir';
 import { type Movimiento, mover } from './datos/mover';
 import { crearTareasInventadas } from './datos/inventadas';
 import type { Aprendido } from './proponer/proponer-departamento';
@@ -35,6 +37,13 @@ export function useCambiosDeTareas() {
   const cambiar = (hacer: (tareas: Tarea[]) => Tarea[]) =>
     clienteDeConsultas.setQueryData<Tarea[]>(CLAVES.todas, (tareas) => tareas && hacer(tareas));
 
+  const cambiarConVuelta = (hacer: (tareas: Tarea[]) => Tarea[]) => {
+    const antes = clienteDeConsultas.getQueryData<Tarea[]>(CLAVES.todas) ?? [];
+    const despues = hacer(antes);
+    cambiar(() => despues);
+    return { antes, despues };
+  };
+
   return {
     apuntar: (nueva: TareaNueva) => {
       const tarea = crearTarea(nueva);
@@ -44,12 +53,11 @@ export function useCambiosDeTareas() {
     quitar: (id: string) => cambiar((tareas) => tareas.filter((tarea) => tarea.id !== id)),
     completar: (id: string) => cambiar((tareas) => completar(tareas, id, leerAhora().dia)),
     deshacer: (id: string) => cambiar((tareas) => deshacer(tareas, id)),
-    mover: (movimiento: Movimiento) => {
-      const antes = clienteDeConsultas.getQueryData<Tarea[]>(CLAVES.todas) ?? [];
-      const despues = mover(antes, movimiento);
-      cambiar(() => despues);
-      return { antes, despues };
-    },
+    corregir: (id: string, cambio: Parameters<typeof corregirTarea>[2]) =>
+      cambiar((tareas) => corregirTarea(tareas, id, cambio, leerAhora().dia)),
+    mover: (movimiento: Movimiento) => cambiarConVuelta((tareas) => mover(tareas, movimiento)),
+    borrar: (borrado: Parameters<typeof borrar>[1]) =>
+      cambiarConVuelta((tareas) => borrar(tareas, borrado)),
     restaurar: (antes: Tarea[]) => cambiar(() => antes),
     dejarPara: (ids: string[], dia: string | undefined) =>
       cambiar((tareas) => dejarPara(tareas, ids, dia, leerAhora())),

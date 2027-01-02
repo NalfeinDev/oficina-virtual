@@ -26,5 +26,5 @@ export function useCoger<Elemento extends HTMLElement>(tarea: Tarea) {
     });
   }, [motor, sePuedeCoger]);
 
-  return { ref: elemento, 'data-cogida': estaCogida || undefined };
+  return { ref: elemento, 'data-tarea': tarea.id, 'data-cogida': estaCogida || undefined };
 }

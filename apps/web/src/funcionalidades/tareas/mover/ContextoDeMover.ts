@@ -9,6 +9,7 @@ interface DatosDeMover {
   puedeCaerEn: (dia: string) => boolean;
   alSoltarEn: (dia: string) => void;
   alCambiarDia: (tarea: Tarea) => void;
+  alAbrirFicha: (tarea: Tarea, desde: Element) => void;
 }
 
 export const ContextoDeMover = createContext<DatosDeMover>({
@@ -17,4 +18,5 @@ export const ContextoDeMover = createContext<DatosDeMover>({
   puedeCaerEn: () => false,
   alSoltarEn: () => {},
   alCambiarDia: () => {},
+  alAbrirFicha: () => {},
 });

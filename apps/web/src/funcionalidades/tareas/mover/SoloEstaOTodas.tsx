@@ -7,17 +7,12 @@ import { nombrarTarea } from '../contar-tarea';
 import type { Alcance } from '../datos/mover';
 import type { Tarea } from '../tarea';
 
-export interface Destino {
-  tarea: Tarea;
-  dia: string | undefined;
-}
-
 interface PropiedadesSoloEstaOTodas {
-  destino: Destino;
-  alElegir: (destino: Destino, alcance: Alcance) => void;
+  tarea: Tarea;
+  alElegir: (alcance: Alcance) => void;
 }
 
-export function SoloEstaOTodas({ destino, alElegir }: PropiedadesSoloEstaOTodas) {
+export function SoloEstaOTodas({ tarea, alElegir }: PropiedadesSoloEstaOTodas) {
   const { departamento } = use(ContextoDelPanel);
   const primero = useRef<HTMLButtonElement>(null);
   useEffect(() => primero.current?.focus(), []);
@@ -25,12 +20,12 @@ export function SoloEstaOTodas({ destino, alElegir }: PropiedadesSoloEstaOTodas)
   return (
     <>
       <DialogTitle>¿Solo esta o todas?</DialogTitle>
-      <p>{nombrarTarea(destino.tarea, departamento)} se repite.</p>
-      <Button ref={primero} onClick={() => alElegir(destino, 'soloEsta')}>
+      <p>{nombrarTarea(tarea, departamento)} se repite.</p>
+      <Button ref={primero} onClick={() => alElegir('soloEsta')}>
         Solo esta
       </Button>
       <div className="flex justify-between">
-        <Button variant="ligero" size="accion" onClick={() => alElegir(destino, 'todas')}>
+        <Button variant="ligero" size="accion" onClick={() => alElegir('todas')}>
           Todas
         </Button>
         <DialogClose render={<Button variant="ligero" size="accion" />}>Cancelar</DialogClose>

@@ -21,6 +21,8 @@ export interface TareaNueva extends Cuando {
   departamento: Departamento;
 }
 
+export const MAXIMO_DE_LAS_NOTAS = 500;
+
 export interface Tarea extends TareaNueva {
   id: string;
   hechaEl: string | undefined;

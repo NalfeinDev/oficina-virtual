@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { leerHoraEscrita } from '../../../compartido/fechas/horas';
 
+const HORA_AL_ABRIR = '09:00';
 const ESCRIBELA_ASI = 'Escríbela así: 17:30.';
 
 export interface OpcionDeHora {
@@ -12,6 +13,7 @@ export interface OpcionDeHora {
 
 interface PropiedadesCampoDeHora {
   etiqueta: string;
+  detalle?: string | undefined;
   hora: string | undefined;
   opciones: OpcionDeHora[];
   empiezaConFoco?: boolean;
@@ -21,6 +23,7 @@ interface PropiedadesCampoDeHora {
 
 export function CampoDeHora({
   etiqueta,
+  detalle,
   hora = '',
   opciones,
   empiezaConFoco = false,
@@ -29,6 +32,7 @@ export function CampoDeHora({
 }: PropiedadesCampoDeHora) {
   const [escrito, setEscrito] = useState<string>();
   const [error, setError] = useState<string>();
+  const [estaAbierta, setEstaAbierta] = useState(false);
   const texto = escrito ?? hora;
 
   const confirmar = (nuevo: string) => {
@@ -47,6 +51,8 @@ export function CampoDeHora({
         itemToStringValue={(opcion: OpcionDeHora) => opcion.hora}
         filter={escrito === undefined ? null : empiezaPor}
         openOnInputClick
+        open={estaAbierta}
+        onOpenChange={setEstaAbierta}
         value={texto}
         onValueChange={(nuevo, { reason }) => {
           if (reason === 'item-press') confirmar(nuevo);
@@ -54,7 +60,14 @@ export function CampoDeHora({
         }}
       >
         <label className="flex flex-col gap-2 text-base leading-6 font-bold">
-          {etiqueta}
+          <span>
+            {etiqueta}
+            {detalle && (
+              <span aria-hidden className="pl-2 text-sm font-normal text-tinta-suave">
+                {detalle}
+              </span>
+            )}
+          </span>
           <Autocomplete.Input
             inputMode="numeric"
             placeholder="17:30"
@@ -63,6 +76,10 @@ export function CampoDeHora({
             className="min-h-toque w-full rounded-medio border border-borde-campo bg-campo px-4 text-base font-normal outline-principal placeholder:text-tinta-suave focus-visible:border-principal focus-visible:outline-3 focus-visible:-outline-offset-3 aria-invalid:border-peligro"
             onBlur={() => escrito !== undefined && confirmar(escrito)}
             onKeyDown={(evento) => {
+              if (evento.key === 'Escape' && !estaAbierta) {
+                evento.preventBaseUIHandler();
+                setEscrito(undefined);
+              }
               if (evento.key !== 'Enter' || evento.defaultPrevented) return;
               evento.preventDefault();
               confirmar(texto);
@@ -73,14 +90,15 @@ export function CampoDeHora({
           <Autocomplete.Positioner sideOffset={4} className="z-50 outline-none">
             <Autocomplete.Popup
               data-slot="globo"
-              className="sobre-cristal barra-fina max-h-56 w-(--anchor-width) min-w-40 overflow-y-auto overscroll-contain rounded-medio bg-superficie p-1 text-base text-tinta shadow-superficie data-empty:hidden dark:scheme-dark"
+              className="sobre-cristal barra-fina max-h-56 min-w-(--anchor-width) overflow-y-auto overscroll-contain rounded-medio bg-superficie p-1 text-base text-tinta shadow-superficie data-empty:hidden dark:scheme-dark"
             >
               <Autocomplete.List>
                 {(opcion: OpcionDeHora) => (
                   <Autocomplete.Item
                     key={opcion.hora}
                     value={opcion}
-                    className="flex min-h-11 cursor-pointer items-center rounded-pequenio px-4 data-highlighted:bg-principal-suave"
+                    ref={opcion.hora === (hora || HORA_AL_ABRIR) ? dejarALaVista : undefined}
+                    className="flex min-h-11 cursor-pointer items-center rounded-pequenio px-4 whitespace-nowrap data-highlighted:bg-principal-suave"
                   >
                     {opcion.texto}
                   </Autocomplete.Item>
@@ -104,4 +122,9 @@ function empiezaPor({ hora }: OpcionDeHora, escrito: string): boolean {
 
 function enfocar(campo: HTMLInputElement | null) {
   campo?.focus();
+}
+
+function dejarALaVista(opcion: HTMLElement | null) {
+  const lista = opcion?.closest('[data-slot="globo"]');
+  if (opcion && lista) lista.scrollTop = opcion.offsetTop - lista.clientHeight / 2;
 }

@@ -5,6 +5,7 @@ import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/depar
 import { redactarTramo } from '../../../compartido/fechas/horas';
 import { redactarDiaCorto } from '../../../compartido/fechas/redactar-dia';
 import { Retrato } from '../../../compartido/ilustraciones/Retrato';
+import { Button } from '../../../compartido/interfaz/button';
 import { type TareaNueva, TEXTOS_DE_LA_REPETICION } from '../tarea';
 import { ElegirAgente } from './ElegirAgente';
 import { ElegirDia } from './ElegirDia';
@@ -17,11 +18,13 @@ interface PropiedadesLoEntendido {
   nueva: TareaNueva;
   hoy: string;
   alCorregir: (cambio: Correcciones) => void;
+  alPulsarElDia?: () => void;
 }
 
-export function LoEntendido({ nueva, hoy, alCorregir }: PropiedadesLoEntendido) {
+export function LoEntendido({ nueva, hoy, alCorregir, alPulsarElDia }: PropiedadesLoEntendido) {
   const { departamento, dia, hora, duracion, repeticion } = nueva;
   const [abierta, setAbierta] = useState<string>();
+  const [pideElFin, setPideElFin] = useState(false);
   const piezas = useRef<HTMLDivElement>(null);
 
   const corregirYCerrar = (cambio: Correcciones) => {
@@ -32,7 +35,10 @@ export function LoEntendido({ nueva, hoy, alCorregir }: PropiedadesLoEntendido) 
   const enlazar = (nombre: string) => ({
     nombre,
     estaAbierta: abierta === nombre,
-    alPulsar: () => setAbierta(abierta === nombre ? undefined : nombre),
+    alPulsar: () => {
+      setPideElFin(false);
+      setAbierta(abierta === nombre ? undefined : nombre);
+    },
   });
 
   return (
@@ -45,6 +51,7 @@ export function LoEntendido({ nueva, hoy, alCorregir }: PropiedadesLoEntendido) 
         />
         <Pieza
           {...enlazar('Día')}
+          {...(alPulsarElDia && { alPulsar: alPulsarElDia })}
           icono={<CalendarDays aria-hidden className="size-5" />}
           valor={dia && redactarDiaCorto(dia, hoy)}
           siFalta="Algún día"
@@ -62,6 +69,19 @@ export function LoEntendido({ nueva, hoy, alCorregir }: PropiedadesLoEntendido) 
           siFalta="Una vez"
         />
       </div>
+      {alPulsarElDia && hora && duracion === undefined && abierta !== 'Hora' && (
+        <Button
+          variant="ligero"
+          size="accion"
+          className="-mt-2 self-start"
+          onClick={() => {
+            setPideElFin(true);
+            setAbierta('Hora');
+          }}
+        >
+          Añadir hora de fin
+        </Button>
+      )}
       {abierta === 'Con' && <ElegirAgente elegido={departamento} alElegir={corregirYCerrar} />}
       {abierta === 'Día' && (
         <ElegirDia dia={dia} hoy={hoy} alElegir={corregirYCerrar} alEscribir={alCorregir} />
@@ -70,6 +90,8 @@ export function LoEntendido({ nueva, hoy, alCorregir }: PropiedadesLoEntendido) 
         <ElegirHoras
           hora={hora}
           duracion={duracion}
+          empiezaPorElFin={pideElFin}
+          ofreceLaOtra={!alPulsarElDia}
           alElegir={alCorregir}
           alTerminar={corregirYCerrar}
         />

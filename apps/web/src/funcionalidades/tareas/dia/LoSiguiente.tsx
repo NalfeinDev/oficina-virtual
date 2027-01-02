@@ -4,11 +4,12 @@ import { use } from 'react';
 
 import { pedirColorSuave } from '../../../compartido/departamentos/colores';
 import { ContextoDelPanel } from '../ContextoDelPanel';
-import { contarHastaCuando, detallarTarea, leerEnVozAlta, nombrarTarea } from '../contar-tarea';
+import { contarHastaCuando, detallarTarea, leerEnVozAlta } from '../contar-tarea';
 import { estaEnMarcha } from '../datos/en-marcha';
 import { CaraDelAgente } from '../lista/CaraDelAgente';
 import { CaraOCambiarDia } from '../lista/CaraOCambiarDia';
 import { PrimeraNota } from '../lista/PrimeraNota';
+import { NombreQueAbre } from '../ficha/NombreQueAbre';
 import { LEVANTADA, useCoger } from '../mover/useCoger';
 import type { Tarea } from '../tarea';
 
@@ -32,9 +33,7 @@ export function LoSiguiente({ tarea }: { tarea: Tarea }) {
         <CaraDelAgente tarea={tarea} tamanio="destacado" />
       </CaraOCambiarDia>
       <div className="min-w-0 grow">
-        <p className="text-lg leading-6 font-extrabold wrap-anywhere">
-          {nombrarTarea(tarea, departamento)}
-        </p>
+        <NombreQueAbre tarea={tarea} className="text-lg font-extrabold after:rounded-base" />
         {detalle && <p className="text-base leading-6">{detalle}</p>}
         <PrimeraNota tarea={tarea} />
       </div>
