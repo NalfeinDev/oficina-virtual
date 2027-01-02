@@ -16,6 +16,9 @@ interface PropiedadesCasillaDelMes {
   esHoy: boolean;
   esDeOtroMes: boolean;
   estaElegido: boolean;
+  estaEnFoco: boolean;
+  esPequenio: boolean;
+  sePuedeElegir: boolean;
   alElegir: () => void;
 }
 
@@ -25,6 +28,9 @@ export function CasillaDelMes({
   esHoy,
   esDeOtroMes,
   estaElegido,
+  estaEnFoco,
+  esPequenio,
+  sePuedeElegir,
   alElegir,
 }: PropiedadesCasillaDelMes) {
   const caida = useCaer<HTMLTableCellElement>(dia);
@@ -36,33 +42,43 @@ export function CasillaDelMes({
       {...caida}
       // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- en una rejilla no todos lo deducen
       role="gridcell"
-      tabIndex={estaElegido ? 0 : -1}
+      tabIndex={estaEnFoco ? 0 : -1}
       aria-selected={estaElegido}
+      aria-disabled={!sePuedeElegir || undefined}
       aria-current={esHoy ? 'date' : undefined}
       aria-label={`${redactarFechaEntera(dia)}: ${nombres || 'nada'}`}
       className={cn(
-        'group cursor-pointer rounded-pequenio border-borde-campo/30 p-1 align-top outline-principal transition-colors hover:bg-principal-suave focus-visible:outline-3 focus-visible:-outline-offset-3 aria-selected:bg-principal-suave lateral:h-32 lateral:border motion-reduce:transition-none',
+        'group cursor-pointer rounded-pequenio border-borde-campo/30 p-1 align-top outline-principal transition-colors hover:bg-principal-suave focus-visible:outline-3 focus-visible:-outline-offset-3 aria-selected:bg-principal-suave aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:bg-transparent motion-reduce:transition-none',
+        !esPequenio && 'lateral:h-32 lateral:border',
         ILUMINADO,
       )}
-      onClick={alElegir}
+      onClick={() => sePuedeElegir && alElegir()}
+      onKeyDown={(evento) => {
+        if (evento.key !== 'Enter' && evento.key !== ' ') return;
+        evento.preventDefault();
+        if (sePuedeElegir) alElegir();
+      }}
     >
       <span
         className={cn(
-          'mx-auto grid size-8 place-items-center rounded-full border-2 border-transparent text-base group-aria-selected:bg-principal group-aria-selected:text-superficie group-aria-[current=date]:border-principal lateral:mx-0',
+          'mx-auto grid size-8 place-items-center rounded-full border-2 border-transparent text-base group-aria-selected:bg-principal group-aria-selected:text-superficie group-aria-[current=date]:border-principal',
+          !esPequenio && 'lateral:mx-0',
           esDeOtroMes && 'text-tinta-suave',
         )}
       >
         {separarDia(dia).numero}
       </span>
-      <span className="flex justify-center py-1 lateral:hidden">
+      <span className={cn('flex justify-center py-1', !esPequenio && 'lateral:hidden')}>
         <Puntos tareas={tareas} />
       </span>
-      <ul className="flex flex-col gap-1 pt-1 max-lateral:hidden">
-        {tareas.slice(0, TAREAS_A_LA_VISTA).map((tarea) => (
-          <TareaDelMes key={tarea.id} tarea={tarea} />
-        ))}
-        {ocultas > 0 && <li className="px-2 text-detalle text-tinta-suave">{ocultas} más</li>}
-      </ul>
+      {!esPequenio && (
+        <ul className="flex flex-col gap-1 pt-1 max-lateral:hidden">
+          {tareas.slice(0, TAREAS_A_LA_VISTA).map((tarea) => (
+            <TareaDelMes key={tarea.id} tarea={tarea} />
+          ))}
+          {ocultas > 0 && <li className="px-2 text-detalle text-tinta-suave">{ocultas} más</li>}
+        </ul>
+      )}
     </td>
   );
 }

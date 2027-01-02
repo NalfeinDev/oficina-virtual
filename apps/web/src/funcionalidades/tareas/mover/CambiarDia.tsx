@@ -1,7 +1,5 @@
-import { use, useState } from 'react';
+import { use } from 'react';
 
-import { Button } from '../../../compartido/interfaz/button';
-import { DialogTitle } from '../../../compartido/interfaz/dialog';
 import { ElegirDia } from '../apuntar/ElegirDia';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarTarea } from '../contar-tarea';
@@ -9,35 +7,21 @@ import type { Tarea } from '../tarea';
 
 interface PropiedadesCambiarDia {
   tarea: Tarea;
-  hoy: string;
   alElegir: (dia: string | undefined) => void;
 }
 
-export function CambiarDia({ tarea, hoy, alElegir }: PropiedadesCambiarDia) {
-  const { departamento } = use(ContextoDelPanel);
-  const [escrito, setEscrito] = useState(tarea.dia);
-  const sirve = escrito !== undefined && escrito >= hoy && escrito !== tarea.dia;
+export function CambiarDia({ tarea, alElegir }: PropiedadesCambiarDia) {
+  const { departamento, hoy } = use(ContextoDelPanel);
 
   return (
-    <form
-      noValidate
-      className="flex flex-col gap-4"
-      onSubmit={(evento) => {
-        evento.preventDefault();
-        if (sirve) alElegir(escrito);
-      }}
-    >
-      <DialogTitle>Cambiar día</DialogTitle>
-      <p>{nombrarTarea(tarea, departamento)}</p>
-      <ElegirDia
-        dia={escrito}
-        hoy={hoy}
-        alElegir={({ dia }) => alElegir(dia)}
-        alEscribir={({ dia }) => setEscrito(dia)}
-      />
-      <Button type="submit" disabled={!sirve}>
-        Cambiar
-      </Button>
-    </form>
+    <>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-xl leading-6 font-extrabold">Cambiar día</h2>
+        <p className="leading-6 wrap-anywhere text-tinta-suave">
+          {nombrarTarea(tarea, departamento)}
+        </p>
+      </div>
+      <ElegirDia dia={tarea.dia} hoy={hoy} alElegir={({ dia }) => alElegir(dia)} />
+    </>
   );
 }

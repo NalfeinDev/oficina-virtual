@@ -83,9 +83,7 @@ export function LoEntendido({ nueva, hoy, alCorregir, alPulsarElDia }: Propiedad
         </Button>
       )}
       {abierta === 'Con' && <ElegirAgente elegido={departamento} alElegir={corregirYCerrar} />}
-      {abierta === 'Día' && (
-        <ElegirDia dia={dia} hoy={hoy} alElegir={corregirYCerrar} alEscribir={alCorregir} />
-      )}
+      {abierta === 'Día' && <ElegirDia dia={dia} hoy={hoy} alElegir={corregirYCerrar} />}
       {abierta === 'Hora' && (
         <ElegirHoras
           hora={hora}

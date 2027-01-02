@@ -22,7 +22,7 @@ export function useTeclasDelMes(elegido: string, alElegir: (dia: string) => void
   useLayoutEffect(() => {
     if (destinoDelTeclado.current !== elegido) return;
     destinoDelTeclado.current = undefined;
-    tabla.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+    tabla.current?.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
   }, [elegido]);
 
   return {

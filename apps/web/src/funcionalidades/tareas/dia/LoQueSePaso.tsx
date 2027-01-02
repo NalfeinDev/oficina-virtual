@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { use, useState } from 'react';
 
-import { leerDiaDeLaSemana, sumarDias } from '../../../compartido/fechas/dias';
+import { pedirElLunesQueViene, sumarDias } from '../../../compartido/fechas/dias';
 import { redactarParaCuando } from '../../../compartido/fechas/redactar-dia';
 import { Button } from '../../../compartido/interfaz/button';
 import { Desplegado } from '../../../compartido/movimiento/Desplegado';
@@ -11,7 +11,6 @@ import { escribirCosas } from '../saludo/resumen';
 import type { Tarea } from '../tarea';
 import { useCambiosDeTareas } from '../tareas.consultas';
 
-const DIAS_DE_LA_SEMANA = 7;
 const ES_FEMENINA = /^la /i;
 
 export function LoQueSePaso({ tareas }: { tareas: Tarea[] }) {
@@ -25,7 +24,7 @@ export function LoQueSePaso({ tareas }: { tareas: Tarea[] }) {
     );
   const masAdelante = [
     ['Mañana', sumarDias(hoy, 1)],
-    ['La semana que viene', sumarDias(hoy, DIAS_DE_LA_SEMANA - leerDiaDeLaSemana(hoy))],
+    ['La semana que viene', pedirElLunesQueViene(hoy)],
     ['Algún día', undefined],
   ] as const;
   const contadas = tareas.map((tarea) => ({

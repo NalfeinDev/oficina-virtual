@@ -59,6 +59,10 @@ export function leerDiaDeLaSemana(dia: string): number {
   return (new Date(dia).getUTCDay() + DIAS_DE_LA_SEMANA - 1) % DIAS_DE_LA_SEMANA;
 }
 
+export function pedirElLunesQueViene(hoy: string): string {
+  return sumarDias(hoy, DIAS_DE_LA_SEMANA - leerDiaDeLaSemana(hoy));
+}
+
 export function listarSemana(dia: string): string[] {
   const lunes = sumarDias(dia, -leerDiaDeLaSemana(dia));
   return Array.from({ length: DIAS_DE_LA_SEMANA }, (_, posicion) => sumarDias(lunes, posicion));

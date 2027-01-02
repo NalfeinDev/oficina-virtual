@@ -1,3 +1,5 @@
+import { cn } from 'cn';
+
 import { listarSemana, separarDia, sumarMeses } from '../../../compartido/fechas/dias';
 import { redactarDiaDeLaSemana, redactarMes } from '../../../compartido/fechas/redactar-dia';
 import { pedirLasDelDia } from '../datos/repartir';
@@ -11,23 +13,35 @@ interface PropiedadesMes {
   dias: string[];
   tareas: Tarea[];
   hoy: string;
-  elegido: string;
+  elegido: string | undefined;
+  enFoco?: string;
+  esPequenio?: boolean;
   alElegir: (dia: string) => void;
+  alEnfocar?: (dia: string) => void;
 }
 
-export function Mes({ dias, tareas, hoy, elegido, alElegir }: PropiedadesMes) {
-  const teclas = useTeclasDelMes(elegido, alElegir);
-  const deslizar = useDeslizar((sentido) => alElegir(sumarMeses(elegido, sentido)));
-  useBordesDelMes(teclas.ref, (sentido) => alElegir(sumarMeses(elegido, sentido)));
-  const { mes } = separarDia(elegido);
+export function Mes({
+  dias,
+  tareas,
+  hoy,
+  elegido,
+  enFoco = elegido ?? hoy,
+  esPequenio = false,
+  alElegir,
+  alEnfocar = alElegir,
+}: PropiedadesMes) {
+  const teclas = useTeclasDelMes(enFoco, alEnfocar);
+  const deslizar = useDeslizar((sentido) => alEnfocar(sumarMeses(enFoco, sentido)));
+  useBordesDelMes(teclas.ref, (sentido) => alEnfocar(sumarMeses(enFoco, sentido)));
+  const { mes } = separarDia(enFoco);
   const lunes = dias.filter((_, posicion) => posicion % 7 === 0);
 
   return (
     <table
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- es el patrón de rejilla de WAI-ARIA
       role="grid"
-      aria-label={redactarMes(elegido)}
-      className="w-full min-w-0 table-fixed touch-pan-y lateral:grow"
+      aria-label={redactarMes(enFoco)}
+      className={cn('w-full min-w-0 table-fixed touch-pan-y', !esPequenio && 'lateral:grow')}
       {...teclas}
       {...deslizar}
     >
@@ -42,10 +56,10 @@ export function Mes({ dias, tareas, hoy, elegido, alElegir }: PropiedadesMes) {
                 abbr={nombre}
                 className="pb-2 text-sm font-medium text-tinta-suave"
               >
-                <span aria-hidden className="lateral:hidden">
+                <span aria-hidden className={cn(!esPequenio && 'lateral:hidden')}>
                   {nombre === 'Miércoles' ? 'X' : nombre.charAt(0)}
                 </span>
-                <span className="max-lateral:sr-only">{nombre}</span>
+                <span className={esPequenio ? 'sr-only' : 'max-lateral:sr-only'}>{nombre}</span>
               </th>
             );
           })}
@@ -62,6 +76,9 @@ export function Mes({ dias, tareas, hoy, elegido, alElegir }: PropiedadesMes) {
                 esHoy={dia === hoy}
                 esDeOtroMes={separarDia(dia).mes !== mes}
                 estaElegido={dia === elegido}
+                estaEnFoco={dia === enFoco}
+                esPequenio={esPequenio}
+                sePuedeElegir={!esPequenio || dia >= hoy}
                 alElegir={() => alElegir(dia)}
               />
             ))}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -98,10 +98,12 @@ describe('se corrige con un toque', () => {
     expect(leerPiezas()).toEqual(['Emma', 'Hoy', '18:15', 'Una vez']);
 
     await usuaria.click(buscarPieza('Día'));
-    fireEvent.change(screen.getByLabelText('Otro día'), { target: { value: '2027-02-01' } });
+    await usuaria.click(screen.getByRole('button', { name: 'Mes siguiente' }));
+    await usuaria.click(screen.getByRole('gridcell', { name: /^Lunes 1 de febrero/ }));
     expect(leerPiezas()).toEqual(['Emma', 'Lun 1 feb', '18:15', 'Una vez']);
 
-    fireEvent.change(screen.getByLabelText('Otro día'), { target: { value: '' } });
+    await usuaria.click(buscarPieza('Día'));
+    await usuaria.click(screen.getByRole('button', { name: 'Algún día' }));
     expect(leerPiezas()).toEqual(['Emma', 'Algún día', 'Sin hora', 'Una vez']);
   });
 

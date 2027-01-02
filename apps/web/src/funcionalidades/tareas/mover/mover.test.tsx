@@ -179,21 +179,28 @@ describe('cambiar día sin arrastrar', () => {
     await waitFor(() => expect(document.body).not.toHaveFocus());
   });
 
-  it('se puede escribir otro día, pero no uno pasado', async () => {
-    const usuaria = pintar('/', [crear('Regar')]);
+  it('en el mes pequeño se ve lo que hay, y un día pasado no se puede elegir', async () => {
+    const usuaria = pintar('/', [crear('Regar'), crear('Barrer', { dia: '2027-02-04' })]);
     const ventana = await abrir(usuaria, 'Regar');
-    const campo = ventana.getByLabelText('Otro día');
-    const cambiar = ventana.getByRole('button', { name: 'Cambiar' });
-    expect(cambiar).toBeDisabled();
-
-    fireEvent.change(campo, { target: { value: '2027-01-01' } });
-    fireEvent.submit(campo);
-    expect(cambiar).toBeDisabled();
+    expect(ventana.getByRole('button', { name: 'Mes anterior' })).toBeDisabled();
+    await usuaria.click(ventana.getByRole('gridcell', { name: /^Viernes 1 de enero/ }));
     expect(buscarAviso()).toBeNull();
 
-    fireEvent.change(campo, { target: { value: '2027-02-04' } });
-    await usuaria.click(cambiar);
+    await usuaria.click(ventana.getByRole('button', { name: 'Mes siguiente' }));
+    await usuaria.click(ventana.getByRole('gridcell', { name: 'Jueves 4 de febrero: Barrer' }));
     expect(buscarAviso()).toHaveTextContent('Regar, al jueves 4 de febrero');
+  });
+
+  it('con el teclado se recorre el mes, y solo Intro o espacio eligen', async () => {
+    const usuaria = pintar('/', [crear('Regar')]);
+    const ventana = await abrir(usuaria, 'Regar');
+    act(() => ventana.getByRole('gridcell', { selected: true }).focus());
+    await usuaria.keyboard('{ArrowUp}{ArrowDown}{ArrowRight}a');
+    expect(ventana.getByRole('gridcell', { name: /^Domingo 10/ })).toHaveFocus();
+    expect(buscarAviso()).toBeNull();
+
+    await usuaria.keyboard('{Enter}');
+    expect(buscarAviso()).toHaveTextContent('Regar, al domingo 10');
   });
 
   it('elegir el mismo día o cerrar con Esc no cambia nada, y el foco vuelve', async () => {

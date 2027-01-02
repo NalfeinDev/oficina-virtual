@@ -12,13 +12,20 @@ export function Opciones({ etiqueta, children }: { etiqueta: string; children: R
 
 interface PropiedadesOpcion {
   estaElegida: boolean;
+  className?: string;
   alPulsar: () => void;
   children: ReactNode;
 }
 
-export function Opcion({ estaElegida, alPulsar, children }: PropiedadesOpcion) {
+export function Opcion({ estaElegida, className, alPulsar, children }: PropiedadesOpcion) {
   return (
-    <Button variant="contorno" size="opcion" aria-pressed={estaElegida} onClick={alPulsar}>
+    <Button
+      variant="contorno"
+      size="opcion"
+      aria-pressed={estaElegida}
+      className={className}
+      onClick={alPulsar}
+    >
       {children}
     </Button>
   );

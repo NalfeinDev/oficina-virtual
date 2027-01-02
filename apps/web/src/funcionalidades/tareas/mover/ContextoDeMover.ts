@@ -7,8 +7,8 @@ interface DatosDeMover {
   motor: Motor | undefined;
   alCoger: (tarea: Tarea) => void;
   puedeCaerEn: (dia: string) => boolean;
-  alSoltarEn: (dia: string) => void;
-  alCambiarDia: (tarea: Tarea) => void;
+  alSoltarEn: (dia: string, sobre: Element | null) => void;
+  alCambiarDia: (tarea: Tarea, desde: Element) => void;
   alAbrirFicha: (tarea: Tarea, desde: Element) => void;
 }
 

@@ -19,11 +19,11 @@ export function BotonDeCambiarDia({ tarea, className }: PropiedadesBotonDeCambia
 
   return (
     <Button
-      variant="suave"
+      variant="ligero"
       aria-label={`Cambiar día: ${nombrarTarea(tarea, departamento)}`}
       title="Cambiar día"
       className={cn('size-8 min-h-8 rounded-minimo px-0', className)}
-      onClick={() => alCambiarDia(tarea)}
+      onClick={({ currentTarget }) => alCambiarDia(tarea, currentTarget)}
     >
       <CalendarDays aria-hidden className="size-5" />
     </Button>

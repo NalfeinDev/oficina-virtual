@@ -10,7 +10,7 @@ export function useCaer<Elemento extends HTMLElement>(dia: string) {
   const elemento = useRef<Elemento>(null);
   const [estaEncima, setEstaEncima] = useState(false);
   const puedeCaer = useEffectEvent(() => puedeCaerEn(dia));
-  const soltar = useEffectEvent(() => alSoltarEn(dia));
+  const soltar = useEffectEvent(() => alSoltarEn(dia, elemento.current));
 
   useEffect(() => {
     if (!motor || !elemento.current) return undefined;

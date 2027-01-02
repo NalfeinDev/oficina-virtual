@@ -1,11 +1,10 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { EnlaceDeVolver } from '../../../compartido/composicion/EnlaceDeVolver';
 import { TituloConFoco } from '../../../compartido/errores/TituloConFoco';
-import { sumarMeses } from '../../../compartido/fechas/dias';
 import { redactarMes } from '../../../compartido/fechas/redactar-dia';
 import { Button } from '../../../compartido/interfaz/button';
+import { PasarDeMes } from './PasarDeMes';
 
 interface PropiedadesCabeceraDelMes {
   dia: string;
@@ -30,22 +29,7 @@ export function CabeceraDelMes({ dia, hoy, desde, alElegir }: PropiedadesCabecer
         >
           Hoy
         </Button>
-        <Button
-          variant="suave"
-          size="icono"
-          aria-label="Mes anterior"
-          onClick={() => alElegir(sumarMeses(dia, -1))}
-        >
-          <ChevronLeft aria-hidden className="size-5" />
-        </Button>
-        <Button
-          variant="suave"
-          size="icono"
-          aria-label="Mes siguiente"
-          onClick={() => alElegir(sumarMeses(dia, 1))}
-        >
-          <ChevronRight aria-hidden className="size-5" />
-        </Button>
+        <PasarDeMes dia={dia} alElegir={alElegir} />
       </div>
     </header>
   );
