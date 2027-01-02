@@ -19,6 +19,11 @@ export function crearTarea(nueva: TareaNueva): Tarea {
   };
 }
 
+export function duplicar({ texto, descripcion, departamento, ...original }: Tarea): Tarea {
+  const { dia, hora, duracion, repeticion } = original;
+  return crearTarea({ texto, descripcion, departamento, dia, hora, duracion, repeticion });
+}
+
 export function completar(tareas: Tarea[], id: string, hoy: string, hechaEl = hoy): Tarea[] {
   return separarDeLaSerie(tareas, id).flatMap((tarea) => {
     if (tarea.id !== id || tarea.hechaEl) return [tarea];

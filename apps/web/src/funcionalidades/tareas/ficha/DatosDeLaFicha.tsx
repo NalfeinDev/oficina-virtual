@@ -19,7 +19,7 @@ import {
 
 export function DatosDeLaFicha({ tarea }: { tarea: Tarea }) {
   const { hoy, hora } = use(ContextoDelPanel);
-  const { alCambiarDia, alAbrirFicha } = use(ContextoDeMover);
+  const { alCambiarDia, alAbrirFicha, alElegirDato } = use(ContextoDeMover);
   const { dia, repeticion, departamento, hechaEl } = tarea;
   const { avatar, nombre } = FICHAS_DE_DEPARTAMENTOS[departamento];
   const tareas = useTareas();
@@ -40,6 +40,7 @@ export function DatosDeLaFicha({ tarea }: { tarea: Tarea }) {
           Icono={Repeat}
           valor={contarCadaCuantoSeRepite(repeticion, dia)}
           detalle={contarLaProximaVez(tarea, hoy)}
+          alPulsar={(origen) => alElegirDato('repetir', tarea, origen)}
         />
       )}
       <LineaDeDato
@@ -47,6 +48,7 @@ export function DatosDeLaFicha({ tarea }: { tarea: Tarea }) {
         cara={<Retrato de={departamento} tamanio="minimo" />}
         valor={nombre}
         detalle={avatar}
+        alPulsar={(origen) => alElegirDato('agente', tarea, origen)}
       />
       {choque && (
         <LineaDeDato

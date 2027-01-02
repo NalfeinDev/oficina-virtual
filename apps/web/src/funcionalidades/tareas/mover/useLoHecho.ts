@@ -1,5 +1,6 @@
 import { use, useState } from 'react';
 
+import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
 import { ponerArticulo, redactarTramo } from '../../../compartido/fechas/horas';
 import {
   enMayuscula,
@@ -9,7 +10,7 @@ import {
 import { buscarChoque } from '../choques/choques';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarAlEmpezar, nombrarTarea } from '../contar-tarea';
-import type { Correcciones } from '../datos/corregir';
+import type { Cambio as Correccion } from '../datos/corregir';
 import type { Alcance } from '../datos/mover';
 import { escribirCosas } from '../saludo/resumen';
 import type { Tarea } from '../tarea';
@@ -21,7 +22,7 @@ interface Cambio {
 }
 
 interface Hecho extends Cambio {
-  aviso: string;
+  aviso?: string | undefined;
   idQuePuedeChocar?: string | undefined;
   idDeAntes?: string;
 }
@@ -29,7 +30,8 @@ interface Hecho extends Cambio {
 export function useLoHecho() {
   const { departamento, hoy, hora } = use(ContextoDelPanel);
   const tareas = useTareas();
-  const { mover, borrar, corregir, darPorHecha, pasarAHoy, restaurar } = useCambiosDeTareas();
+  const { mover, borrar, duplicar, corregir, darPorHecha, pasarAHoy, restaurar } =
+    useCambiosDeTareas();
   const [ultimo, setUltimo] = useState<Hecho>();
   const ahora = { dia: hoy, hora };
   const nombrar = (tarea: Tarea) => nombrarTarea(tarea, departamento);
@@ -52,14 +54,23 @@ export function useLoHecho() {
       });
       return id;
     },
-    cambiar: (cambiada: Tarea, cambio: Correcciones, alcance: Alcance) => {
-      const correccion = corregir(cambiada.id, cambio, alcance);
-      const despues = { ...cambiada, ...cambio };
+    cambiar: (cambiada: Tarea, cambio: Correccion, alcance: Alcance) => {
+      const que = redactarElCambio({ ...cambiada, ...cambio }, cambio);
       setUltimo({
-        ...correccion,
+        ...corregir(cambiada.id, cambio, alcance),
         idQuePuedeChocar: cambiada.id,
-        aviso: `${nombrar(cambiada)}, ${redactarLaHora(despues)}`,
+        idDeAntes: cambiada.id,
+        aviso: que && `${nombrar(cambiada)}, ${que}`,
       });
+    },
+    duplicar: (original: Tarea) => {
+      const { copia, ...cambio } = duplicar(original);
+      setUltimo({
+        ...cambio,
+        idDeAntes: original.id,
+        aviso: `Duplicada: ${nombrar(original)}`,
+      });
+      return copia.id;
     },
     borrar: (borrada: Tarea, alcance: Alcance) =>
       setUltimo({
@@ -100,6 +111,11 @@ export function useLoHecho() {
     },
     olvidar: () => setUltimo(undefined),
   };
+}
+
+function redactarElCambio(tarea: Tarea, cambio: Correccion): string | undefined {
+  if ('departamento' in cambio) return `con ${FICHAS_DE_DEPARTAMENTOS[tarea.departamento].avatar}`;
+  return 'hora' in cambio || 'duracion' in cambio ? redactarLaHora(tarea) : undefined;
 }
 
 function redactarLaHora({ hora, duracion }: Tarea): string {

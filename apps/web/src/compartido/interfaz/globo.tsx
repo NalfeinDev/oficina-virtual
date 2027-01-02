@@ -7,6 +7,7 @@ import { Dialog, DialogContent } from './dialog';
 interface PropiedadesGlobo {
   etiqueta: string;
   estaAbierto: boolean;
+  seCierraDesdeFuera?: boolean;
   origen: Element | null;
   alCerrar: () => void;
   devolverElFoco: () => HTMLElement | null;
@@ -16,6 +17,7 @@ interface PropiedadesGlobo {
 export function Globo({
   etiqueta,
   estaAbierto,
+  seCierraDesdeFuera = true,
   origen,
   alCerrar,
   devolverElFoco,
@@ -36,7 +38,12 @@ export function Globo({
   }
 
   return (
-    <Popover.Root open={estaAbierto} onOpenChange={alCerrar}>
+    <Popover.Root
+      open={estaAbierto}
+      onOpenChange={(_, { reason }) => {
+        if (seCierraDesdeFuera || reason === 'escape-key') alCerrar();
+      }}
+    >
       <Popover.Portal>
         <Popover.Positioner
           anchor={origen && pegarA(origen)}

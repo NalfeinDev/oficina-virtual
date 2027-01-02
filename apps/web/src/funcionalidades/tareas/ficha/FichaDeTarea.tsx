@@ -1,17 +1,19 @@
-import { use, useEffect, useRef } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 
-import { TextoConEnlaces } from '../../../compartido/enlaces/TextoConEnlaces';
 import { Button } from '../../../compartido/interfaz/button';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { ContextoDeMover } from '../mover/ContextoDeMover';
 import type { Tarea } from '../tarea';
 import { CabeceraDeLaFicha } from './CabeceraDeLaFicha';
+import { Descripcion } from './Descripcion';
+import { LoQueLeFalta } from './LoQueLeFalta';
 import { DatosDeLaFicha } from './DatosDeLaFicha';
 import { contarDeDondeViene } from './redactar-ficha';
 
 export function FichaDeTarea({ tarea }: { tarea: Tarea }) {
   const { hoy } = use(ContextoDelPanel);
-  const { alVolver, alBorrar } = use(ContextoDeMover);
+  const { alVolver, alBorrar, alDuplicar } = use(ContextoDeMover);
+  const [describe, setDescribe] = useState(false);
   const caja = useRef<HTMLElement>(null);
   useEffect(() => caja.current?.focus({ preventScroll: true }), []);
 
@@ -32,15 +34,23 @@ export function FichaDeTarea({ tarea }: { tarea: Tarea }) {
     >
       <CabeceraDeLaFicha tarea={tarea} />
       <div className="barra-fina flex min-h-0 grow flex-col gap-4 overflow-y-auto overscroll-contain p-4">
-        {tarea.descripcion && (
-          <p className="leading-6 wrap-anywhere whitespace-pre-wrap">
-            <TextoConEnlaces texto={tarea.descripcion} />
-          </p>
-        )}
+        <Descripcion tarea={tarea} seEdita={describe} alEditar={setDescribe} />
         <DatosDeLaFicha tarea={tarea} />
         <p className="text-sm text-tinta-suave">{contarDeDondeViene(tarea, hoy)}</p>
+        <LoQueLeFalta
+          tarea={tarea}
+          faltaLaDescripcion={!tarea.descripcion && !describe}
+          alDescribir={() => setDescribe(true)}
+        />
         <div className="-mx-4 mt-auto flex">
-          <Button variant="ligero" size="accion" onClick={() => alBorrar(tarea)}>
+          <Button variant="ligero" size="accion" onClick={() => alDuplicar(tarea)}>
+            Duplicar
+          </Button>
+          <Button
+            variant="ligero"
+            size="accion"
+            onClick={({ currentTarget }) => alBorrar(tarea, currentTarget)}
+          >
             Borrar
           </Button>
         </div>

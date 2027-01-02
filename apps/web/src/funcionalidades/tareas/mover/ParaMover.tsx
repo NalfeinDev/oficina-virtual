@@ -9,7 +9,9 @@ import {
 } from 'react';
 
 import { ContextoDelPanel } from '../ContextoDelPanel';
+import type { Cambio } from '../datos/corregir';
 import type { Alcance } from '../datos/mover';
+import { leerLaSerie } from '../datos/repetidas';
 import type { Tarea } from '../tarea';
 import { useFicha } from '../useFicha';
 import { AvisosDeLoHecho } from './AvisosDeLoHecho';
@@ -52,6 +54,14 @@ export function ParaMover({ children }: { children: ReactNode }) {
       if (hayFicha && id) ficha.seguir(id);
     });
   };
+  const corregir = (tarea: Tarea, cambio: Cambio) => {
+    if ('repeticion' in cambio) {
+      loHecho.cambiar(tarea, cambio, 'todas');
+      if (hayFicha) ficha.seguir(leerLaSerie(tarea.id));
+      return;
+    }
+    preguntarSiSeRepite(tarea, (alcance) => loHecho.cambiar(tarea, cambio, alcance));
+  };
   const elegirFoco = ({ current }: RefObject<Element | null>) =>
     current instanceof HTMLElement && current.isConnected ? current : zona.current;
   const volverALaLista = useEffectEvent(() => elegirFoco(origenDeLaFicha)?.focus());
@@ -81,11 +91,19 @@ export function ParaMover({ children }: { children: ReactNode }) {
           ficha.abrir(id);
         },
         alVolver: ficha.volver,
-        alBorrar: (tarea) =>
+        alBorrar: (tarea, desde) => {
+          setAncla(desde);
           preguntarSiSeRepite(tarea, (alcance) => {
             ficha.volver();
             loHecho.borrar(tarea, alcance);
-          }),
+          });
+        },
+        alDuplicar: (tarea) => ficha.seguir(loHecho.duplicar(tarea)),
+        alCorregir: (tarea, cambio) => {
+          setAncla(document.activeElement);
+          corregir(tarea, cambio);
+        },
+        alElegirDato: (dato, { id }, desde) => abrir({ que: dato, id }, desde),
         devolverElFoco: () => elegirFoco(origenDeLaFicha),
       }}
     >
@@ -96,9 +114,7 @@ export function ParaMover({ children }: { children: ReactNode }) {
         vista={vista}
         origen={ancla}
         alMover={pedirQueSeMueva}
-        alCambiar={(tarea, cambio) =>
-          preguntarSiSeRepite(tarea, (alcance) => loHecho.cambiar(tarea, cambio, alcance))
-        }
+        alCambiar={corregir}
         alCerrar={cerrar}
         devolverElFoco={() => elegirFoco(origen)}
       />
