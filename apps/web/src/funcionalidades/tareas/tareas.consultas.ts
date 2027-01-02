@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { leerMomento } from '../../compartido/fechas/dias';
 import { completar, crearTarea, dejarPara, deshacer } from './datos/cambios';
+import { type Movimiento, mover } from './datos/mover';
 import { crearTareasInventadas } from './datos/inventadas';
 import type { Aprendido } from './proponer/proponer-departamento';
 import type { Tarea, TareaNueva } from './tarea';
@@ -9,6 +10,7 @@ import type { Tarea, TareaNueva } from './tarea';
 const SOLO_EN_MEMORIA = {
   staleTime: Infinity,
   gcTime: Infinity,
+  structuralSharing: false,
 } as const;
 
 const CLAVES = { todas: ['tareas', 'todas'], aprendido: ['tareas', 'aprendido'] } as const;
@@ -42,6 +44,13 @@ export function useCambiosDeTareas() {
     quitar: (id: string) => cambiar((tareas) => tareas.filter((tarea) => tarea.id !== id)),
     completar: (id: string) => cambiar((tareas) => completar(tareas, id, leerAhora().dia)),
     deshacer: (id: string) => cambiar((tareas) => deshacer(tareas, id)),
+    mover: (movimiento: Movimiento) => {
+      const antes = clienteDeConsultas.getQueryData<Tarea[]>(CLAVES.todas) ?? [];
+      const despues = mover(antes, movimiento);
+      cambiar(() => despues);
+      return { antes, despues };
+    },
+    restaurar: (antes: Tarea[]) => cambiar(() => antes),
     dejarPara: (ids: string[], dia: string | undefined) =>
       cambiar((tareas) => dejarPara(tareas, ids, dia, leerAhora())),
   };

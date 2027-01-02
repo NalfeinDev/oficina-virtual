@@ -106,14 +106,14 @@ describe('el día de hoy', () => {
 describe('lo hecho', () => {
   it('va plegado, con su cuenta, y se deshace quitando el tic', async () => {
     const usuaria = pintar([crear('Regar'), crear('Fregar', {}, HOY)]);
-    expect(screen.getByRole('status')).toHaveTextContent('Llevas 1 de 2');
+    expect(buscarBarra()).toHaveAccessibleName('Llevas 1 de 2');
     expect(screen.queryByRole('checkbox')).toBeNull();
 
     await usuaria.click(buscarBarra());
     await usuaria.click(screen.getByRole('checkbox', { name: 'Fregar, con Vera', checked: true }));
 
     expect(leerFilas(buscarBloque('Después'))).toEqual(['Fregar, con Vera']);
-    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Lo hecho' })).toBeNull();
   });
 });
 
@@ -128,7 +128,7 @@ describe('el gesto del agente al completar', () => {
     await usuaria.click(screen.getByRole('button', { name: /^Hecha: Regar/ }));
     expect(contarGestos()).toBe(1);
     expect(buscarSiguiente()).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('status')).toHaveTextContent('Llevas 1 de 2');
+    expect(buscarBarra()).toHaveAccessibleName('Llevas 1 de 2');
 
     act(() => {
       vi.advanceTimersByTime(MS_DEL_GESTO);

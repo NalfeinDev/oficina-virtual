@@ -1,12 +1,18 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
+import { Suspense } from 'react';
+
 import { LimiteDeError } from '../compartido/errores/LimiteDeError';
 import { PantallaDeError } from '../compartido/errores/PantallaDeError';
 import { Sheet, SheetContent } from '../compartido/interfaz/sheet';
+import { cargarAparte } from '../compartido/trozos/cargar-aparte';
 import { BotonDeApuntar } from '../funcionalidades/tareas/apuntar/BotonDeApuntar';
-import { PanelDeTareas } from '../funcionalidades/tareas/PanelDeTareas';
 import { CabeceraDelPanel } from './CabeceraDelPanel';
 import { usePanelDeDepartamento } from './usePanelDeDepartamento';
+
+const PanelDeTareas = cargarAparte(
+  async () => (await import('../funcionalidades/tareas/PanelDeTareas')).PanelDeTareas,
+);
 
 interface PropiedadesPanelDeDepartamento {
   elegido: Departamento | undefined;
@@ -48,7 +54,9 @@ export function PanelDeDepartamento({
                   <PantallaDeError fallo="despacho" alPulsar={reintentar} />
                 )}
               >
-                <PanelDeTareas departamento={departamento} alApuntar={alApuntar} />
+                <Suspense>
+                  <PanelDeTareas departamento={departamento} alApuntar={alApuntar} />
+                </Suspense>
               </LimiteDeError>
             </div>
             <div className="flex shrink-0 justify-end px-4 py-2 lateral:hidden">

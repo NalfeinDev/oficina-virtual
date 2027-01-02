@@ -3,6 +3,7 @@ import type { Tarea } from '../tarea';
 import { calcularSiguiente } from './repetir';
 
 const ENTRE_LA_SERIE_Y_SU_DIA = '@';
+const SU_DIA = /@.*$/;
 
 export function desplegarRepetidas(tareas: Tarea[], desde: string, hasta: string): Tarea[] {
   return tareas.flatMap((tarea) => [tarea, ...listarVeces(tarea, desde, hasta)]);
@@ -16,7 +17,8 @@ export function calcularSiguienteVez(tarea: Tarea, despuesDe: string): string | 
 }
 
 export function separarDeLaSerie(tareas: Tarea[], id: string): Tarea[] {
-  const [deLaSerie, dia] = id.split(ENTRE_LA_SERIE_Y_SU_DIA);
+  const deLaSerie = leerLaSerie(id);
+  const dia = id.slice(deLaSerie.length + ENTRE_LA_SERIE_Y_SU_DIA.length);
   if (!dia || tareas.some((tarea) => tarea.id === id)) return tareas;
   return tareas.flatMap((tarea) =>
     tarea.id === deLaSerie
@@ -26,6 +28,10 @@ export function separarDeLaSerie(tareas: Tarea[], id: string): Tarea[] {
         ]
       : [tarea],
   );
+}
+
+export function leerLaSerie(id: string): string {
+  return id.replace(SU_DIA, '');
 }
 
 function listarVeces(tarea: Tarea, desde: string, hasta: string): Tarea[] {

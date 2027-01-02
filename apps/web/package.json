@@ -17,6 +17,7 @@
     "test:recorridos": "playwright test --project"
   },
   "dependencies": {
+    "@atlaskit/pragmatic-drag-and-drop": "^4.0.2",
     "@base-ui/react": "^1.10.0",
     "@fontsource/nunito": "^5.3.1",
     "@hookform/resolvers": "^7.0.27",

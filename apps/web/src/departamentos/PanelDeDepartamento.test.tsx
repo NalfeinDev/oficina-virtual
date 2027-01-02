@@ -36,16 +36,21 @@ function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
 
 const buscarPanel = () => screen.queryByRole('dialog');
 
-it.each(DEPARTAMENTOS)('el de %s dice su nombre, saluda con su agente y deja apuntar', (id) => {
-  render(<Oficina alEmpezar={id} />);
-  const { nombre, avatar } = FICHAS_DE_DEPARTAMENTOS[id];
-  const panel = screen.getByRole('dialog', { name: nombre });
+it.each(DEPARTAMENTOS)(
+  'el de %s dice su nombre, saluda con su agente y deja apuntar',
+  async (id) => {
+    render(<Oficina alEmpezar={id} />);
+    const { nombre, avatar } = FICHAS_DE_DEPARTAMENTOS[id];
+    const panel = screen.getByRole('dialog', { name: nombre });
 
-  expect(panel).toHaveAccessibleDescription(
-    id === 'coordinacion' ? /^Buen[ao]s \S+ \S/ : new RegExp(`soy ${avatar} `),
-  );
-  expect(within(panel).getByRole('textbox', { name: 'Apunta algo para hoy' })).toBeVisible();
-});
+    expect(panel).toHaveAccessibleDescription(
+      id === 'coordinacion' ? /^Buen[ao]s \S+ \S/ : new RegExp(`soy ${avatar} `),
+    );
+    expect(
+      await within(panel).findByRole('textbox', { name: 'Apunta algo para hoy' }),
+    ).toBeVisible();
+  },
+);
 
 it('sin departamento elegido no hay panel', () => {
   render(<Oficina />);

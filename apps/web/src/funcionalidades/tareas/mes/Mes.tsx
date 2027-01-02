@@ -3,6 +3,7 @@ import { redactarDiaDeLaSemana, redactarMes } from '../../../compartido/fechas/r
 import { pedirLasDelDia } from '../datos/repartir';
 import type { Tarea } from '../tarea';
 import { CasillaDelMes } from './CasillaDelMes';
+import { useBordesDelMes } from './useBordesDelMes';
 import { useDeslizar } from './useDeslizar';
 import { useTeclasDelMes } from './useTeclasDelMes';
 
@@ -17,6 +18,7 @@ interface PropiedadesMes {
 export function Mes({ dias, tareas, hoy, elegido, alElegir }: PropiedadesMes) {
   const teclas = useTeclasDelMes(elegido, alElegir);
   const deslizar = useDeslizar((sentido) => alElegir(sumarMeses(elegido, sentido)));
+  useBordesDelMes(teclas.ref, (sentido) => alElegir(sumarMeses(elegido, sentido)));
   const { mes } = separarDia(elegido);
   const lunes = dias.filter((_, posicion) => posicion % 7 === 0);
 

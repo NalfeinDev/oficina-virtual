@@ -4,6 +4,8 @@ import { use } from 'react';
 import { CuadroDeMarcar } from '../../../compartido/formularios/CuadroDeMarcar';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { leerEnVozAlta, nombrarTarea } from '../contar-tarea';
+import { BotonDeCambiarDia } from '../mover/BotonDeCambiarDia';
+import { LEVANTADA, useCoger } from '../mover/useCoger';
 import type { Tarea } from '../tarea';
 import { CaraDelAgente } from './CaraDelAgente';
 
@@ -14,11 +16,15 @@ interface PropiedadesFilaDeTarea {
 
 export function FilaDeTarea({ tarea, conHoras }: PropiedadesFilaDeTarea) {
   const { departamento, alMarcar } = use(ContextoDelPanel);
+  const cogida = useCoger<HTMLLIElement>(tarea);
   const estaHecha = tarea.hechaEl !== undefined;
 
   return (
-    <li>
-      <label className="-mx-2 flex min-h-toque cursor-pointer items-center gap-2 rounded-pequenio p-2 hover:bg-campo">
+    <li
+      {...cogida}
+      className={cn('-mx-2 flex items-center rounded-pequenio hover:bg-campo', LEVANTADA)}
+    >
+      <label className="flex min-h-toque min-w-0 grow cursor-pointer items-center gap-2 p-2">
         {conHoras && (
           <span className="w-12 shrink-0 text-sm text-tinta-suave tabular-nums">{tarea.hora}</span>
         )}
@@ -38,6 +44,7 @@ export function FilaDeTarea({ tarea, conHoras }: PropiedadesFilaDeTarea) {
           onChange={() => alMarcar(tarea)}
         />
       </label>
+      {!estaHecha && <BotonDeCambiarDia tarea={tarea} />}
     </li>
   );
 }

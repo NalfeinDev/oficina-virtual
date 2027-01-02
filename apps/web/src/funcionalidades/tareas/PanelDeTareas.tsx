@@ -11,6 +11,7 @@ import { Semana } from './dia/Semana';
 import { AlgunDia } from './lista/AlgunDia';
 import { Proximas } from './lista/Proximas';
 import { EnlaceAlMes } from './mes/EnlaceAlMes';
+import { ParaMover } from './mover/ParaMover';
 import { useMarcarTareas } from './useMarcarTareas';
 import { useNoPerderElFoco } from './useNoPerderElFoco';
 import { useTareasDelPanel } from './useTareasDelPanel';
@@ -35,37 +36,42 @@ export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTar
 
   return (
     <ContextoDelPanel value={{ departamento, hoy, alApuntar, ...marcado }}>
-      <div className="flex flex-col gap-6 p-4 outline-none md:p-6" {...contenedor}>
-        {otraVista === 'Próximas' && <Proximas tareas={tareas} alVolver={volver} />}
-        {otraVista === 'Algún día' && <AlgunDia tareas={tareas} alVolver={volver} />}
-        {!otraVista && (
-          <>
-            {CON_SEMANA.includes(departamento) && (
-              <Bloque titulo="Esta semana" accion={<EnlaceAlMes dia={dia} desde={departamento} />}>
-                <Semana
-                  tareas={deLaSemana}
-                  hoy={hoy}
-                  elegido={dia}
-                  alElegir={(nuevo) => setOtroDia(nuevo === hoy ? undefined : nuevo)}
-                />
-              </Bloque>
-            )}
-            <ElDiaElegido tareas={deLaSemana} dia={dia} />
-            <nav aria-label="Más tareas" className="-mx-4 flex">
-              {OTRAS_VISTAS.map((vista) => (
-                <Button
-                  key={vista}
-                  variant="ligero"
-                  size="accion"
-                  onClick={() => setOtraVista(vista)}
+      <ParaMover hoy={hoy}>
+        <div className="flex flex-col gap-6 p-4 outline-none md:p-6" {...contenedor}>
+          {otraVista === 'Próximas' && <Proximas tareas={tareas} alVolver={volver} />}
+          {otraVista === 'Algún día' && <AlgunDia tareas={tareas} alVolver={volver} />}
+          {!otraVista && (
+            <>
+              {CON_SEMANA.includes(departamento) && (
+                <Bloque
+                  titulo="Esta semana"
+                  accion={<EnlaceAlMes dia={dia} desde={departamento} />}
                 >
-                  {vista}
-                </Button>
-              ))}
-            </nav>
-          </>
-        )}
-      </div>
+                  <Semana
+                    tareas={deLaSemana}
+                    hoy={hoy}
+                    elegido={dia}
+                    alElegir={(nuevo) => setOtroDia(nuevo === hoy ? undefined : nuevo)}
+                  />
+                </Bloque>
+              )}
+              <ElDiaElegido tareas={deLaSemana} dia={dia} />
+              <nav aria-label="Más tareas" className="-mx-4 flex">
+                {OTRAS_VISTAS.map((vista) => (
+                  <Button
+                    key={vista}
+                    variant="ligero"
+                    size="accion"
+                    onClick={() => setOtraVista(vista)}
+                  >
+                    {vista}
+                  </Button>
+                ))}
+              </nav>
+            </>
+          )}
+        </div>
+      </ParaMover>
     </ContextoDelPanel>
   );
 }

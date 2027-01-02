@@ -4,6 +4,7 @@ import { separarDia } from '../../../compartido/fechas/dias';
 import { redactarFechaEntera } from '../../../compartido/fechas/redactar-dia';
 import { nombrarTarea } from '../contar-tarea';
 import { Puntos } from '../dia/Puntos';
+import { ILUMINADO, useCaer } from '../mover/useCaer';
 import type { Tarea } from '../tarea';
 import { TareaDelMes } from './TareaDelMes';
 
@@ -26,18 +27,23 @@ export function CasillaDelMes({
   estaElegido,
   alElegir,
 }: PropiedadesCasillaDelMes) {
+  const caida = useCaer<HTMLTableCellElement>(dia);
   const nombres = tareas.map((tarea) => nombrarTarea(tarea, 'coordinacion')).join(', ');
   const ocultas = tareas.length - TAREAS_A_LA_VISTA;
 
   return (
     <td
+      {...caida}
       // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- en una rejilla no todos lo deducen
       role="gridcell"
       tabIndex={estaElegido ? 0 : -1}
       aria-selected={estaElegido}
       aria-current={esHoy ? 'date' : undefined}
       aria-label={`${redactarFechaEntera(dia)}: ${nombres || 'nada'}`}
-      className="group cursor-pointer rounded-pequenio border-borde-campo/30 p-1 align-top outline-principal transition-colors hover:bg-principal-suave focus-visible:outline-3 focus-visible:-outline-offset-3 aria-selected:bg-principal-suave lateral:h-32 lateral:border motion-reduce:transition-none"
+      className={cn(
+        'group cursor-pointer rounded-pequenio border-borde-campo/30 p-1 align-top outline-principal transition-colors hover:bg-principal-suave focus-visible:outline-3 focus-visible:-outline-offset-3 aria-selected:bg-principal-suave lateral:h-32 lateral:border motion-reduce:transition-none',
+        ILUMINADO,
+      )}
       onClick={alElegir}
     >
       <span

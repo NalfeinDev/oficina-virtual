@@ -1,6 +1,9 @@
+import { cn } from 'cn';
+
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
 import { leerDiaDeLaSemana, separarDia } from '../../../compartido/fechas/dias';
 import { redactarFechaEntera } from '../../../compartido/fechas/redactar-dia';
+import { ILUMINADO, useCaer } from '../mover/useCaer';
 import type { Tarea } from '../tarea';
 import { Puntos } from './Puntos';
 
@@ -21,18 +24,23 @@ export function DiaDeLaSemana({
   estaElegido,
   alPulsar,
 }: PropiedadesDiaDeLaSemana) {
+  const caida = useCaer<HTMLButtonElement>(dia);
   const departamentos = [...new Set(tareas.map(({ departamento }) => departamento))];
   const nombres = departamentos.map((id) => FICHAS_DE_DEPARTAMENTOS[id].nombre).join(', ');
 
   return (
     <li>
       <button
+        {...caida}
         type="button"
         aria-pressed={estaElegido}
         aria-current={dia === hoy ? 'date' : undefined}
         aria-label={`${redactarFechaEntera(dia)}: ${nombres || 'nada'}`}
         onClick={alPulsar}
-        className="group flex w-full cursor-pointer flex-col items-center gap-1 rounded-pequenio border-2 border-transparent py-2 outline-principal transition-colors not-aria-pressed:hover:bg-campo focus-visible:outline-3 focus-visible:outline-offset-2 aria-pressed:bg-principal aria-pressed:text-superficie aria-[current=date]:border-principal motion-reduce:transition-none"
+        className={cn(
+          'group flex w-full cursor-pointer flex-col items-center gap-1 rounded-pequenio border-2 border-transparent py-2 outline-principal transition-colors not-aria-pressed:hover:bg-campo focus-visible:outline-3 focus-visible:outline-offset-2 aria-pressed:bg-principal aria-pressed:text-superficie aria-[current=date]:border-principal motion-reduce:transition-none',
+          ILUMINADO,
+        )}
       >
         <span className="text-detalle text-tinta-suave group-aria-pressed:text-superficie md:text-sm">
           {INICIALES[leerDiaDeLaSemana(dia)]}

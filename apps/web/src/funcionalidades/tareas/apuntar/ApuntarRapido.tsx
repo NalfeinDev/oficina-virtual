@@ -1,54 +1,34 @@
-import { X } from 'lucide-react';
-import { useRef } from 'react';
+import { Suspense, useState } from 'react';
 
-import { Button } from '../../../compartido/interfaz/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-} from '../../../compartido/interfaz/dialog';
+import { cargarAparte } from '../../../compartido/trozos/cargar-aparte';
 import { BotonDeApuntar } from './BotonDeApuntar';
-import { FormularioDeApuntar } from './FormularioDeApuntar';
-import { useApuntar } from './useApuntar';
 import { useTeclaDeApuntar } from './useTeclaDeApuntar';
+import type { PropiedadesVentanaDeApuntar } from './VentanaDeApuntar';
 
-interface PropiedadesApuntarRapido {
-  estaAbierto: boolean;
+const VentanaDeApuntar = cargarAparte(
+  async () => (await import('./VentanaDeApuntar')).VentanaDeApuntar,
+);
+
+interface PropiedadesApuntarRapido extends PropiedadesVentanaDeApuntar {
   hayPanel: boolean;
-  alAbrirOCerrar: (estaAbierto: boolean) => void;
 }
 
-export function ApuntarRapido({ estaAbierto, hayPanel, alAbrirOCerrar }: PropiedadesApuntarRapido) {
-  const apuntado = useApuntar();
-  const campo = useRef<HTMLInputElement>(null);
-  const abrir = () => alAbrirOCerrar(true);
+export function ApuntarRapido({ hayPanel, ...ventana }: PropiedadesApuntarRapido) {
+  const [seHaAbierto, setSeHaAbierto] = useState(false);
+  const abrir = () => ventana.alAbrirOCerrar(true);
   useTeclaDeApuntar(abrir);
+  if (ventana.estaAbierto && !seHaAbierto) setSeHaAbierto(true);
 
   return (
     <>
       {!hayPanel && (
         <BotonDeApuntar className="fixed right-margen bottom-margen z-20" alPulsar={abrir} />
       )}
-      <Dialog
-        open={estaAbierto}
-        onOpenChange={(abierto) => {
-          apuntado.olvidarLaUltima();
-          alAbrirOCerrar(abierto);
-        }}
-      >
-        <DialogContent initialFocus={campo}>
-          <div className="flex items-center justify-between">
-            <DialogTitle>¿Qué apuntamos?</DialogTitle>
-            <DialogClose
-              render={<Button variant="suave" size="icono" className="-mr-4" aria-label="Cerrar" />}
-            >
-              <X aria-hidden className="size-5" />
-            </DialogClose>
-          </div>
-          <FormularioDeApuntar campo={campo} {...apuntado} />
-        </DialogContent>
-      </Dialog>
+      {seHaAbierto && (
+        <Suspense>
+          <VentanaDeApuntar {...ventana} />
+        </Suspense>
+      )}
     </>
   );
 }

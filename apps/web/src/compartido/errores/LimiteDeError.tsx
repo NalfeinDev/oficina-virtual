@@ -1,6 +1,8 @@
 import { cn } from 'cn';
 import { Component, createRef, type ReactNode } from 'react';
 
+import { TrozoSinTraer } from '../trozos/traer-trozo';
+
 interface PropiedadesLimiteDeError {
   children: ReactNode;
   className?: string;
@@ -9,14 +11,15 @@ interface PropiedadesLimiteDeError {
 
 interface EstadoLimiteDeError {
   haFallado: boolean;
+  error?: unknown;
 }
 
 export class LimiteDeError extends Component<PropiedadesLimiteDeError, EstadoLimiteDeError> {
-  override state = { haFallado: false };
+  override state: EstadoLimiteDeError = { haFallado: false };
   readonly caja = createRef<HTMLDivElement>();
 
-  static getDerivedStateFromError(): EstadoLimiteDeError {
-    return { haFallado: true };
+  static getDerivedStateFromError(error: unknown): EstadoLimiteDeError {
+    return { haFallado: true, error };
   }
 
   override getSnapshotBeforeUpdate(): Element | null {
@@ -27,7 +30,10 @@ export class LimiteDeError extends Component<PropiedadesLimiteDeError, EstadoLim
     if (teniaElFoco && !teniaElFoco.isConnected) this.caja.current?.focus();
   }
 
-  readonly reintentar = () => this.setState({ haFallado: false });
+  readonly reintentar = () => {
+    if (this.state.error instanceof TrozoSinTraer) this.state.error.olvidar();
+    this.setState({ haFallado: false, error: undefined });
+  };
 
   override render() {
     const { children, className, renderAlternativa } = this.props;

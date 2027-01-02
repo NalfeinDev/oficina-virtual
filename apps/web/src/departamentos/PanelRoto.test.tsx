@@ -20,7 +20,7 @@ it('si falla lo de dentro, lo cuenta Kiro y el panel se puede cerrar o reintenta
     </ConConsultas>,
   );
   const panel = screen.getByRole('dialog', { name: 'Salud y bienestar' });
-  expect(within(panel).getByRole('alert')).toHaveTextContent('Kiro');
+  expect(await within(panel).findByRole('alert')).toHaveTextContent('Kiro');
   expect(panel).not.toHaveTextContent('detalle interno');
 
   await userEvent.click(within(panel).getByRole('button', { name: 'Cerrar el panel' }));
