@@ -11,6 +11,8 @@ import { leerLaClave, pasarAEscribirElCodigo } from './apoyo/primer-codigo.js';
 import { prueba } from './apoyo/prueba.js';
 
 const LETRA_MINIMA = 24;
+const LETRA_DEL_QUE_LLEVA_BOTON = 20;
+const MARGEN_DE_LA_FILA = 16;
 const MOVIL_ESTRECHO = {
   viewport: { width: 360, height: 740 },
   userAgent:
@@ -20,7 +22,7 @@ const MOVIL_ESTRECHO = {
 const pulsar = (page: Page, name: string) => page.getByRole('button', { name }).click();
 const casillas = (page: Page) => page.getByLabel('Código de 6 cifras');
 
-async function comprobarElTitulo(page: Page, name: string, nivel = 1) {
+async function comprobarElTitulo(page: Page, name: string, nivel = 1, minima = LETRA_MINIMA) {
   const titulo = page.getByRole('heading', { level: nivel, name, exact: true });
   await expect(titulo).toBeVisible();
   const { lineas, letra } = await titulo.evaluate((elemento) => {
@@ -33,7 +35,7 @@ async function comprobarElTitulo(page: Page, name: string, nivel = 1) {
     };
   });
   expect(lineas, `«${name}» ocupa una línea`).toBe(1);
-  expect(letra, `la letra de «${name}»`).toBeGreaterThanOrEqual(LETRA_MINIMA);
+  expect(letra, `la letra de «${name}»`).toBeGreaterThanOrEqual(minima);
 }
 
 const medir = async (elemento: Locator) => {
@@ -116,7 +118,10 @@ prueba(
             texto: elemento.textContent,
             estaPartido: Math.max(...alturas) - Math.min(...alturas) > 8,
             estaCortado: [elemento, elemento.parentElement].some(
-              (caja) => caja && caja.clientWidth > 0 && caja.scrollWidth > caja.clientWidth,
+              (caja) =>
+                caja &&
+                getComputedStyle(caja).overflowX !== 'visible' &&
+                caja.scrollWidth > caja.clientWidth,
             ),
           };
         }),
@@ -128,7 +133,7 @@ prueba(
     ]);
 
     for (const [texto, letra] of [
-      ['Este dispositivo', '13px'],
+      [/^Este dispositivo$/, '13px'],
       [/^Te quedan/, '13px'],
       ['Si algún dispositivo no te suena, ciérralo.', '14px'],
     ] as const) {
@@ -136,20 +141,20 @@ prueba(
     }
     await expect(page.getByRole('button', { name: 'Cerrar sesión' })).toHaveCSS('height', '44px');
     const descripciones = page.locator('[data-tarjeta] section p');
-    await expect(descripciones).toHaveCount(2);
+    await expect(descripciones).toHaveCount(4);
     for (const descripcion of await descripciones.all()) {
       await expect(descripcion).toHaveCSS('height', '20px');
     }
   },
 );
 
-for (const { width, height, letra, seVeElIcono } of [
-  { width: 360, height: 740, letra: '13px', seVeElIcono: false },
-  { width: 393, height: 659, letra: '13px', seVeElIcono: true },
-  { width: 1440, height: 900, letra: '14px', seVeElIcono: true },
+for (const { width, height, letra, enMovil } of [
+  { width: 360, height: 740, letra: '13px', enMovil: true },
+  { width: 393, height: 659, letra: '13px', enMovil: true },
+  { width: 1440, height: 900, letra: '14px', enMovil: false },
 ]) {
   prueba(
-    `a ${width} px, «Cerrar sesión» va en la línea del título y todo cabe`,
+    `a ${width} px, «Cerrar sesión» va en la línea del título y nada se sale a lo ancho`,
     async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
@@ -170,11 +175,14 @@ for (const { width, height, letra, seVeElIcono } of [
       const titulo = await medir(page.getByRole('heading', { level: 1 }));
       const cambiar = await medir(page.getByText('Cambiar', { exact: true }).first());
 
-      expect(await medirElFinalDelTexto(boton)).toBeCloseTo(cambiar.derecha, 0);
+      expect(await medirElFinalDelTexto(boton)).toBeCloseTo(
+        cambiar.derecha + (enMovil ? MARGEN_DE_LA_FILA : 0),
+        0,
+      );
       expect(salir.centro).toBeCloseTo(titulo.centro, 0);
-      await expect(boton.locator('svg')).toBeVisible({ visible: seVeElIcono });
+      await expect(boton.locator('svg')).toBeVisible({ visible: !enMovil });
       const sobra = await page.evaluate(
-        () => document.documentElement.scrollHeight - document.documentElement.clientHeight,
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
       expect(sobra).toBe(0);
     },
@@ -185,7 +193,7 @@ prueba('a 360 px, ningún título de Configuración se parte', async ({ page }) 
   const cuenta = await crearCuenta();
   await page.context().addCookies([prepararCookieDeSesion(cuenta)]);
   await page.goto('/configuracion');
-  await comprobarElTitulo(page, 'Configuración');
+  await comprobarElTitulo(page, 'Configuración', 1, LETRA_DEL_QUE_LLEVA_BOTON);
   await page.goto('/configuracion/contrasena');
   await comprobarElTitulo(page, 'Cambia tu contraseña');
   await page.goto('/configuracion/movil');

@@ -14,6 +14,12 @@ import { olvidarIntentos } from './apoyo/intentos.js';
 import { leerLaClave, pasarAEscribirElCodigo } from './apoyo/primer-codigo.js';
 import { prueba } from './apoyo/prueba.js';
 import { buscarRotulo, esperarQuieta } from './apoyo/rotulos.js';
+import {
+  guardarUnDiaCualquiera,
+  MEDIODIA,
+  TAREA_DE_LA_FICHA,
+  vaciarLasTareas,
+} from './apoyo/tareas.js';
 
 const MOVIL = {
   viewport: { width: 393, height: 852 },
@@ -154,6 +160,8 @@ prueba('en el móvil, las pantallas de cada cambio siguen como se aprobaron', as
 });
 
 prueba('en el móvil, la oficina sigue como se aprobó', async ({ page }) => {
+  await page.clock.setFixedTime(MEDIODIA);
+  await vaciarLasTareas();
   await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
   await page.goto('/');
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
@@ -178,7 +186,7 @@ prueba('en el móvil, sin 3D sigue como se aprobó', async ({ page }) => {
   });
   await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
   await page.goto('/');
-  await expect(page.getByRole('alert')).toContainText('no puede mostrar la vista en 3D');
+  await expect(page.getByRole('alert').getByText('no puede mostrar la vista en 3D')).toBeVisible();
   await comparar(page, 'error-sin-3d');
 });
 
@@ -187,7 +195,7 @@ prueba('en el móvil, con la vista en 3D parada sigue como se aprobó', async ({
   await page.goto('/');
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
   await perderElDibujo(page);
-  await expect(page.getByRole('alert')).toContainText('La vista en 3D se ha parado');
+  await expect(page.getByRole('alert').getByText('La vista en 3D se ha parado')).toBeVisible();
   await comparar(page, 'error-vista-detenida');
 });
 
@@ -234,4 +242,21 @@ prueba('en el móvil, los demás errores siguen como se aprobaron', async ({ pag
   await page.goto('/');
   await expect(page.getByText(/Se me ha caído la bandeja/)).toBeVisible();
   await comparar(page, 'error-inesperado');
+});
+
+prueba('en el móvil, las tareas, su ficha y el mes siguen como se aprobaron', async ({ page }) => {
+  await page.clock.setFixedTime(MEDIODIA);
+  const cuenta = await crearCuenta();
+  await vaciarLasTareas();
+  await guardarUnDiaCualquiera(cuenta);
+  await page.context().addCookies([prepararCookieDeSesion(cuenta)]);
+  await page.goto('/coordinacion');
+  await expect(page.getByRole('button', { name: /^Hecha: Regar/ }).first()).toBeVisible();
+  await comparar(page, 'tareas');
+  await page.goto(`/coordinacion?tarea=${TAREA_DE_LA_FICHA}`);
+  await expect(page.getByRole('region', { name: 'La tarea' })).toBeVisible();
+  await comparar(page, 'tarea-ficha');
+  await page.goto('/calendario');
+  await expect(page.getByRole('gridcell', { name: /Regar/ }).first()).toBeVisible();
+  await comparar(page, 'calendario');
 });

@@ -8,7 +8,7 @@ import { CONTRASENA } from './datos-inventados.js';
 import { pedirEnlaceDeAlta } from './enlace-de-alta.js';
 import { URL_API, URL_WEB } from './puertos.js';
 
-const COOKIE_DE_SESION = '__Host-sesion';
+export const COOKIE_DE_SESION = '__Host-sesion';
 const COOKIE_DEL_PASO = '__Host-paso';
 
 export interface Cuenta {
