@@ -9,6 +9,8 @@ import {
 } from './e2e/apoyo/puertos.js';
 
 const RECORRIDOS = /recorridos.*[.]spec[.]ts$/;
+const REPETICIONES_EN_GITHUB = 1;
+const APUNTAR_REPETIDAS = '../../herramientas/src/repetidas/apuntar-repetidas.ts';
 const ORDENADOR = { viewport: { width: 1440, height: 900 } };
 const FIREFOX = { browserName: 'firefox', headless: false } as const;
 const TAMANO_DE_MOVIL = { viewport: { width: 390, height: 664 }, hasTouch: true };
@@ -20,7 +22,8 @@ export default defineConfig({
   fullyParallel: true,
   snapshotPathTemplate: '{testDir}/{arg}{ext}',
   forbidOnly: Boolean(process.env['CI']),
-  reporter: 'list',
+  retries: process.env['CI'] ? REPETICIONES_EN_GITHUB : 0,
+  reporter: [['list'], [APUNTAR_REPETIDAS]],
   use: {
     baseURL: URL_WEB,
     ignoreHTTPSErrors: true,

@@ -5,6 +5,11 @@ import { leerSiExiste } from '../leer-si-existe.ts';
 import { type Parte, parteDePnpm } from '../partes.ts';
 import { type Formato, leerPruebasMedidas, type PruebaMedida } from './pruebas-medidas.ts';
 
+const APUNTAR_REPETIDAS = path.join(
+  RAIZ_DEL_REPOSITORIO,
+  'herramientas/src/repetidas/apuntar-repetidas.ts',
+);
+
 interface ParteMedida {
   nombre: string;
   paquete: string;
@@ -34,7 +39,7 @@ export function crearPartesMedidas(carpeta: string) {
       const { nombre, paquete, orden, despuesDe, archivos = [], variables } = parte;
       return parteDePnpm(
         nombre,
-        ['--filter', paquete, orden, '--reporter=list,json', ...archivos],
+        ['--filter', paquete, orden, `--reporter=list,json,${APUNTAR_REPETIDAS}`, ...archivos],
         despuesDe,
         { ...variables, PLAYWRIGHT_JSON_OUTPUT_FILE: apuntarInforme('playwright') },
       );
