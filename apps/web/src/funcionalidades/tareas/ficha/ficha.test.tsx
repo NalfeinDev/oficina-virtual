@@ -158,6 +158,16 @@ describe('lo que enseña', () => {
   });
 });
 
+it.each([
+  ['', true],
+  ['@2027-01-09', false],
+])('una que se repite solo choca el día que toca: «%s»', (cualDeEllas, choca) => {
+  const clase = crear('Clase', { hora: '17:00', duracion: 60, repeticion: 'semana' });
+  const otra = crear('Barrer', { hora: '17:30', duracion: 60 });
+  pintar([clase, otra], `/?tarea=${clase.id}${cualDeEllas}`);
+  expect(buscarFicha().queryByText('Choca con «Barrer»') !== null).toBe(choca);
+});
+
 describe('lo que se hace desde ella', () => {
   it('se completa y se vuelve a dejar pendiente', async () => {
     const { usuaria } = await abrir([crear('Regar')]);

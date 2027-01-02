@@ -40,6 +40,15 @@ export function buscarChoque(tareas: Tarea[], id: string, ahora: Momento): Choqu
   return undefined;
 }
 
+export function buscarChoqueDeSuDia(
+  tareas: Tarea[],
+  tarea: Tarea,
+  ahora: Momento,
+): Choque | undefined {
+  const lasDemas = tareas.filter(({ id }) => id !== leerLaSerie(tarea.id) && id !== tarea.id);
+  return buscarChoque([...lasDemas, { ...tarea, repeticion: undefined }], tarea.id, ahora);
+}
+
 export function listarLasQueChocan(tareas: Tarea[], hoy: string): ReadonlySet<string> {
   const tramos = listarTramos(hoy, tareas);
   const chocan = new Set<string>();

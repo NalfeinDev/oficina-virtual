@@ -3,7 +3,7 @@ import { use } from 'react';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
 import { Retrato } from '../../../compartido/ilustraciones/Retrato';
-import { buscarChoque } from '../choques/choques';
+import { buscarChoqueDeSuDia } from '../choques/choques';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { contarLaHora, nombrarLaQueChoca } from '../contar-tarea';
 import { ContextoDeMover } from '../mover/ContextoDeMover';
@@ -23,7 +23,7 @@ export function DatosDeLaFicha({ tarea }: { tarea: Tarea }) {
   const { dia, repeticion, departamento, hechaEl } = tarea;
   const { avatar, nombre } = FICHAS_DE_DEPARTAMENTOS[departamento];
   const tareas = useTareas();
-  const choque = hechaEl ? undefined : buscarChoque(tareas, tarea.id, { dia: hoy, hora });
+  const choque = hechaEl ? undefined : buscarChoqueDeSuDia(tareas, tarea, { dia: hoy, hora });
 
   return (
     <ul className="flex flex-col">
