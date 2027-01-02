@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
-import { listarCambios } from './listar-cambios.ts';
+import { listarCambios, listarPreparados } from './listar-cambios.ts';
 
 const { carpeta } = vi.hoisted(() => ({ carpeta: { ruta: '' } }));
 vi.mock(import('../ejecutar.ts'), async (original) => {
@@ -70,8 +70,23 @@ it('si no encuentra la rama con la que comparar, no lo sabe', async () => {
   expect(await listarCambios('no-existe')).toBeUndefined();
 });
 
+it('de lo preparado para el commit también cuenta los dos nombres de lo movido', async () => {
+  renameSync(path.join(carpeta.ruta, 'igual.ts'), path.join(carpeta.ruta, 'igual.md'));
+  git('add', 'igual.ts', 'igual.md');
+
+  expect(await listarPreparados()).toEqual(['igual.md', 'igual.ts']);
+});
+
 it('si no puede leer lo que está a medias, tampoco lo sabe', async () => {
   escribir('.git/index', 'roto');
 
   expect(await listarCambios()).toBeUndefined();
+});
+
+it('si Git no contesta, no da por bueno que solo haya documentos', async () => {
+  const { ruta } = carpeta;
+  carpeta.ruta = path.join(ruta, 'no-existe');
+
+  expect(await listarPreparados()).toEqual([]);
+  carpeta.ruta = ruta;
 });

@@ -10,6 +10,7 @@ export default defineConfig({
         'src/antes-del-commit.ts',
         'src/buscar-en-historial.ts',
         'src/comprobar-comentarios.ts',
+        'src/comprobar-documentos.ts',
         'src/comprobar-estilos.ts',
         'src/comprobar-node.js',
         'src/desarrollo.ts',

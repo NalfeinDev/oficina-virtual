@@ -20,28 +20,28 @@ Una oficina virtual en 3D para organizar la vida personal de una sola persona. C
 
 ## Cómo moverse
 
-| | Con el ratón | Con el teclado |
-|---|---|---|
-| Acercar y alejar | Rueda o pellizco | `+` y `-` |
-| Desplazarse | Arrastrar | Flechas |
-| Girar | Arrastrar con el botón derecho | `Mayús` + `←` o `→` |
-| Ver toda la oficina | Doble clic en el suelo o el botón «Ver toda la oficina» | `Inicio` o `Esc` |
-| Abrir un departamento | Clic en su zona | Tabulador hasta la lista y `Intro` |
+|                       | Con el ratón                                            | Con el teclado                     |
+| --------------------- | ------------------------------------------------------- | ---------------------------------- |
+| Acercar y alejar      | Rueda o pellizco                                        | `+` y `-`                          |
+| Desplazarse           | Arrastrar                                               | Flechas                            |
+| Girar                 | Arrastrar con el botón derecho                          | `Mayús` + `←` o `→`                |
+| Ver toda la oficina   | Doble clic en el suelo o el botón «Ver toda la oficina» | `Inicio` o `Esc`                   |
+| Abrir un departamento | Clic en su zona                                         | Tabulador hasta la lista y `Intro` |
 
 Las teclas de la cámara funcionan con la oficina seleccionada: un clic en ella o el tabulador. El botón «Teclas» las recuerda. Quien tenga activado el movimiento reducido en su sistema no ve animaciones.
 
 ## Tecnologías
 
-| Parte | Con qué |
-|---|---|
-| Web | React 19 con React Compiler, React Router 8, Vite 8, Tailwind 4, TanStack Query 5 |
-| Interfaz | shadcn/ui sobre Base UI, iconos de Lucide, letra Nunito servida desde la propia web |
-| 3D | React Three Fiber 9, Three.js |
-| API | NestJS 12, Zod 4 |
-| Base de datos | PostgreSQL 18, en Docker, con migraciones de Prisma 7 |
-| Base común | Node 26, TypeScript 6 estricto, pnpm |
-| Pruebas | Vitest, Testing Library, MSW, Testcontainers, Playwright, axe |
-| Calidad | oxlint, Prettier, dependency-cruiser, Gitleaks, CodeQL |
+| Parte         | Con qué                                                                             |
+| ------------- | ----------------------------------------------------------------------------------- |
+| Web           | React 19 con React Compiler, React Router 8, Vite 8, Tailwind 4, TanStack Query 5   |
+| Interfaz      | shadcn/ui sobre Base UI, iconos de Lucide, letra Nunito servida desde la propia web |
+| 3D            | React Three Fiber 9, Three.js                                                       |
+| API           | NestJS 12, Zod 4                                                                    |
+| Base de datos | PostgreSQL 18, en Docker, con migraciones de Prisma 7                               |
+| Base común    | Node 26, TypeScript 6 estricto, pnpm                                                |
+| Pruebas       | Vitest, Testing Library, MSW, Testcontainers, Playwright, axe                       |
+| Calidad       | oxlint, Prettier, dependency-cruiser, Gitleaks, CodeQL                              |
 
 ## Estructura
 
@@ -173,30 +173,31 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 
 ## Comandos
 
-| Comando | Qué hace |
-|---|---|
-| `pnpm dev` | Arranca todo para desarrollar |
-| `pnpm medir` | Compila la web y la abre con un medidor de fps. Necesita `pnpm dev` en marcha y haber entrado antes. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
-| `pnpm bd:migrar` | Aplica las migraciones pendientes. `pnpm dev` ya lo hace |
-| `pnpm prisma …` | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración |
-| `pnpm usuaria:alta` | Crea la cuenta, o la rehace: manda la invitación por correo o enseña el enlace |
-| `pnpm clave:cambiar` | Cifra de nuevo los datos sensibles con la clave más reciente |
-| `pnpm sitios:actualizar` | Descarga la base de sitios del mes, opcional |
-| `pnpm correos:ejemplos` | Manda a Mailpit un ejemplo de cada correo, solo en desarrollo |
-| `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
-| `pnpm verificar` | Ejecuta todas las comprobaciones, las pruebas y la compilación. Al acabar dice lo que ha tardado cada parte y las diez pruebas más lentas |
-| `pnpm verificar:rapido` | Lo mismo, pero de integración y navegador solo las pruebas de lo que ha cambiado respecto a `main`. Ante la duda, todas |
-| `pnpm lint` | oxlint, formato, estilos y límites entre carpetas |
-| `pnpm formatear` | Aplica el formato |
-| `pnpm tipos` | Comprueba los tipos |
-| `pnpm test` | Pruebas unitarias |
-| `pnpm test:api` | Pruebas de integración y de permisos, con PostgreSQL real |
-| `pnpm test:e2e` | Pruebas en el navegador, con Chromium |
-| `pnpm test:recorridos 'firefox*'` | Los recorridos principales en otro navegador: `'firefox*'` o `'webkit*'` |
-| `pnpm estilos` | Busca espacios, radios, letras y colores fuera del tema |
-| `pnpm comentarios` | Busca comentarios fuera de los permitidos |
-| `pnpm secretos` | Busca secretos en todo el historial |
-| `pnpm auditar` | Busca fallos conocidos en las dependencias de producción |
+| Comando                           | Qué hace                                                                                                                                                                   |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                        | Arranca todo para desarrollar                                                                                                                                              |
+| `pnpm medir`                      | Compila la web y la abre con un medidor de fps. Necesita `pnpm dev` en marcha y haber entrado antes. Con `pnpm dev`, el mismo medidor sale en <http://localhost:5173/?fps> |
+| `pnpm bd:migrar`                  | Aplica las migraciones pendientes. `pnpm dev` ya lo hace                                                                                                                   |
+| `pnpm prisma …`                   | Cualquier orden de Prisma, tras comprobar su motor. Por ejemplo, `pnpm prisma migrate dev --create-only --name notas` prepara una migración                                |
+| `pnpm usuaria:alta`               | Crea la cuenta, o la rehace: manda la invitación por correo o enseña el enlace                                                                                             |
+| `pnpm clave:cambiar`              | Cifra de nuevo los datos sensibles con la clave más reciente                                                                                                               |
+| `pnpm sitios:actualizar`          | Descarga la base de sitios del mes, opcional                                                                                                                               |
+| `pnpm correos:ejemplos`           | Manda a Mailpit un ejemplo de cada correo, solo en desarrollo                                                                                                              |
+| `pnpm generar`                    | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen                                                                                                     |
+| `pnpm verificar`                  | Ejecuta todas las comprobaciones, las pruebas y la compilación. Al acabar dice lo que ha tardado cada parte y las diez pruebas más lentas                                  |
+| `pnpm verificar:rapido`           | Lo mismo, pero de integración y navegador solo las pruebas de lo que ha cambiado respecto a `main`. Ante la duda, todas                                                    |
+| `pnpm lint`                       | oxlint, formato, estilos y límites entre carpetas                                                                                                                          |
+| `pnpm formatear`                  | Aplica el formato                                                                                                                                                          |
+| `pnpm tipos`                      | Comprueba los tipos                                                                                                                                                        |
+| `pnpm test`                       | Pruebas unitarias                                                                                                                                                          |
+| `pnpm test:api`                   | Pruebas de integración y de permisos, con PostgreSQL real                                                                                                                  |
+| `pnpm test:e2e`                   | Pruebas en el navegador, con Chromium                                                                                                                                      |
+| `pnpm test:recorridos 'firefox*'` | Los recorridos principales en otro navegador: `'firefox*'` o `'webkit*'`                                                                                                   |
+| `pnpm documentos`                 | Revisa el formato y los enlaces de los documentos                                                                                                                          |
+| `pnpm estilos`                    | Busca espacios, radios, letras y colores fuera del tema                                                                                                                    |
+| `pnpm comentarios`                | Busca comentarios fuera de los permitidos                                                                                                                                  |
+| `pnpm secretos`                   | Busca secretos en todo el historial                                                                                                                                        |
+| `pnpm auditar`                    | Busca fallos conocidos en las dependencias de producción                                                                                                                   |
 
 La primera vez, `pnpm verificar` y `pnpm test:e2e` tardan más: descargan la imagen de Playwright, que ocupa casi 4 GB.
 
