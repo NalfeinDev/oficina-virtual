@@ -3,40 +3,45 @@ import type { DatoCifrado } from '../../src/infraestructura/cifrado/cifrar-campo
 interface Fila {
   id: string;
   usuariaId: string;
-  totpCifrado: DatoCifrado;
+  [campo: string]: string | DatoCifrado;
 }
 
 interface Consulta {
-  where: { id?: { gt: string } };
+  where?: { id?: { gt: string }; usuariaId?: { gt: string } };
 }
 
 interface Cambio {
-  where: { id: string; totpCifrado: DatoCifrado };
-  data: { totpCifrado: DatoCifrado };
+  where: Record<string, string | DatoCifrado>;
+  data: Record<string, DatoCifrado>;
 }
 
 class TablaFalsa {
   filas: Fila[] = [];
 
   async findMany({ where }: Consulta) {
-    return this.filas.filter(({ id }) => id > (where.id?.gt ?? '')).map((fila) => ({ ...fila }));
+    const despuesDe = where?.id?.gt ?? where?.usuariaId?.gt ?? '';
+    return this.filas.filter(({ id }) => id > despuesDe).map((fila) => ({ ...fila }));
   }
 
   async updateMany({ where, data }: Cambio) {
-    const fila = this.filas.find(
-      ({ id, totpCifrado }) => id === where.id && totpCifrado === where.totpCifrado,
+    const fila = this.filas.find((una) =>
+      Object.entries(where).every(([campo, valor]) => una[campo] === valor),
     );
-    if (fila) fila.totpCifrado = data.totpCifrado;
+    if (fila) Object.assign(fila, data);
     return { count: fila ? 1 : 0 };
   }
 }
 
 export const usuarias = new TablaFalsa();
 export const accesosPendientes = new TablaFalsa();
+export const tareas = new TablaFalsa();
+export const palabrasAprendidas = new TablaFalsa();
 
 export class BaseFalsa {
   readonly usuaria = usuarias;
   readonly accesoPendiente = accesosPendientes;
+  readonly tarea = tareas;
+  readonly palabrasAprendidas = palabrasAprendidas;
 
   async $disconnect(): Promise<void> {}
 }

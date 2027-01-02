@@ -47,6 +47,8 @@ describe('permisos de la base de datos', () => {
       accesos_pendientes: 'SELECT INSERT UPDATE DELETE',
       intentos_acceso: 'SELECT INSERT UPDATE DELETE',
       auditoria: 'SELECT',
+      tareas: 'SELECT INSERT UPDATE DELETE',
+      palabras_aprendidas: 'SELECT INSERT UPDATE DELETE',
     });
   });
 

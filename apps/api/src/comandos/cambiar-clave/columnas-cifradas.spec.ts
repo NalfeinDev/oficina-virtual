@@ -1,6 +1,12 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import { accesosPendientes, BaseFalsa, usuarias } from '../../../pruebas/apoyo/base-falsa.js';
+import {
+  accesosPendientes,
+  BaseFalsa,
+  palabrasAprendidas,
+  tareas,
+  usuarias,
+} from '../../../pruebas/apoyo/base-falsa.js';
 import { leerEntorno } from '../../configuracion/entorno.js';
 import { cifrar, descifrar } from '../../infraestructura/cifrado/cifrar-campo.js';
 import { cambiarClave } from './cambiar-clave.js';
@@ -24,40 +30,48 @@ const VARIABLES = {
 const llavero = leerEntorno(VARIABLES).CLAVES_DE_CIFRADO;
 const antiguo = leerEntorno({ ...VARIABLES, CLAVES_DE_CIFRADO: CLAVE_1 }).CLAVES_DE_CIFRADO;
 
-const LUGAR_EN_USUARIAS = {
-  tabla: 'usuarias',
-  campo: 'totp_cifrado',
+const CIFRADOS = [
+  { enLaBase: usuarias, tabla: 'usuarias', campo: 'totp_cifrado', clave: 'totpCifrado' },
+  {
+    enLaBase: accesosPendientes,
+    tabla: 'accesos_pendientes',
+    campo: 'totp_cifrado',
+    clave: 'totpCifrado',
+  },
+  { enLaBase: tareas, tabla: 'tareas', campo: 'texto_cifrado', clave: 'textoCifrado' },
+  { enLaBase: tareas, tabla: 'tareas', campo: 'descripcion_cifrada', clave: 'descripcionCifrada' },
+  {
+    enLaBase: palabrasAprendidas,
+    tabla: 'palabras_aprendidas',
+    campo: 'palabras_cifradas',
+    clave: 'palabrasCifradas',
+  },
+];
+const verLugar = ({ tabla, campo }: (typeof CIFRADOS)[number]) => ({
+  tabla,
+  campo,
   registroId: 'vera',
   usuariaId: 'vera',
-};
-const LUGAR_EN_PENDIENTES = {
-  ...LUGAR_EN_USUARIAS,
-  tabla: 'accesos_pendientes',
-  registroId: 'paso',
-};
-
-beforeEach(() => {
-  usuarias.filas = [
-    { id: 'vera', usuariaId: 'vera', totpCifrado: cifrar('activo', LUGAR_EN_USUARIAS, antiguo) },
-  ];
-  accesosPendientes.filas = [
-    {
-      id: 'paso',
-      usuariaId: 'vera',
-      totpCifrado: cifrar('en espera', LUGAR_EN_PENDIENTES, antiguo),
-    },
-  ];
 });
 
-it('el comando cambia el segundo factor activo y el que está a medio cambiar', async () => {
+beforeEach(() => {
+  for (const { enLaBase } of CIFRADOS) enLaBase.filas = [{ id: 'vera', usuariaId: 'vera' }];
+  for (const cifrado of CIFRADOS) {
+    const [fila] = cifrado.enLaBase.filas;
+    Object.assign(fila ?? {}, {
+      [cifrado.clave]: cifrar(cifrado.campo, verLugar(cifrado), antiguo),
+    });
+  }
+});
+
+it('el comando cambia todo lo que va cifrado, cada cosa en su sitio', async () => {
   const { mensaje, haIdoBien } = await cambiarClave(VARIABLES);
 
-  expect(mensaje).toContain('con la clave 2: 2.');
+  expect(mensaje).toContain(`con la clave 2: ${CIFRADOS.length}.`);
   expect(haIdoBien).toBe(true);
-  const [usuaria] = usuarias.filas;
-  const [pendiente] = accesosPendientes.filas;
-  expect(usuaria && descifrar(usuaria.totpCifrado, LUGAR_EN_USUARIAS, llavero)).toBe('activo');
-  expect(pendiente && descifrar(pendiente.totpCifrado, LUGAR_EN_PENDIENTES, llavero)).toBe(
-    'en espera',
-  );
+  for (const cifrado of CIFRADOS) {
+    const dato = cifrado.enLaBase.filas[0]?.[cifrado.clave];
+    if (!(dato instanceof Uint8Array)) throw new Error(`Falta ${cifrado.campo}`);
+    expect(descifrar(dato, verLugar(cifrado), llavero)).toBe(cifrado.campo);
+  }
 });

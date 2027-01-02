@@ -18,6 +18,7 @@ import { SitiosModule } from './infraestructura/sitios/sitios.module.js';
 import { AccesoModule } from './modulos/acceso/acceso.module.js';
 import { SesionGuard } from './modulos/acceso/guards/sesion.guard.js';
 import { ServicioModule } from './modulos/servicio/servicio.module.js';
+import { TareasModule } from './modulos/tareas/tareas.module.js';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { ServicioModule } from './modulos/servicio/servicio.module.js';
     SitiosModule,
     AccesoModule,
     ServicioModule,
+    TareasModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: OrigenGuard },
