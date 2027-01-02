@@ -203,3 +203,16 @@ prueba(
     await expect(page).toHaveURL('/');
   },
 );
+
+prueba('ya cerrada, «Cerrar sesión» lleva a la entrada, también al reabrir', async ({ page }) => {
+  await page.goto('/configuracion');
+  const cerrar = page.getByRole('button', { name: 'Cerrar sesión', exact: true });
+  await expect(cerrar).toBeVisible();
+  await cerrarLasSesiones();
+  await cerrar.click();
+
+  await expect(page).toHaveURL('/entrar');
+  await page.goto('/');
+  await expect(page).toHaveURL(/^[^?]+\/entrar/);
+  await expect(seHaCerradoLaSesion(page)).toBeHidden();
+});

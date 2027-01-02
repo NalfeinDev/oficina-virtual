@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Acceso } from '@oficina/contratos/acceso/accesos-abiertos';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
+import { SesionesRepository } from '../../src/modulos/acceso/sesiones.repository.js';
 import { prepararApiConBase } from '../apoyo/api-con-base.js';
 import type { Navegador } from '../apoyo/navegador.js';
 import { CONTRASENA } from '../fabricas/usuaria.js';
@@ -310,6 +311,33 @@ it('salir cierra la sesión en el servidor, y salir otra vez no rompe nada', asy
   copia.cookies['__Host-sesion'] = 'la-de-antes';
   expect((await copia.enviar('/salir')).body.codigo).toBe('SESION_CERRADA');
   expect(await api.contar('sesiones')).toBe(0);
+});
+
+it.each([
+  ['cerrada desde otro sitio', () => api.base.query('DELETE FROM sesiones'), 'SESION_CERRADA'],
+  ['caducada', async () => api.pasar(8 * DIA), 'SIN_SESION'],
+])(
+  'salir con la sesión %s quita la cookie, y las demás peticiones no',
+  async (_, acabar, codigo) => {
+    const este = await api.entrarDelTodo();
+    const identificador = este.cookies['__Host-sesion'];
+    await acabar();
+
+    expect((await este.leer('/sesion')).body.codigo).toBe(codigo);
+    expect(este.cookies['__Host-sesion']).toBe(identificador);
+    expect((await este.enviar('/salir')).body.codigo).toBe(codigo);
+    expect(este.cookies['__Host-sesion']).toBe('');
+  },
+);
+
+it('si la base falla al salir, la cookie sigue para poder repetirlo', async () => {
+  const este = await api.entrarDelTodo();
+  const identificador = este.cookies['__Host-sesion'];
+  const sesiones = api.aplicacion.get(SesionesRepository, { strict: false });
+  vi.spyOn(sesiones, 'buscarPorHash').mockRejectedValueOnce(new Error('Sin conexión'));
+
+  expect((await este.enviar('/salir')).status).toBe(500);
+  expect(este.cookies['__Host-sesion']).toBe(identificador);
 });
 
 it('cada cierre queda en la auditoría', async () => {

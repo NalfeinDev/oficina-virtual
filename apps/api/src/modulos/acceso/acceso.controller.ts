@@ -26,7 +26,12 @@ import { CodigoService } from './codigo.service.js';
 import { ponerCookie, quitarCookie } from './cookies.js';
 import { Cookie } from './decoradores/cookie.js';
 import { ConPaso, type Paso, PasoActual } from './decoradores/paso.js';
-import { SesionAbierta, type SesionReconocida, SinAlargarLaSesion } from './decoradores/sesion.js';
+import {
+  SesionAbierta,
+  type SesionReconocida,
+  SinAlargarLaSesion,
+  QuitaLaCookieSiNoHaySesion,
+} from './decoradores/sesion.js';
 import { EntrarService } from './entrar.service.js';
 import { IdentificarseService } from './identificarse.service.js';
 import { SesionesService } from './sesiones.service.js';
@@ -91,6 +96,7 @@ export class AccesoController {
     ponerCookie(respuesta, 'conocido', acceso.conocido);
   }
 
+  @QuitaLaCookieSiNoHaySesion()
   @Post('salir')
   @HttpCode(HttpStatus.NO_CONTENT)
   async salir(
