@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { ejecutar, RAIZ_DEL_REPOSITORIO, type Resultado } from '../ejecutar.ts';
@@ -11,8 +11,12 @@ const IGNORAR_SOLO_LO_DE_GIT = ['--ignore-path', '.gitignore'];
 const REPOSITORIO: Repositorio = {
   existe: (archivo) => existsSync(path.join(RAIZ_DEL_REPOSITORIO, archivo)),
   leer: (archivo) => {
-    const ruta = path.join(RAIZ_DEL_REPOSITORIO, archivo);
-    return statSync(ruta).isFile() ? readFileSync(ruta, 'utf8') : undefined;
+    try {
+      return readFileSync(path.join(RAIZ_DEL_REPOSITORIO, archivo), 'utf8');
+    } catch (error) {
+      if (noEsUnArchivo(error)) return undefined;
+      throw error;
+    }
   },
 };
 
@@ -23,6 +27,14 @@ export async function comprobarDocumentos(): Promise<Resultado> {
     codigo: formato.codigo === 0 && enlaces.codigo === 0 ? 0 : 1,
     salida: `${formato.salida}\n${enlaces.salida}`,
   };
+}
+
+function noEsUnArchivo(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    'code' in error &&
+    (error.code === 'ENOENT' || error.code === 'EISDIR')
+  );
 }
 
 async function comprobarFormato(): Promise<Resultado> {
