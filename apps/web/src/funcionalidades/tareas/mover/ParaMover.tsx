@@ -59,7 +59,8 @@ export function ParaMover({ children }: { children: ReactNode }) {
           if (cogida.current) pedirQueSeMueva(cogida.current, dia);
         },
         alCambiarDia: (tarea, desde) => abrir({ que: 'dia', tarea }, desde),
-        alDejarPara: loHecho.dejarVarias,
+        alPasarAHoy: loHecho.pasarAHoy,
+        alDarPorHecha: loHecho.darPorHecha,
         alAbrirFicha: ({ id }, desde) => abrir({ que: 'ficha', id }, desde),
       }}
     >

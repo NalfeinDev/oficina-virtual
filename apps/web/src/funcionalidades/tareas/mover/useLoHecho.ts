@@ -1,7 +1,11 @@
 import { use, useState } from 'react';
 
 import { ponerArticulo } from '../../../compartido/fechas/horas';
-import { enMayuscula, redactarAlDia } from '../../../compartido/fechas/redactar-dia';
+import {
+  enMayuscula,
+  redactarAlDia,
+  redactarParaCuando,
+} from '../../../compartido/fechas/redactar-dia';
 import { buscarChoque } from '../choques/choques';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarAlEmpezar, nombrarTarea } from '../contar-tarea';
@@ -23,7 +27,7 @@ interface Hecho extends Cambio {
 export function useLoHecho() {
   const { departamento, hoy, hora } = use(ContextoDelPanel);
   const tareas = useTareas();
-  const { mover, borrar, corregir, dejarPara, restaurar } = useCambiosDeTareas();
+  const { mover, borrar, corregir, darPorHecha, pasarAHoy, restaurar } = useCambiosDeTareas();
   const [ultimo, setUltimo] = useState<Hecho>();
   const ahora = { dia: hoy, hora };
   const nombrar = (tarea: Tarea) => nombrarTarea(tarea, departamento);
@@ -48,9 +52,14 @@ export function useLoHecho() {
         ...borrar({ tarea: borrada, alcance, hoy }),
         aviso: `Borrado: ${nombrar(borrada)}`,
       }),
-    dejarVarias: (varias: Tarea[], dia: string | undefined) => {
+    darPorHecha: (ya: Tarea) =>
+      setUltimo({
+        ...darPorHecha(ya),
+        aviso: `${nombrar(ya)}, hecha ${redactarParaCuando(ya.dia ?? hoy, hoy)}`,
+      }),
+    pasarAHoy: (varias: Tarea[]) => {
       const ids = varias.map(({ id }) => id);
-      const cambio = dejarPara(ids, dia);
+      const cambio = pasarAHoy(ids);
       const [nombre] =
         varias.length === 1
           ? varias.map((una) => nombrarAlEmpezar(una, departamento))
@@ -58,7 +67,7 @@ export function useLoHecho() {
       setUltimo({
         ...cambio,
         idQuePuedeChocar: ids.find((id) => buscarChoque(cambio.despues, id, ahora)),
-        aviso: `${nombre}, ${redactarAlDia(dia, hoy)}`,
+        aviso: `${nombre}, a hoy`,
       });
     },
     dejarlaIgual: () => setUltimo(hecho && { ...hecho, idQuePuedeChocar: undefined }),

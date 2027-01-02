@@ -132,13 +132,14 @@ it('en la ficha, avisa mientras choque y no se haya aceptado', async () => {
   await waitFor(() => expect(ficha.queryByText(FRASE)).toBeNull());
 });
 
-it('lo que se quedó sin hacer también avisa al pasarlo a hoy', async () => {
+it('lo pendiente de otros días también avisa al pasarlo a hoy', async () => {
   const usuaria = pintar([
     crear('Regar', { dia: '2027-01-01' }),
     crear('Barrer', { dia: '2027-01-01', hora: undefined, duracion: undefined }),
     { ...CITA, dia: HOY },
   ]);
-  await pulsar(usuaria, 'A hoy');
+  await pulsar(usuaria, 'Tienes 2 cosas pendientes de otros días');
+  await pulsar(usuaria, 'Pasar todas a hoy');
   expect(screen.getByText(FRASE)).toBeVisible();
   await pulsar(usuaria, 'Dejarla igual');
   expect(screen.getByText(/, a hoy$/)).toBeVisible();

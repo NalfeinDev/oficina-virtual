@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { leerMomento } from '../../compartido/fechas/dias';
 import { borrar } from './datos/borrar';
-import { completar, crearTarea, dejarPara, deshacer } from './datos/cambios';
+import { completar, crearTarea, deshacer, pasarAHoy } from './datos/cambios';
 import { corregirTarea } from './datos/corregir';
 import { type Movimiento, mover } from './datos/mover';
 import { crearTareasInventadas } from './datos/inventadas';
@@ -59,8 +59,9 @@ export function useCambiosDeTareas() {
     borrar: (borrado: Parameters<typeof borrar>[1]) =>
       cambiarConVuelta((tareas) => borrar(tareas, borrado)),
     restaurar: (antes: Tarea[]) => cambiar(() => antes),
-    dejarPara: (ids: string[], dia: string | undefined) =>
-      cambiarConVuelta((tareas) => dejarPara(tareas, ids, dia, leerAhora())),
+    pasarAHoy: (ids: string[]) => cambiarConVuelta((tareas) => pasarAHoy(tareas, ids, leerAhora())),
+    darPorHecha: ({ id, dia }: Tarea) =>
+      cambiarConVuelta((tareas) => completar(tareas, id, leerAhora().dia, dia)),
   };
 }
 

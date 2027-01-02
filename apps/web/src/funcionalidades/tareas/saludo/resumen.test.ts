@@ -5,18 +5,20 @@ import { crearTarea } from '../datos/cambios';
 import { FRASES_DE_LOS_AGENTES } from '../vacio/frases';
 import { escribirCosas, resumirHoy, saludar } from './resumen';
 
+const HOY = '2027-01-02';
+
 const crear = (texto: string, departamento: Departamento = 'hogar', hora?: string) =>
   crearTarea({
     texto,
     departamento,
-    dia: '2027-01-02',
+    dia: HOY,
     hora,
     duracion: undefined,
     repeticion: undefined,
   });
 
 const resumir = (pendientes: ReturnType<typeof crear>[], cuantasHechas = 0) =>
-  resumirHoy({ pendientes, cuantasHechas, pasadas: [], hechas: [] }, 'coordinacion');
+  resumirHoy({ pendientes, cuantasHechas, pasadas: [], hechas: [] }, 'coordinacion', HOY);
 
 describe('el saludo', () => {
   it.each([
@@ -63,6 +65,16 @@ describe('el resumen del día', () => {
     expect(resumir([crear('Lo privado', departamento, hora)])).toBe(
       `Hoy tienes una cosa: ${dicho}.`,
     );
+  });
+
+  it.each([
+    [['La caldera'], 'Solo queda la caldera, que era del jueves. ¿La ponemos hoy?'],
+    [['Comprar pan'], 'Solo queda comprar pan, que era del jueves. ¿Lo ponemos hoy?'],
+    [['Uno', 'Dos'], 'Solo quedan dos cosas de otros días. ¿Las ponemos hoy?'],
+  ])('si solo falta lo de otros días (%s), lo dice', (textos, frase) => {
+    const pasadas = textos.map((texto) => ({ ...crear(texto), dia: '2026-12-31' }));
+    const dia = { pendientes: [], cuantasHechas: 3, pasadas, hechas: [] };
+    expect(resumirHoy(dia, 'hogar', HOY)).toBe(frase);
   });
 
   it.each(['PEC de inglés', 'Pluto al veterinario'])('«%s» conserva su mayúscula', (texto) => {

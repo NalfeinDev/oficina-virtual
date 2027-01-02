@@ -16,10 +16,10 @@ export function crearTarea(nueva: TareaNueva): Tarea {
   };
 }
 
-export function completar(tareas: Tarea[], id: string, hoy: string): Tarea[] {
+export function completar(tareas: Tarea[], id: string, hoy: string, hechaEl = hoy): Tarea[] {
   return separarDeLaSerie(tareas, id).flatMap((tarea) => {
     if (tarea.id !== id || tarea.hechaEl) return [tarea];
-    return [{ ...tarea, hechaEl: hoy }, ...crearLaSiguiente(tarea, hoy)];
+    return [{ ...tarea, hechaEl }, ...crearLaSiguiente(tarea, hoy)];
   });
 }
 
@@ -29,16 +29,11 @@ export function deshacer(tareas: Tarea[], id: string): Tarea[] {
     .map((tarea) => (tarea.id === id ? { ...tarea, hechaEl: undefined } : tarea));
 }
 
-export function dejarPara(
-  tareas: Tarea[],
-  ids: string[],
-  dia: string | undefined,
-  ahora: Momento,
-): Tarea[] {
+export function pasarAHoy(tareas: Tarea[], ids: string[], ahora: Momento): Tarea[] {
   return tareas.map((tarea) => {
     if (!ids.includes(tarea.id)) return tarea;
-    const laHoraSirve = dia && (dia > ahora.dia || (tarea.hora ?? '') > ahora.hora);
-    return { ...tarea, dia, ...(!laHoraSirve && SIN_HORA) };
+    const laHoraSirve = (tarea.hora ?? '') > ahora.hora;
+    return { ...tarea, dia: ahora.dia, ...(!laHoraSirve && SIN_HORA) };
   });
 }
 

@@ -61,6 +61,7 @@ const leerFilas = (bloque: HTMLElement) =>
     .queryAllByRole('checkbox')
     .map((fila) => fila.getAttribute('aria-label'));
 const buscarDia = (nombre: RegExp) => screen.getByRole('button', { name: nombre });
+const buscarTarjeta = () => buscarBloque('Pendiente de otros días');
 const buscarBarra = () => screen.getByRole('button', { name: /^Llevas / });
 
 describe('el día de hoy', () => {
@@ -195,53 +196,60 @@ describe('el gesto del agente al completar', () => {
   });
 });
 
-describe('lo que se quedó', () => {
+describe('lo pendiente de otros días', () => {
   it.each([
-    ['La caldera', {}, 'La caldera se quedó el jueves. ¿La movemos?'],
-    ['Llamar a Ana', {}, 'Llamar a Ana se quedó el jueves. ¿Lo movemos?'],
-    [
-      'Dentista',
-      { departamento: 'salud', hora: '09:00' },
-      'La cita con Emma se quedó el jueves. ¿La movemos?',
-    ],
-  ] as const)('«%s» pregunta con sus palabras', (texto, datos, pregunta) => {
-    pintar([crear(texto, { dia: JUEVES, ...datos })]);
+    ['2027-01-01', 'Pendiente de ayer'],
+    [JUEVES, 'Pendiente del jueves'],
+    ['2026-12-20', 'Pendiente del 20 de diciembre'],
+  ])('dice de cuándo era (%s), con el texto tal cual', (dia, cuando) => {
+    pintar([crear('La caldera', { dia })]);
 
-    expect(screen.getByText(pregunta)).toBeVisible();
+    expect(within(buscarTarjeta()).getByText(cuando)).toBeVisible();
+    expect(within(buscarTarjeta()).getByRole('button', { name: 'La caldera' })).toBeVisible();
   });
 
-  it('varias van en una sola tarjeta y se traen juntas a hoy', async () => {
+  it('Salud y Gastos, en discreto', () => {
+    pintar([crear('Dentista', { dia: JUEVES, departamento: 'salud' })]);
+    expect(within(buscarTarjeta()).getByRole('button', { name: 'Algo con Emma' })).toBeVisible();
+  });
+
+  it('varias enseñan la más reciente y, al abrir, las demás, que pasan juntas a hoy', async () => {
     const usuaria = pintar([
       crear('Caldera', { dia: JUEVES, hora: '09:00' }),
       crear('Carta', { dia: '2027-01-01' }),
     ]);
-    const tarjeta = buscarBloque('Lo que se quedó sin hacer');
-    expect(tarjeta).toHaveTextContent('Se quedaron dos cosas de otros días. ¿Las movemos?');
-    expect(
-      within(tarjeta)
-        .getAllByRole('listitem')
-        .map((una) => una.textContent),
-    ).toEqual(['Caldera el jueves', 'Carta ayer']);
+    const tarjeta = within(buscarTarjeta());
+    expect(tarjeta.getByText('Pendiente de ayer')).toBeVisible();
+    expect(tarjeta.queryByRole('listitem')).toBeNull();
 
-    await usuaria.click(screen.getByRole('button', { name: 'A hoy' }));
+    await usuaria.click(
+      tarjeta.getByRole('button', { name: 'Tienes 2 cosas pendientes de otros días' }),
+    );
+    expect(tarjeta.getByRole('listitem')).toHaveTextContent('Calderadel jueves');
+    await usuaria.click(tarjeta.getByRole('button', { name: 'Pasar todas a hoy' }));
 
     expect(leerSiguiente()).toBe('Caldera, con Vera');
     expect(leerFilas(buscarBloque('Después'))).toEqual(['Carta, con Vera']);
-    expect(screen.queryByRole('region', { name: 'Lo que se quedó sin hacer' })).toBeNull();
+    expect(screen.getByText('Dos cosas, a hoy')).toBeVisible();
   });
 
-  it.each([
-    ['Mañana', 'Próximas', 'Mañana'],
-    ['La semana que viene', 'Próximas', 'Lunes 4 de enero'],
-    ['Algún día', 'Algún día', undefined],
-  ])('más adelante, %s, la lleva a %s', async (opcion, vista, bloque) => {
+  it('«Ya la hice» la completa con la fecha en que tocaba, y se deshace', async () => {
     const usuaria = pintar([crear('Caldera', { dia: JUEVES })]);
-    await usuaria.click(screen.getByRole('button', { name: 'Más adelante', expanded: false }));
-    const tarjeta = within(buscarBloque('Lo que se quedó sin hacer'));
-    await usuaria.click(tarjeta.getByRole('button', { name: opcion }));
-    await usuaria.click(screen.getByRole('button', { name: vista }));
+    await usuaria.click(screen.getByRole('button', { name: 'Ya la hice' }));
+    expect(screen.getByText('Caldera, hecha el jueves')).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Llevas/ })).toBeNull();
 
-    expect(leerFilas(bloque ? buscarBloque(bloque) : document.body)).toEqual(['Caldera, con Vera']);
+    await usuaria.click(buscarDia(/^Jueves 31/));
+    expect(screen.getByRole('checkbox', { name: 'Caldera, con Vera' })).toBeChecked();
+    await usuaria.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(screen.getByRole('button', { name: 'Pasar a hoy' })).toBeVisible();
+  });
+
+  it('«Otro día» abre el calendario', async () => {
+    const usuaria = pintar([crear('Caldera', { dia: JUEVES })]);
+    await usuaria.click(screen.getByRole('button', { name: 'Otro día' }));
+    await usuaria.click(screen.getByRole('button', { name: 'Mañana' }));
+    expect(screen.getByText('Caldera, a mañana')).toBeVisible();
   });
 });
 
@@ -273,7 +281,7 @@ describe('la semana', () => {
     expect(buscarDia(/^Jueves 31/)).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Hiciste una cosa' })).toBeVisible();
     expect(leerFilas(buscarBloque('Lo hecho'))).toEqual(['Boceto, con Vera']);
-    expect(screen.getByText('La carta se quedó el jueves. ¿La movemos?')).toBeVisible();
+    expect(screen.getByText('Pendiente del jueves')).toBeVisible();
     expect(buscarSiguiente()).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
 

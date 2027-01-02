@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Tarea, TareaNueva } from '../tarea';
-import { completar, crearTarea, dejarPara, deshacer } from './cambios';
+import { completar, crearTarea, deshacer, pasarAHoy } from './cambios';
 import { estaEnMarcha } from './en-marcha';
 import { pedirElDia, pedirLasDeAlgunDia, pedirLasDelDia, pedirLasProximas } from './repartir';
 import { calcularSiguiente } from './repetir';
@@ -71,17 +71,15 @@ describe('completar', () => {
   });
 });
 
-describe('dejar para otro día', () => {
+describe('pasar a hoy', () => {
   it.each([
-    ['2027-01-03', '10:00', '10:00'],
-    [HOY, '10:00', undefined],
-    [HOY, '18:00', '18:00'],
-    [undefined, '18:00', undefined],
-  ])('para %s, de las %s queda %s', (dia, hora, queda) => {
+    ['10:00', undefined],
+    ['18:00', '18:00'],
+  ])('de las %s queda %s', (hora, queda) => {
     const [tarea, otra] = [crear({ dia: '2026-12-31', hora }), crear()];
 
-    expect(dejarPara([tarea, otra], [tarea.id], dia, AHORA)).toEqual([
-      { ...tarea, dia, hora: queda },
+    expect(pasarAHoy([tarea, otra], [tarea.id], AHORA)).toEqual([
+      { ...tarea, dia: HOY, hora: queda },
       otra,
     ]);
   });

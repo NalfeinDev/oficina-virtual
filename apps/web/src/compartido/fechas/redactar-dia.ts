@@ -1,6 +1,7 @@
 import { contarDiasEntre, separarDia } from './dias';
 
 const DIAS_QUE_SE_NOMBRAN = 6;
+const DIAS_DE_UN_ANIO = 365;
 const LARGO_DEL_MES = 'aaaa-mm'.length;
 
 const crearFormato = (opciones: Intl.DateTimeFormatOptions) =>
@@ -38,6 +39,19 @@ export function redactarParaCuando(dia: string, hoy: string): string {
   if (Math.abs(dias) <= DIAS_QUE_SE_NOMBRAN) return `el ${SEMANA.format(fecha)}`;
   const esDeEsteAnio = separarDia(dia).anio === separarDia(hoy).anio;
   return `el ${(esDeEsteAnio ? DIA_Y_MES : DIA_MES_Y_ANIO).format(fecha)}`;
+}
+
+export function redactarDeCuando(dia: string, hoy: string): string {
+  const cuando =
+    contarDiasEntre(dia, hoy) > DIAS_QUE_SE_NOMBRAN
+      ? redactarFechaPasada(dia, hoy)
+      : redactarParaCuando(dia, hoy);
+  return `de ${cuando}`.replace(/^de el /, 'del ');
+}
+
+export function redactarFechaPasada(dia: string, hoy: string): string {
+  const esDeHaceUnAnio = contarDiasEntre(dia, hoy) >= DIAS_DE_UN_ANIO;
+  return `el ${(esDeHaceUnAnio ? DIA_MES_Y_ANIO : DIA_Y_MES).format(new Date(dia))}`;
 }
 
 export function redactarAlDia(dia: string | undefined, hoy: string): string {

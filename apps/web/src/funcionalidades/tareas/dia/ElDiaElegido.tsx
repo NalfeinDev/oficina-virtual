@@ -8,7 +8,7 @@ import type { Tarea } from '../tarea';
 import { Vacio } from '../vacio/Vacio';
 import { Bloque } from './Bloque';
 import { LoHecho } from './LoHecho';
-import { LoQueSePaso } from './LoQueSePaso';
+import { LoPendiente } from './LoPendiente';
 import { LoSiguiente } from './LoSiguiente';
 
 export function ElDiaElegido({ tareas, dia }: { tareas: Tarea[]; dia: string }) {
@@ -37,7 +37,7 @@ export function ElDiaElegido({ tareas, dia }: { tareas: Tarea[]; dia: string }) 
           <ListaDeTareas tareas={despues} />
         </Bloque>
       )}
-      {pasadas.length > 0 && <LoQueSePaso tareas={pasadas} />}
+      {pasadas.length > 0 && <LoPendiente tareas={pasadas} />}
       {cuantasHechas > 0 && (
         <LoHecho
           key={dia}

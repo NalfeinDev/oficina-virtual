@@ -10,6 +10,8 @@ const buttonVariants = cva(
       variant: {
         principal:
           'min-h-control bg-principal text-lg text-superficie hover:bg-principal-encima focus-visible:outline-offset-3 active:bg-principal-pulsado data-disabled:not-aria-busy:bg-apagado data-disabled:not-aria-busy:text-tinta-suave',
+        compacto:
+          'min-h-11 bg-principal text-base text-superficie hover:bg-principal-encima focus-visible:outline-offset-2 active:bg-principal-pulsado',
         flotante:
           'min-h-toque bg-superficie text-base text-principal shadow-superficie dark:border dark:border-filo hover:bg-principal-suave focus-visible:outline-offset-2 data-disabled:text-tinta-suave',
         ligero:

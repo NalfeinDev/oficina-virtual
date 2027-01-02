@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest';
 
-import { redactarDiaCorto, redactarDiaLargo, redactarParaCuando } from './redactar-dia';
+import {
+  redactarDeCuando,
+  redactarDiaCorto,
+  redactarDiaLargo,
+  redactarParaCuando,
+} from './redactar-dia';
 
 const HOY = '2027-01-02';
 
@@ -22,4 +27,14 @@ it.each([
 ])('%s se titula «%s» y, en corto, «%s»', (dia, largo, corto) => {
   expect(redactarDiaLargo(dia, HOY)).toBe(largo);
   expect(redactarDiaCorto(dia, HOY)).toBe(corto);
+});
+
+it.each([
+  ['2027-01-01', 'de ayer'],
+  ['2026-12-27', 'del domingo'],
+  ['2026-12-26', 'del 26 de diciembre'],
+  ['2026-01-03', 'del 3 de enero'],
+  ['2026-01-02', 'del 2 de enero de 2026'],
+])('lo del %s es «%s»', (dia, dicho) => {
+  expect(redactarDeCuando(dia, '2027-01-02')).toBe(dicho);
 });
