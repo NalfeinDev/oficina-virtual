@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router';
 
 import { cargarAparte } from '../compartido/trozos/cargar-aparte';
 import { ConIdentificacion } from '../configuracion/identificacion/ConIdentificacion';
+import { PaginaDelMesConEsqueleto } from '../funcionalidades/tareas/aparte';
 import { AbriendoLaOficina } from './AbriendoLaOficina';
 import { ConSesion } from './ConSesion';
 import { EntradaALaOficina } from './EntradaALaOficina';
@@ -11,10 +12,6 @@ import { PaginaQueNoExiste } from './PaginaQueNoExiste';
 import { SinSesion } from './SinSesion';
 
 const PaginaOficina = cargarAparte(importarLaOficina);
-
-const PaginaDelMes = cargarAparte(
-  async () => (await import('../funcionalidades/tareas/mes/PaginaDelMes')).PaginaDelMes,
-);
 
 const PaginaAlta = cargarAparte(async () => (await import('../acceso/alta/PaginaAlta')).PaginaAlta);
 
@@ -103,7 +100,7 @@ export const rutas: RouteObject[] = [
             ],
           },
           { path: '/codigo-usado', Component: PaginaCodigoUsado },
-          { path: '/calendario', Component: PaginaDelMes },
+          { path: '/calendario', Component: PaginaDelMesConEsqueleto },
           { path: '/:departamento?', Component: PaginaOficina },
         ],
       },

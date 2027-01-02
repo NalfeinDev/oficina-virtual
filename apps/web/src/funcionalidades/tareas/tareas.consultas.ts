@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 
 import { leerMomento } from '../../compartido/fechas/dias';
 import { borrar } from './datos/borrar';
@@ -21,13 +21,19 @@ const leerAhora = () => leerMomento(new Date());
 const empezarSinSaberNada = (): Aprendido => ({});
 const inventar = () => crearTareasInventadas(leerAhora().dia);
 
+const TODAS = queryOptions<Tarea[]>({
+  ...SOLO_EN_MEMORIA,
+  queryKey: CLAVES.todas,
+  queryFn: inventar,
+  initialData: inventar,
+});
+
 export function useTareas(): Tarea[] {
-  return useQuery<Tarea[]>({
-    ...SOLO_EN_MEMORIA,
-    queryKey: CLAVES.todas,
-    queryFn: inventar,
-    initialData: inventar,
-  }).data;
+  return useSuspenseQuery(TODAS).data;
+}
+
+export function useTareasSinEsperar(): Tarea[] | undefined {
+  return useQuery(TODAS).data;
 }
 
 export function useCambiosDeTareas() {

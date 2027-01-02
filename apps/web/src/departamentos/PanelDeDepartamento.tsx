@@ -1,20 +1,17 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
 import { cn } from 'cn';
-import { Suspense } from 'react';
 
+import { ConEsqueleto } from '../compartido/esqueletos/ConEsqueleto';
 import { LimiteDeError } from '../compartido/errores/LimiteDeError';
 import { PantallaDeError } from '../compartido/errores/PantallaDeError';
 import { Sheet, SheetContent } from '../compartido/interfaz/sheet';
-import { cargarAparte } from '../compartido/trozos/cargar-aparte';
 import { BotonDeApuntar } from '../funcionalidades/tareas/apuntar/BotonDeApuntar';
-import { useFicha } from '../funcionalidades/tareas/useFicha';
+import { PanelAparte } from '../funcionalidades/tareas/aparte';
+import { EsqueletoDelPanel } from '../funcionalidades/tareas/esqueletos/EsqueletoDelPanel';
+import { useHayFicha } from '../funcionalidades/tareas/useFicha';
 import { CabeceraDelPanel } from './CabeceraDelPanel';
 import { usePanelDeDepartamento } from './usePanelDeDepartamento';
-
-const PanelDeTareas = cargarAparte(
-  async () => (await import('../funcionalidades/tareas/PanelDeTareas')).PanelDeTareas,
-);
 
 interface PropiedadesPanelDeDepartamento {
   elegido: Departamento | undefined;
@@ -29,7 +26,7 @@ export function PanelDeDepartamento({
 }: PropiedadesPanelDeDepartamento) {
   const { departamento, panel, focoAlAbrir, focoAlCerrar } = usePanelDeDepartamento(elegido);
 
-  const hayFicha = useFicha().tarea !== undefined;
+  const hayFicha = useHayFicha();
 
   return (
     <Sheet
@@ -63,9 +60,9 @@ export function PanelDeDepartamento({
                   <PantallaDeError fallo="despacho" alPulsar={reintentar} />
                 )}
               >
-                <Suspense>
-                  <PanelDeTareas departamento={departamento} alApuntar={alApuntar} />
-                </Suspense>
+                <ConEsqueleto esqueleto={<EsqueletoDelPanel departamento={departamento} />}>
+                  <PanelAparte departamento={departamento} alApuntar={alApuntar} />
+                </ConEsqueleto>
               </LimiteDeError>
             </div>
             <div inert={hayFicha} className="flex shrink-0 justify-end px-4 py-2 lateral:hidden">

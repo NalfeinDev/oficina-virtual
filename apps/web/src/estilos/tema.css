@@ -74,6 +74,7 @@
   --animate-desplegar: desplegar 180ms ease-out;
   --animate-celebrar: celebrar 600ms ease-out;
   --animate-cursor: cursor 1s steps(1) infinite;
+  --animate-brillar: brillar 1600ms ease-in-out infinite;
 
   @keyframes aparecer {
     from {
@@ -118,6 +119,12 @@
 
     80% {
       transform: translateY(-0.25rem);
+    }
+  }
+
+  @keyframes brillar {
+    50% {
+      opacity: 0.5;
     }
   }
 

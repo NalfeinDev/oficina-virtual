@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import { buscarUltimoDia, listarSemana } from '../../compartido/fechas/dias';
 import { Button } from '../../compartido/interfaz/button';
+import { tieneSemana } from './con-semana';
 import { ContextoDelPanel } from './ContextoDelPanel';
 import { desplegarRepetidas } from './datos/repetidas';
 import { Bloque } from './dia/Bloque';
@@ -18,7 +19,6 @@ import { useMarcarTareas } from './useMarcarTareas';
 import { useNoPerderElFoco } from './useNoPerderElFoco';
 import { useTareasDelPanel } from './useTareasDelPanel';
 
-const CON_SEMANA: readonly Departamento[] = ['coordinacion', 'hogar'];
 const OTRAS_VISTAS = ['Próximas', 'Algún día'] as const;
 
 interface PropiedadesPanelDeTareas {
@@ -35,7 +35,7 @@ export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTar
   const [otroDia, setOtroDia] = useState<string>();
   const dia = otroDia ?? hoy;
   const deLaSemana = desplegarRepetidas(tareas, hoy, buscarUltimoDia(listarSemana(hoy)));
-  const conSemana = CON_SEMANA.includes(departamento);
+  const conSemana = tieneSemana(departamento);
   const volver = () => setOtraVista(undefined);
 
   return (

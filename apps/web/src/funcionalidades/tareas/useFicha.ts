@@ -1,7 +1,7 @@
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { buscarTarea } from './datos/repetidas';
-import { useTareas } from './tareas.consultas';
+import { useTareas, useTareasSinEsperar } from './tareas.consultas';
 
 export const PARAMETRO_DE_LA_FICHA = 'tarea';
 const DESDE_LA_LISTA = { vieneDeLaLista: true };
@@ -29,4 +29,10 @@ export function useFicha() {
       else void navegar(-1);
     },
   };
+}
+
+export function useHayFicha(): boolean {
+  const [parametros] = useSearchParams();
+  const tareas = useTareasSinEsperar() ?? [];
+  return buscarTarea(tareas, parametros.get(PARAMETRO_DE_LA_FICHA) ?? '') !== undefined;
 }

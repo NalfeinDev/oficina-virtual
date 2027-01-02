@@ -3,9 +3,11 @@ import { X } from 'lucide-react';
 
 import { pedirColorSuave } from '../compartido/departamentos/colores';
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
+import { ConEsqueleto } from '../compartido/esqueletos/ConEsqueleto';
 import { Retrato } from '../compartido/ilustraciones/Retrato';
 import { Button } from '../compartido/interfaz/button';
 import { SheetClose, SheetDescription, SheetTitle } from '../compartido/interfaz/sheet';
+import { EsqueletoDelSaludo } from '../funcionalidades/tareas/esqueletos/EsqueletoDelSaludo';
 import { Saludo } from '../funcionalidades/tareas/saludo/Saludo';
 
 export function CabeceraDelPanel({ departamento }: { departamento: Departamento }) {
@@ -17,7 +19,9 @@ export function CabeceraDelPanel({ departamento }: { departamento: Departamento 
       <Retrato de={departamento} tamanio="cabecera" />
       <SheetTitle className="sr-only">{FICHAS_DE_DEPARTAMENTOS[departamento].nombre}</SheetTitle>
       <SheetDescription render={<div />} className="min-w-0 grow">
-        <Saludo departamento={departamento} />
+        <ConEsqueleto esqueleto={<EsqueletoDelSaludo />}>
+          <Saludo departamento={departamento} />
+        </ConEsqueleto>
       </SheetDescription>
       <SheetClose render={<Button variant="suave" size="icono" aria-label="Cerrar el panel" />}>
         <X aria-hidden className="size-5" />

@@ -1,16 +1,19 @@
 import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { PanelDeDepartamento } from '../departamentos/PanelDeDepartamento';
 import { AvisoDeConexion } from '../funcionalidades/conexion/AvisoDeConexion';
 import { ApuntarRapido } from '../funcionalidades/tareas/apuntar/ApuntarRapido';
 import { OficinaVista } from '../oficina/OficinaVista';
+import { adelantarLasTareas } from '../funcionalidades/tareas/aparte';
+import { esperarAQueAcabeLaCarga } from './esperar-a-que-acabe-la-carga';
 import { PaginaQueNoExiste } from './PaginaQueNoExiste';
 import { useDepartamentoDeLaDireccion } from './useDepartamentoDeLaDireccion';
 
 export function PaginaOficina() {
   const { elegido, claveDelViaje, elegir, existe } = useDepartamentoDeLaDireccion();
   const [estaApuntando, setEstaApuntando] = useState(false);
+  useEffect(() => esperarAQueAcabeLaCarga(adelantarLoHabitual), []);
   if (!existe) return <PaginaQueNoExiste />;
 
   return (
@@ -32,6 +35,12 @@ export function PaginaOficina() {
     </main>
   );
 }
+
+function adelantarLoHabitual(): void {
+  adelantarLasTareas().catch(seVolveraAPedirAlAbrirlo);
+}
+
+function seVolveraAPedirAlAbrirlo(): void {}
 
 function FundidoDesdeLaOscuridad() {
   return (

@@ -1,10 +1,8 @@
 import { Suspense, useState } from 'react';
 
-import { cargarAparte } from '../../../compartido/trozos/cargar-aparte';
+import { GloboDeApuntarAparte } from '../aparte';
 import { BotonDeApuntar } from './BotonDeApuntar';
 import { useTeclaDeApuntar } from './useTeclaDeApuntar';
-
-const GloboDeApuntar = cargarAparte(async () => (await import('./GloboDeApuntar')).GloboDeApuntar);
 
 interface PropiedadesApuntarRapido {
   estaAbierto: boolean;
@@ -29,7 +27,7 @@ export function ApuntarRapido({ estaAbierto, hayPanel, alAbrirOCerrar }: Propied
       )}
       {seHaAbierto && (
         <Suspense>
-          <GloboDeApuntar
+          <GloboDeApuntarAparte
             estaAbierto={estaAbierto}
             origen={boton}
             alCerrar={() => alAbrirOCerrar(false)}
