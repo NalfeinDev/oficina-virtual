@@ -5,8 +5,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FALLOS } from '../compartido/errores/fallos';
 import { simularSesion } from '../pruebas/api-simulada';
+import { leerDireccionDeVuelta } from '../acceso/entrar/direccion-de-vuelta';
 import { pintarRutas } from '../pruebas/pintar-rutas';
 import { prepararLienzo } from '../pruebas/preparar-lienzo';
+import { rutas } from './rutas';
 
 prepararLienzo();
 beforeAll(() => import('./PaginaOficina'));
@@ -86,4 +88,19 @@ describe('direcciones que no existen', () => {
       expect(await screen.findByRole('figure', { name: /nueve zonas/ })).toBeInTheDocument();
     },
   );
+});
+
+it('tras una sesión cerrada se puede volver a cualquier página de Configuración', () => {
+  const configuracion = rutas
+    .flatMap(({ children }) => children ?? [])
+    .flatMap(({ children }) => children ?? [])
+    .find(({ path }) => path === '/configuracion');
+  const direcciones = (configuracion?.children ?? []).map(({ path }) =>
+    ['/configuracion', path?.replace(':id', crypto.randomUUID())].filter(Boolean).join('/'),
+  );
+
+  expect(direcciones).toContain('/configuracion/movil');
+  for (const volver of direcciones) {
+    expect(leerDireccionDeVuelta(new URLSearchParams({ volver }))).toBe(volver);
+  }
 });

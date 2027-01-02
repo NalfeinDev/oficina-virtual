@@ -50,7 +50,7 @@ export default defineConfig(({ command, mode }) => {
       headers: CABECERAS,
       proxy,
       watch: {
-        ignored: ['**/coverage/**', '**/dist/**', '**/dist-medir/**', '**/test-results/**'],
+        ignored: ['**/coverage/**', '**/dist/**', '**/dist-*/**', '**/test-results/**'],
       },
     },
     preview: { strictPort: true, headers: CABECERAS_DE_LO_COMPILADO, proxy },

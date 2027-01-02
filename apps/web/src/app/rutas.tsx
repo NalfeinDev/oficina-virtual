@@ -27,6 +27,10 @@ const PaginaRestablecer = cargarAparte(
   async () => (await import('../acceso/restablecer/PaginaRestablecer')).PaginaRestablecer,
 );
 
+const PaginaSesionCaducada = cargarAparte(
+  async () => (await import('../acceso/caducada/PaginaSesionCaducada')).PaginaSesionCaducada,
+);
+
 const PaginaConfiguracion = cargarAparte(
   async () => (await import('../configuracion/PaginaConfiguracion')).PaginaConfiguracion,
 );
@@ -73,6 +77,7 @@ export const rutas: RouteObject[] = [
         Component: SinSesion,
         children: [
           { path: '/entrar', Component: EntradaALaOficina },
+          { path: '/sesion-caducada', Component: PaginaSesionCaducada },
           { path: '/alta', Component: PaginaAlta },
           { path: '/contrasena-olvidada', Component: PaginaContrasenaOlvidada },
           { path: '/restablecer', Component: PaginaRestablecer },

@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-desarrollo/
 dist-medir/
+dist-pruebas/
 coverage/
 apps/api/src/generado/
 apps/api/datos/

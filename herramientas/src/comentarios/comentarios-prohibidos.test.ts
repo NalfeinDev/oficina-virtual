@@ -12,6 +12,8 @@ function buscarLineas(archivo: string, contenido: string): number[] {
   return buscarComentariosProhibidos(archivo, contenido).map(({ linea }) => linea);
 }
 
+const TIEMPO_PARA_TODO_EL_REPOSITORIO = 30_000;
+
 describe('comentarios prohibidos', () => {
   it('dice la línea y el texto', () => {
     expect(buscarComentariosProhibidos('a.ts', 'const a = 1;\n// suma\nconst b = a;')).toEqual([
@@ -122,10 +124,14 @@ describe('archivos que se revisan', () => {
     },
   );
 
-  it('este repositorio cumple la norma', async () => {
-    expect(await comprobarComentarios()).toEqual({
-      codigo: 0,
-      salida: 'Sin comentarios fuera de lo permitido.',
-    });
-  });
+  it(
+    'este repositorio cumple la norma',
+    async () => {
+      expect(await comprobarComentarios()).toEqual({
+        codigo: 0,
+        salida: 'Sin comentarios fuera de lo permitido.',
+      });
+    },
+    TIEMPO_PARA_TODO_EL_REPOSITORIO,
+  );
 });

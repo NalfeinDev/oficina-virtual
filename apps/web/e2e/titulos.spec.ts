@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 import { NOMBRE_LARGO, VARIOS_ACCESOS } from './apoyo/accesos-inventados.js';
 import { calcularCodigo } from './apoyo/codigos.js';
-import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
+import { crearCuenta, prepararCookieDeSesion, reutilizarOCrearCuenta } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
 import { pedirEnlaceDeAlta } from './apoyo/enlace-de-alta.js';
 import { dejarDeEstarIdentificada } from './apoyo/identificacion.js';
@@ -152,7 +152,7 @@ for (const { width, height, letra, seVeElIcono } of [
     `a ${width} px, «Cerrar sesión» va en la línea del título y todo cabe`,
     async ({ page }) => {
       await page.setViewportSize({ width, height });
-      await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
+      await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
       await page.route('**/api/acceso/accesos?*', (ruta) =>
         ruta.fulfill({
           json: {

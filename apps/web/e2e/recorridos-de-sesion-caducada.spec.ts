@@ -1,7 +1,12 @@
 import { expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { caducarLasSesiones, volverALaPestana } from './apoyo/caducidad.js';
+import {
+  caducarLasSesiones,
+  cerrarLasSesiones,
+  seHaCerradoLaSesion,
+  volverALaPestana,
+} from './apoyo/caducidad.js';
 import { calcularCodigoSiguiente } from './apoyo/codigos.js';
 import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
@@ -24,6 +29,13 @@ async function revisar(page: Page) {
 async function escribirContrasena(page: Page) {
   await tarjeta(page).getByLabel('Contraseña', { exact: true }).fill(CONTRASENA);
   await pulsar(page, 'Entrar');
+}
+
+async function entrarDeNuevo(page: Page) {
+  await page.getByLabel('Correo').fill(CORREO);
+  await page.getByLabel('Contraseña', { exact: true }).fill(CONTRASENA);
+  await pulsar(page, 'Entrar');
+  await page.getByLabel('Código de 6 cifras').fill(calcularCodigoSiguiente(secreto));
 }
 
 async function leerLoAccesible(page: Page): Promise<string[]> {
@@ -155,4 +167,52 @@ prueba('abrir la web ya caducada lleva a entrar y recuerda adónde iba', async (
   await expect(page).toHaveURL('/entrar?volver=%2Fgastos');
   await expect(page.getByLabel('Correo')).toHaveValue('');
   await expect(tarjeta(page)).toBeHidden();
+});
+
+prueba(
+  'cerrada desde otro dispositivo: lo explica y vuelve a la página a la que iba',
+  async ({ page }) => {
+    await cerrarLasSesiones();
+    await page.goto('/configuracion/codigos');
+
+    await expect(page).toHaveURL('/sesion-caducada?volver=%2Fconfiguracion%2Fcodigos');
+    await expect(seHaCerradoLaSesion(page)).toBeVisible();
+    await expect(page.getByLabel('Correo')).toHaveValue('');
+    await revisar(page);
+    await entrarDeNuevo(page);
+
+    await expect(page).toHaveURL('/configuracion/codigos');
+    await expect(page.getByRole('heading', { name: 'Crea códigos nuevos' })).toBeVisible();
+  },
+);
+
+prueba(
+  'cerrada con una página abierta: cualquier petición lleva ahí, y nunca fuera',
+  async ({ page }) => {
+    await page.goto('/configuracion');
+    const accesos = page.getByRole('list', { name: 'Desde dónde has entrado' });
+    await expect(accesos).toBeVisible();
+    await cerrarLasSesiones();
+    await accesos.getByRole('link').first().click();
+
+    await expect(seHaCerradoLaSesion(page)).toBeVisible();
+    await expect(accesos).toBeHidden();
+    await page.goto('/sesion-caducada?volver=//ejemplo.test');
+    await entrarDeNuevo(page);
+
+    await expect(page).toHaveURL('/');
+  },
+);
+
+prueba('ya cerrada, «Cerrar sesión» lleva a la entrada, también al reabrir', async ({ page }) => {
+  await page.goto('/configuracion');
+  const cerrar = page.getByRole('button', { name: 'Cerrar sesión', exact: true });
+  await expect(cerrar).toBeVisible();
+  await cerrarLasSesiones();
+  await cerrar.click();
+
+  await expect(page).toHaveURL('/entrar');
+  await page.goto('/');
+  await expect(page).toHaveURL(/^[^?]+\/entrar/);
+  await expect(seHaCerradoLaSesion(page)).toBeHidden();
 });

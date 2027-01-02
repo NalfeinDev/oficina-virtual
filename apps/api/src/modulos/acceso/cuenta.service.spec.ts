@@ -294,6 +294,17 @@ it('ve y cierra sus sesiones y sus dispositivos, y sale', async () => {
   expect(base.sesion.filas).toEqual([]);
 });
 
+it('salir quita la cookie aunque la sesión ya estuviera cerrada, pero no si falla la base', async () => {
+  await entrar();
+  vi.spyOn(base.sesion, 'findUnique').mockRejectedValueOnce(new Error('Sin conexión'));
+  expect((await navegador.enviar('/salir')).status).toBe(500);
+  expect(navegador.cookies['__Host-sesion']).not.toBe('');
+
+  base.sesion.filas.length = 0;
+  expect((await navegador.enviar('/salir')).body.codigo).toBe('SESION_CERRADA');
+  expect(navegador.cookies['__Host-sesion']).toBe('');
+});
+
 it('cerrar otra sesión olvida su dispositivo, salvo que sea el que está usando', async () => {
   await entrar(undefined, true);
   const [suya] = base.dispositivoConfianza.filas;

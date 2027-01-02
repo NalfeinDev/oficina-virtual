@@ -468,7 +468,7 @@ describe('cerrar sesiones', () => {
     await waitFor(() => expect(pedidos).toEqual(['/api/acceso/sesiones']));
   });
 
-  it('si a esta la han cerrado desde otro sitio, va a entrar', async () => {
+  it('si a esta la han cerrado desde otro sitio, va a la pantalla de sesión caducada', async () => {
     simularBorrado('sesiones', () => {
       simularSesion(fallarCon('SESION_CERRADA'));
       return fallarCon('SESION_CERRADA')();
@@ -478,7 +478,7 @@ describe('cerrar sesiones', () => {
 
     await pulsarEnElDialogo('Cerrar todas las demás');
 
-    await waitFor(() => expect(enrutador.state.location.pathname).toBe('/entrar'));
+    await waitFor(() => expect(enrutador.state.location.pathname).toBe('/sesion-caducada'));
   });
 });
 

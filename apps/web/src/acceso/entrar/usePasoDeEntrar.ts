@@ -7,24 +7,23 @@ import { leerDireccionDeVuelta } from './direccion-de-vuelta';
 
 const PASO_INICIAL = { paso: 'contrasena' } as const;
 
-export const HA_CERRADO_LA_SESION = { paso: 'contrasena', motivo: 'sesionCerrada' } as const;
-
 const esquemaPaso = z
   .object({
     paso: z.enum(['contrasena', 'codigo']),
-    motivo: z.enum(['pasoCaducado', 'sesionCerrada']).optional(),
+    motivo: z.enum(['pasoCaducado']).optional(),
   })
   .catch(PASO_INICIAL);
 
 type PasoDeEntrar = z.infer<typeof esquemaPaso>;
+export type MotivoDeEntrar = NonNullable<PasoDeEntrar['motivo']>;
 
 export function usePasoDeEntrar() {
-  const { state, search } = useLocation();
+  const { state, pathname, search } = useLocation();
   const [parametros] = useSearchParams();
   const navegar = useNavigate();
 
   function cambiarDePaso(nuevo: PasoDeEntrar) {
-    void navegar({ pathname: '/entrar', search }, { replace: true, state: nuevo });
+    void navegar({ pathname, search }, { replace: true, state: nuevo });
   }
 
   const irALaOficina = () => void navegar(leerDireccionDeVuelta(parametros), { replace: true });

@@ -132,7 +132,7 @@ export default {
   ],
   options: {
     doNotFollow: { path: ['node_modules', '^apps/api/src/generado/'] },
-    exclude: { path: '(^|/)(dist|dist-desarrollo|dist-medir|coverage)/' },
+    exclude: { path: '(^|/)(dist|dist-desarrollo|dist-medir|dist-pruebas|coverage)/' },
     tsPreCompilationDeps: true,
     enhancedResolveOptions: {
       exportsFields: ['exports'],

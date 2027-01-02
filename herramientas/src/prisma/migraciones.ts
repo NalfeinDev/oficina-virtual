@@ -10,11 +10,13 @@ import {
 } from '../ejecutar.ts';
 import { leerSiExiste } from '../leer-si-existe.ts';
 import { RequisitoIncumplido } from '../requisito-incumplido.ts';
+import { estaAlDia } from './cliente-al-dia.ts';
 import { MOTOR_CONOCIDO } from './huellas.ts';
 import { leerMotorInstalado } from './motor-instalado.ts';
 import { prepararMotor } from './motor.ts';
 
 const CARPETA_DEL_MOTOR = path.join(RAIZ_DEL_REPOSITORIO, 'node_modules/.cache/oficina');
+const CARPETA_DE_LA_API = path.join(RAIZ_DEL_REPOSITORIO, 'apps/api');
 
 type Variables = Record<string, string | undefined>;
 
@@ -25,6 +27,7 @@ export async function aplicarMigraciones(): Promise<void> {
 }
 
 export async function generarCliente(): Promise<void> {
+  if (estaAlDia(CARPETA_DE_LA_API)) return;
   const { codigo, salida } = await lanzarConElMotorComprobado(['generate']);
   if (codigo === 0) return;
   throw new RequisitoIncumplido(`El cliente de Prisma no se ha generado:\n${salida}`);
