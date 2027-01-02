@@ -8,7 +8,7 @@ import { simularRelojDeFotogramas } from './reloj-de-prueba';
 import { servidorSimulado } from './servidor-simulado';
 import { simularVentanaDeOrdenador } from './ventana-estrecha';
 
-Object.assign(Element.prototype, { scrollIntoView: () => {} });
+Object.assign(Element.prototype, { scrollIntoView: () => {}, scrollBy: () => {} });
 Object.defineProperty(Element.prototype, 'getAnimations', { value: () => [], writable: true });
 
 Object.assign(globalThis, { ResizeObserver: ObservadorQuieto });

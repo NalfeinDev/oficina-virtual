@@ -1,7 +1,5 @@
 import { use, useState } from 'react';
 
-import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
-import { ponerArticulo, redactarTramo } from '../../../compartido/fechas/horas';
 import {
   enMayuscula,
   redactarAlDia,
@@ -10,120 +8,180 @@ import {
 import { buscarChoque } from '../choques/choques';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarAlEmpezar, nombrarTarea } from '../contar-tarea';
-import type { Cambio as Correccion } from '../datos/corregir';
+import type { Cambio as Correccion, Correcciones } from '../datos/corregir';
 import type { Alcance } from '../datos/mover';
 import { escribirCosas } from '../saludo/resumen';
 import type { Tarea } from '../tarea';
 import { useCambiosDeTareas, useTareas } from '../tareas.consultas';
+import {
+  buscarLaQueQueda,
+  contarLaSerie,
+  contarLaSerieNueva,
+  type Hecho,
+  nombrarPasarTodas,
+  redactarElCambio,
+  redactarLaDel,
+  seRepite,
+} from './lo-hecho';
 
-interface Cambio {
-  antes: Tarea[];
-  despues: Tarea[];
-}
-
-interface Hecho extends Cambio {
-  aviso?: string | undefined;
-  idQuePuedeChocar?: string | undefined;
-  idDeAntes?: string;
-}
+const YA_PASO = 'Ese día ya pasó';
 
 export function useLoHecho() {
   const { departamento, hoy, hora } = use(ContextoDelPanel);
   const tareas = useTareas();
-  const { mover, borrar, duplicar, corregir, darPorHecha, pasarAHoy, restaurar } =
-    useCambiosDeTareas();
+  const cambios = useCambiosDeTareas();
   const [ultimo, setUltimo] = useState<Hecho>();
+  const [aceptada, setAceptada] = useState<Hecho>();
   const ahora = { dia: hoy, hora };
   const nombrar = (tarea: Tarea) => nombrarTarea(tarea, departamento);
 
   const hecho = ultimo?.despues === tareas ? ultimo : undefined;
-  const tarea = tareas.find(({ id }) => id === hecho?.idQuePuedeChocar);
-  const choque = tarea && buscarChoque(tareas, tarea.id, ahora);
+  const tarea = tareas.find(({ id }) => id === hecho?.id);
+  const choque =
+    tarea && hecho !== aceptada && hecho?.titulo !== YA_PASO
+      ? buscarChoque(tareas, tarea.id, ahora)
+      : undefined;
+
+  const anotar = (nuevo: Omit<Hecho, 'clave'>) =>
+    setUltimo({ ...nuevo, clave: crypto.randomUUID() });
+  const anotarElDia = (movida: Tarea, dia: string | undefined, suyo: Partial<Hecho>) => ({
+    idDeAntes: movida.id,
+    titulo: `${nombrar(movida)}, ${redactarAlDia(dia, hoy)}`,
+    pideLaHora: dia !== undefined,
+    ...suyo,
+  });
 
   return {
-    aviso: choque ? undefined : hecho?.aviso,
-    choque: hecho && choque && { choque, tarea, hoy },
-    mover: (movida: Tarea, dia: string | undefined, alcance: Alcance) => {
-      const cambio = mover({ tarea: movida, dia, alcance, hoy });
-      const id = buscarLaMovida(cambio, movida.id);
-      setUltimo({
+    hecho: hecho && (hecho.titulo ?? choque) ? hecho : undefined,
+    tarea,
+    choque,
+    mover: (movida: Tarea, dia: string | undefined) => {
+      const hacer = (alcance: Alcance) => cambios.mover({ tarea: movida, dia, alcance, hoy });
+      const cambio = hacer('soloEsta');
+      const id = buscarLaQueQueda(cambio, movida.id);
+      anotar({
         ...cambio,
-        idQuePuedeChocar: id,
-        idDeAntes: movida.id,
-        aviso: `${nombrar(movida)}, ${redactarAlDia(dia, hoy)}`,
+        ...anotarElDia(movida, dia, { id }),
+        serie: seRepite(movida)
+          ? {
+              frase: contarLaSerie(movida),
+              boton: nombrarPasarTodas(movida, dia),
+              hacer: () => hacer('todas'),
+              alAcabar: contarLaSerieNueva,
+            }
+          : undefined,
       });
       return id;
     },
     cambiar: (cambiada: Tarea, cambio: Correccion, alcance: Alcance) => {
+      const hacer = (cuales: Alcance) => cambios.corregir(cambiada.id, cambio, cuales);
+      const conSerie = alcance === 'soloEsta' && seRepite(cambiada);
       const que = redactarElCambio({ ...cambiada, ...cambio }, cambio);
-      setUltimo({
-        ...corregir(cambiada.id, cambio, alcance),
-        idQuePuedeChocar: cambiada.id,
+      anotar({
+        ...hacer(alcance),
+        id: cambiada.id,
         idDeAntes: cambiada.id,
-        aviso: que && `${nombrar(cambiada)}, ${que}`,
+        titulo: que
+          ? `${nombrar(cambiada)}, ${que}`
+          : conSerie
+            ? `Cambiada ${redactarLaDel(cambiada.dia, hoy)}`
+            : undefined,
+        serie: conSerie
+          ? {
+              frase: contarLaSerie(cambiada),
+              boton: 'Cambiar todas',
+              hacer: () => hacer('todas'),
+              alAcabar: () => ({ frase: 'Cambiadas todas' }),
+            }
+          : undefined,
       });
     },
     duplicar: (original: Tarea) => {
-      const { copia, ...cambio } = duplicar(original);
-      setUltimo({
+      const { copia, ...cambio } = cambios.duplicar(original);
+      anotar({
         ...cambio,
+        id: undefined,
         idDeAntes: original.id,
-        aviso: `Duplicada: ${nombrar(original)}`,
+        titulo: `Duplicada: ${nombrar(original)}`,
       });
       return copia.id;
     },
-    borrar: (borrada: Tarea, alcance: Alcance) =>
-      setUltimo({
-        ...borrar({ tarea: borrada, alcance, hoy }),
-        aviso: `Borrado: ${nombrar(borrada)}`,
-      }),
+    borrar: (borrada: Tarea) => {
+      const hacer = (alcance: Alcance) => cambios.borrar({ tarea: borrada, alcance, hoy });
+      const conSerie = seRepite(borrada);
+      anotar({
+        ...hacer('soloEsta'),
+        idDeAntes: borrada.id,
+        titulo: conSerie
+          ? `Borrada ${redactarLaDel(borrada.dia, hoy)}`
+          : `Borrada: ${nombrar(borrada)}`,
+        serie: conSerie
+          ? {
+              frase: contarLaSerie(borrada),
+              boton: 'Borrar todas',
+              hacer: () => hacer('todas'),
+              alAcabar: () => ({ titulo: 'Borradas todas' }),
+            }
+          : undefined,
+      });
+    },
     darPorHecha: (ya: Tarea) =>
-      setUltimo({
-        ...darPorHecha(ya),
-        aviso: `${nombrar(ya)}, hecha ${redactarParaCuando(ya.dia ?? hoy, hoy)}`,
+      anotar({
+        ...cambios.darPorHecha(ya),
+        idDeAntes: ya.id,
+        titulo: `${nombrar(ya)}, hecha ${redactarParaCuando(ya.dia ?? hoy, hoy)}`,
       }),
     pasarAHoy: (varias: Tarea[]) => {
-      const ids = varias.map(({ id }) => id);
-      const cambio = pasarAHoy(ids);
-      const [nombre] =
-        varias.length === 1
-          ? varias.map((una) => nombrarAlEmpezar(una, departamento))
-          : [enMayuscula(escribirCosas(varias.length))];
-      setUltimo({
+      const cambio = cambios.pasarAHoy(varias.map(({ id }) => id));
+      const [una, ...otras] = varias;
+      if (una && otras.length === 0) {
+        anotar({
+          ...cambio,
+          ...anotarElDia(una, hoy, {
+            id: una.id,
+            titulo: `${nombrarAlEmpezar(una, departamento)}, a hoy`,
+          }),
+        });
+        return;
+      }
+      anotar({
         ...cambio,
-        idQuePuedeChocar: ids.find((id) => buscarChoque(cambio.despues, id, ahora)),
-        aviso: `${nombre}, a hoy`,
+        id: varias.find(({ id }) => buscarChoque(cambio.despues, id, ahora))?.id,
+        titulo: `${enMayuscula(escribirCosas(varias.length))}, a hoy`,
       });
     },
-    dejarlaIgual: () => setUltimo(hecho && { ...hecho, idQuePuedeChocar: undefined }),
-    cambiarLaHora: (nueva: string) => {
+    avisarDeQueYaPaso: ({ id }: Tarea) =>
+      anotar({ antes: tareas, despues: tareas, id, titulo: YA_PASO }),
+    dejarlaIgual: () => setAceptada(hecho),
+    cambiarLaHora: (horas: Correcciones) => {
       if (!hecho || !tarea) return;
-      const { despues } = corregir(tarea.id, { hora: nueva });
+      const { despues } = cambios.corregir(tarea.id, horas);
+      const cambiada = { ...tarea, ...horas };
       setUltimo({
-        antes: hecho.antes,
+        ...hecho,
         despues,
-        aviso: `${nombrar(tarea)}, a ${ponerArticulo(nueva)}`,
+        horas: { ...hecho.horas, ...horas },
+        pideLaHora: false,
+        titulo: [
+          `${nombrar(tarea)}, ${redactarAlDia(tarea.dia, hoy)}`,
+          redactarElCambio(cambiada, horas),
+        ].join(', '),
       });
+    },
+    cambiarTodas: () => {
+      if (!hecho?.serie) return undefined;
+      const { serie, antes, horas } = hecho;
+      cambios.restaurar(antes);
+      const primero = serie.hacer();
+      const id = buscarLaQueQueda(primero, hecho.idDeAntes);
+      const { despues } = id && horas ? cambios.corregir(id, horas) : primero;
+      setUltimo({ ...hecho, despues, id, serie: undefined, ...serie.alAcabar(id, despues) });
+      return id;
     },
     deshacer: () => {
-      if (hecho) restaurar(hecho.antes);
+      if (hecho) cambios.restaurar(hecho.antes);
       return hecho?.idDeAntes;
     },
     olvidar: () => setUltimo(undefined),
   };
-}
-
-function redactarElCambio(tarea: Tarea, cambio: Correccion): string | undefined {
-  if ('departamento' in cambio) return `con ${FICHAS_DE_DEPARTAMENTOS[tarea.departamento].avatar}`;
-  return 'hora' in cambio || 'duracion' in cambio ? redactarLaHora(tarea) : undefined;
-}
-
-function redactarLaHora({ hora, duracion }: Tarea): string {
-  if (!hora) return 'sin hora';
-  return duracion ? `de ${redactarTramo(hora, duracion)}` : `a ${ponerArticulo(hora)}`;
-}
-
-function buscarLaMovida({ antes, despues }: Cambio, id: string): string | undefined {
-  const esNueva = (tarea: Tarea) => !antes.some((una) => una.id === tarea.id);
-  return (despues.find((tarea) => tarea.id === id) ?? despues.find(esNueva))?.id;
 }

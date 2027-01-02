@@ -1,26 +1,31 @@
+import { use } from 'react';
+
 import { Globo } from '../../../compartido/interfaz/globo';
+import { ElegirAgente } from '../apuntar/ElegirAgente';
+import { ElegirDia } from '../apuntar/ElegirDia';
+import { ContextoDelPanel } from '../ContextoDelPanel';
+import { nombrarTarea } from '../contar-tarea';
 import type { Correcciones } from '../datos/corregir';
-import type { Alcance } from '../datos/mover';
 import { buscarTarea } from '../datos/repetidas';
+import { ElegirHoras } from '../horas/ElegirHoras';
+import { ElegirRepeticion } from '../repetir/ElegirRepeticion';
 import type { Tarea } from '../tarea';
 import { useTareas } from '../tareas.consultas';
-import { ElegirAgente } from '../apuntar/ElegirAgente';
-import { ElegirRepeticion } from '../apuntar/ElegirRepeticion';
-import { ElegirHoras } from '../horas/ElegirHoras';
 import type { Dato } from './ContextoDeMover';
-import { CambiarDia } from './CambiarDia';
-import { SoloEstaOTodas } from './SoloEstaOTodas';
+import { DiaUHora } from './DiaUHora';
 
-const ETIQUETAS = {
-  dia: 'Cambiar día',
-  hora: 'Hora',
-  repetir: 'Repetir',
-  agente: 'Con quién',
-  pregunta: '¿Solo esta o todas?',
-} as const;
+const TITULOS = {
+  cuando: 'Cambiar día u hora',
+  dia: '¿Qué día?',
+  hora: '¿A qué hora?',
+  repetir: '¿Se repite?',
+  agente: '¿Con quién?',
+} as const satisfies Record<Dato, string>;
 
-export type Vista =
-  { que: Dato; id: string } | { que: 'pregunta'; tarea: Tarea; hacer: (alcance: Alcance) => void };
+export interface Vista {
+  que: Dato;
+  id: string;
+}
 
 interface PropiedadesGloboDeTarea {
   vista: Vista | undefined;
@@ -39,47 +44,49 @@ export function GloboDeTarea({
   alCerrar,
   devolverElFoco,
 }: PropiedadesGloboDeTarea) {
-  const tareas = useTareas();
-  const tarea = vista && (vista.que === 'pregunta' ? vista.tarea : buscarTarea(tareas, vista.id));
+  const { departamento, hoy } = use(ContextoDelPanel);
+  const tarea = buscarTarea(useTareas(), vista?.id ?? '');
+  const que = vista?.que ?? 'cuando';
+  const cambiar = (cambio: Correcciones) => tarea && alCambiar(tarea, cambio);
   const cambiarYCerrar = (cambio: Correcciones) => {
     alCerrar();
-    if (tarea) alCambiar(tarea, cambio);
+    cambiar(cambio);
   };
+  const cambiarLaHora = (cambio: Correcciones) =>
+    ('hora' in cambio ? cambiarYCerrar : cambiar)(cambio);
 
   return (
     <Globo
-      seCierraDesdeFuera={vista?.que !== 'pregunta'}
-      etiqueta={ETIQUETAS[vista?.que ?? 'dia']}
+      etiqueta={TITULOS[que]}
       estaAbierto={tarea !== undefined}
       origen={origen}
       alCerrar={alCerrar}
       devolverElFoco={devolverElFoco}
     >
-      {vista?.que === 'dia' && tarea && (
-        <CambiarDia
+      {tarea && (
+        <h2 className="truncate text-lg leading-6 font-extrabold">
+          {que === 'cuando' ? nombrarTarea(tarea, departamento) : TITULOS[que]}
+        </h2>
+      )}
+      {tarea && que === 'cuando' && (
+        <DiaUHora
           tarea={tarea}
+          hoy={hoy}
           alElegirDia={(dia) => alMover(tarea, dia)}
-          alElegirHoras={(cambio) => alCambiar(tarea, cambio)}
+          alElegirHoras={cambiarLaHora}
         />
       )}
-      {vista?.que === 'hora' && tarea && (
-        <ElegirHoras {...tarea} alElegir={(cambio) => alCambiar(tarea, cambio)} />
+      {tarea && que === 'dia' && (
+        <ElegirDia elegido={tarea.dia} hoy={hoy} alElegir={(dia) => alMover(tarea, dia)} />
       )}
-      {vista?.que === 'repetir' && tarea && (
-        <ElegirRepeticion elegida={tarea.repeticion} alElegir={cambiarYCerrar} />
+      {tarea && que === 'hora' && (
+        <ElegirHoras hora={tarea.hora} duracion={tarea.duracion} alElegir={cambiarLaHora} />
       )}
-      {vista?.que === 'agente' && tarea && (
+      {tarea && que === 'repetir' && (
+        <ElegirRepeticion actual={tarea} hoy={hoy} alElegir={cambiar} />
+      )}
+      {tarea && que === 'agente' && (
         <ElegirAgente elegido={tarea.departamento} alElegir={cambiarYCerrar} />
-      )}
-      {vista?.que === 'pregunta' && (
-        <SoloEstaOTodas
-          tarea={vista.tarea}
-          alCancelar={alCerrar}
-          alElegir={(alcance) => {
-            alCerrar();
-            vista.hacer(alcance);
-          }}
-        />
       )}
     </Globo>
   );

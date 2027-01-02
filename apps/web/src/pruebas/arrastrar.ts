@@ -40,6 +40,7 @@ export async function llevarA(elemento: HTMLElement, punto = ORIGEN) {
 }
 
 export async function soltarEn(elemento: HTMLElement) {
+  Object.assign(document, { elementsFromPoint: () => [elemento] });
   await llevarA(elemento);
   lanzar(elemento, 'drop', ORIGEN);
   await esperarUnFotograma();

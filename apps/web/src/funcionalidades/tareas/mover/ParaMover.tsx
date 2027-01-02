@@ -10,19 +10,18 @@ import {
 
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import type { Cambio } from '../datos/corregir';
-import type { Alcance } from '../datos/mover';
 import { leerLaSerie } from '../datos/repetidas';
 import type { Tarea } from '../tarea';
 import { useFicha } from '../useFicha';
-import { AvisosDeLoHecho } from './AvisosDeLoHecho';
-import { useLoHecho } from './useLoHecho';
+import { buscarDondePegarla } from './buscar-donde-pegarla';
+import { CajitaDeLoHecho } from './CajitaDeLoHecho';
 import { ContextoDeMover } from './ContextoDeMover';
 import { GloboDeTarea, type Vista } from './GloboDeTarea';
-import { useMotor } from './useMotor';
+import { useArrastrar } from './useArrastrar';
+import { useLoHecho } from './useLoHecho';
 
 export function ParaMover({ children }: { children: ReactNode }) {
   const { hoy } = use(ContextoDelPanel);
-  const motor = useMotor();
   const ficha = useFicha();
   const hayFicha = ficha.tarea !== undefined;
   const loHecho = useLoHecho();
@@ -32,35 +31,22 @@ export function ParaMover({ children }: { children: ReactNode }) {
   const origen = useRef<Element>(null);
   const origenDeLaFicha = useRef<Element>(null);
   const zona = useRef<HTMLDivElement>(null);
+  const arrastre = useArrastrar(() => {
+    if (cogida.current) loHecho.avisarDeQueYaPaso(cogida.current);
+  });
 
   const cerrar = () => setVista((actual) => (actual === vista ? undefined : actual));
-  const abrir = (nueva: Vista, desde: Element | null) => {
-    origen.current = desde;
-    setAncla(desde?.closest('[data-tarea]') ?? desde);
-    setVista(nueva);
+  const seguirEnLaFicha = (id: string | undefined) => {
+    if (hayFicha && id) ficha.seguir(id);
   };
-  const preguntarSiSeRepite = (tarea: Tarea, hacer: (alcance: Alcance) => void) => {
-    if (tarea.repeticion && !tarea.hechaEl) {
-      setVista({ que: 'pregunta', tarea, hacer });
-      return;
-    }
-    hacer('soloEsta');
-  };
-  const pedirQueSeMueva = (tarea: Tarea, dia: string | undefined) => {
+  const mover = (tarea: Tarea, dia: string | undefined) => {
     setVista(undefined);
-    if (tarea.dia === dia) return;
-    preguntarSiSeRepite(tarea, (alcance) => {
-      const id = loHecho.mover(tarea, dia, alcance);
-      if (hayFicha && id) ficha.seguir(id);
-    });
+    if (tarea.dia !== dia) seguirEnLaFicha(loHecho.mover(tarea, dia));
   };
   const corregir = (tarea: Tarea, cambio: Cambio) => {
-    if ('repeticion' in cambio) {
-      loHecho.cambiar(tarea, cambio, 'todas');
-      if (hayFicha) ficha.seguir(leerLaSerie(tarea.id));
-      return;
-    }
-    preguntarSiSeRepite(tarea, (alcance) => loHecho.cambiar(tarea, cambio, alcance));
+    const esLaRepeticion = 'repeticion' in cambio;
+    loHecho.cambiar(tarea, cambio, esLaRepeticion ? 'todas' : 'soloEsta');
+    if (esLaRepeticion) seguirEnLaFicha(leerLaSerie(tarea.id));
   };
   const elegirFoco = ({ current }: RefObject<Element | null>) =>
     current instanceof HTMLElement && current.isConnected ? current : zona.current;
@@ -69,21 +55,25 @@ export function ParaMover({ children }: { children: ReactNode }) {
     if (!hayFicha) return undefined;
     return () => volverALaLista();
   }, [hayFicha]);
+  const salirDeLaCajita = (hacer: () => void) => () => {
+    if (document.activeElement?.closest('[data-slot="cajita"]')) {
+      zona.current?.focus({ preventScroll: true });
+    }
+    hacer();
+  };
 
   return (
     <ContextoDeMover
       value={{
-        motor,
+        ...arrastre,
         alCoger: (tarea) => {
           cogida.current = tarea;
           origen.current = null;
         },
         puedeCaerEn: (dia) => dia >= hoy && cogida.current?.dia !== dia,
-        alSoltarEn: (dia, sobre) => {
-          setAncla(sobre);
-          if (cogida.current) pedirQueSeMueva(cogida.current, dia);
+        alSoltarEn: (dia) => {
+          if (cogida.current) mover(cogida.current, dia);
         },
-        alCambiarDia: ({ id }, desde) => abrir({ que: 'dia', id }, desde),
         alPasarAHoy: loHecho.pasarAHoy,
         alDarPorHecha: loHecho.darPorHecha,
         alAbrirFicha: ({ id }, desde) => {
@@ -91,43 +81,47 @@ export function ParaMover({ children }: { children: ReactNode }) {
           ficha.abrir(id);
         },
         alVolver: ficha.volver,
-        alBorrar: (tarea, desde) => {
-          setAncla(desde);
-          preguntarSiSeRepite(tarea, (alcance) => {
-            ficha.volver();
-            loHecho.borrar(tarea, alcance);
-          });
+        alBorrar: (tarea) => {
+          ficha.volver();
+          loHecho.borrar(tarea);
         },
         alDuplicar: (tarea) => ficha.seguir(loHecho.duplicar(tarea)),
-        alCorregir: (tarea, cambio) => {
-          setAncla(document.activeElement);
-          corregir(tarea, cambio);
+        alCorregir: corregir,
+        alElegirDato: (dato, { id }, desde) => {
+          origen.current = desde;
+          setAncla(desde.closest('[data-tarea]') ?? desde);
+          setVista({ que: dato, id: dato === 'repetir' ? leerLaSerie(id) : id });
         },
-        alElegirDato: (dato, { id }, desde) => abrir({ que: dato, id }, desde),
         devolverElFoco: () => elegirFoco(origenDeLaFicha),
       }}
     >
-      <div ref={zona} tabIndex={-1} className="outline-none">
+      <div
+        ref={zona}
+        tabIndex={-1}
+        data-arrastrando={arrastre.estaArrastrando || undefined}
+        className="group/mover outline-none lateral:flex lateral:shrink-0 lateral:grow lateral:flex-col"
+      >
         {children}
       </div>
+      <output className="sr-only">{loHecho.hecho?.titulo}</output>
       <GloboDeTarea
         vista={vista}
         origen={ancla}
-        alMover={pedirQueSeMueva}
+        alMover={mover}
         alCambiar={corregir}
         alCerrar={cerrar}
         devolverElFoco={() => elegirFoco(origen)}
       />
-      <AvisosDeLoHecho
-        loHecho={{
-          ...loHecho,
-          deshacer: () => {
-            const id = loHecho.deshacer();
-            if (hayFicha && id) ficha.seguir(id);
-          },
-        }}
-        alResponder={() => zona.current?.focus({ preventScroll: true })}
-      />
+      {loHecho.hecho && !vista && !arrastre.estaArrastrando && (
+        <CajitaDeLoHecho
+          key={loHecho.hecho.clave}
+          loHecho={loHecho}
+          buscarAncla={() => buscarDondePegarla(zona.current, loHecho.tarea, loHecho.hecho)}
+          alCambiarTodas={() => seguirEnLaFicha(loHecho.cambiarTodas())}
+          alDeshacer={salirDeLaCajita(() => seguirEnLaFicha(loHecho.deshacer()))}
+          alCerrar={salirDeLaCajita(loHecho.olvidar)}
+        />
+      )}
     </ContextoDeMover>
   );
 }

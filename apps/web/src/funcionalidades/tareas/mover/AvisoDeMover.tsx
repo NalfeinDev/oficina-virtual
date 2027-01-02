@@ -1,3 +1,4 @@
+import { cn } from 'cn';
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import { Button } from '../../../compartido/interfaz/button';
@@ -6,11 +7,17 @@ export const MS_DEL_AVISO = 8000;
 
 interface PropiedadesAvisoDeMover {
   aviso: string | undefined;
+  sitio?: string;
   alDeshacer: () => void;
   alAcabar: () => void;
 }
 
-export function AvisoDeMover({ aviso, alDeshacer, alAcabar }: PropiedadesAvisoDeMover) {
+export function AvisoDeMover({
+  aviso,
+  sitio = 'fixed inset-x-margen bottom-margen z-50 mx-auto',
+  alDeshacer,
+  alAcabar,
+}: PropiedadesAvisoDeMover) {
   const [loEstaMirando, setLoEstaMirando] = useState(false);
   const acabar = useEffectEvent(alAcabar);
   const seVaSolo = aviso !== undefined && !loEstaMirando;
@@ -23,7 +30,10 @@ export function AvisoDeMover({ aviso, alDeshacer, alAcabar }: PropiedadesAvisoDe
 
   return (
     <div
-      className="fixed right-20 bottom-margen left-margen z-50 mx-auto flex max-w-max items-center rounded-base bg-tinta pl-4 text-base text-superficie shadow-superficie not-has-[button]:sr-only lateral:right-margen"
+      className={cn(
+        'flex max-w-max items-center rounded-base bg-tinta pl-4 text-base text-superficie shadow-superficie not-has-[button]:sr-only',
+        sitio,
+      )}
       onPointerEnter={() => setLoEstaMirando(true)}
       onPointerLeave={() => setLoEstaMirando(false)}
       onFocus={() => setLoEstaMirando(true)}

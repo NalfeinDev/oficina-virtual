@@ -14,7 +14,7 @@ interface PropiedadesBotonDeCuando {
 
 export function BotonDeCuando({ tarea, className, children }: PropiedadesBotonDeCuando) {
   const { departamento } = use(ContextoDelPanel);
-  const { alCambiarDia } = use(ContextoDeMover);
+  const { alElegirDato } = use(ContextoDeMover);
   if (tarea.hechaEl) return <span className={className}>{children}</span>;
 
   return (
@@ -26,7 +26,7 @@ export function BotonDeCuando({ tarea, className, children }: PropiedadesBotonDe
         'relative z-10 cursor-pointer rounded-minimo text-left outline-principal transition-colors group-hover:bg-principal-suave after:absolute after:-inset-2 focus-visible:bg-principal-suave focus-visible:outline-3 motion-reduce:transition-none',
         className,
       )}
-      onClick={({ currentTarget }) => alCambiarDia(tarea, currentTarget)}
+      onClick={({ currentTarget }) => alElegirDato('cuando', tarea, currentTarget)}
     >
       {children}
     </button>

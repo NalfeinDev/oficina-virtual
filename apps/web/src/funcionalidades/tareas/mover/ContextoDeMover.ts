@@ -4,19 +4,19 @@ import type { Cambio } from '../datos/corregir';
 import type { Tarea } from '../tarea';
 import type { Motor } from './useMotor';
 
-export type Dato = 'dia' | 'hora' | 'repetir' | 'agente';
+export type Dato = 'cuando' | 'dia' | 'hora' | 'repetir' | 'agente';
 
 interface DatosDeMover {
   motor: Motor | undefined;
+  estaArrastrando: boolean;
   alCoger: (tarea: Tarea) => void;
   puedeCaerEn: (dia: string) => boolean;
-  alSoltarEn: (dia: string, sobre: Element | null) => void;
-  alCambiarDia: (tarea: Tarea, desde: Element) => void;
+  alSoltarEn: (dia: string) => void;
   alPasarAHoy: (tareas: Tarea[]) => void;
   alDarPorHecha: (tarea: Tarea) => void;
   alAbrirFicha: (tarea: Tarea, desde: Element) => void;
   alVolver: () => void;
-  alBorrar: (tarea: Tarea, desde: Element) => void;
+  alBorrar: (tarea: Tarea) => void;
   alDuplicar: (tarea: Tarea) => void;
   alCorregir: (tarea: Tarea, cambio: Cambio) => void;
   alElegirDato: (dato: Dato, tarea: Tarea, desde: Element) => void;
@@ -25,10 +25,10 @@ interface DatosDeMover {
 
 export const ContextoDeMover = createContext<DatosDeMover>({
   motor: undefined,
+  estaArrastrando: false,
   alCoger: () => {},
   puedeCaerEn: () => false,
   alSoltarEn: () => {},
-  alCambiarDia: () => {},
   alPasarAHoy: () => {},
   alDarPorHecha: () => {},
   alAbrirFicha: () => {},
