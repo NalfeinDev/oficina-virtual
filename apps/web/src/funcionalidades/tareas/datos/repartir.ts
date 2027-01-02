@@ -1,4 +1,6 @@
+import type { Momento } from '../../../compartido/fechas/dias';
 import type { Tarea } from '../tarea';
+import { estaEnMarcha } from './en-marcha';
 
 const SIN_HORA = '~';
 
@@ -9,16 +11,29 @@ export interface ElDia {
   cuantasHechas: number;
 }
 
-export function pedirElDia(tareas: Tarea[], dia: string, hoy: string, celebrando?: string): ElDia {
+export function pedirElDia(
+  tareas: Tarea[],
+  dia: string,
+  ahora: Momento,
+  celebrando?: string,
+): ElDia {
+  const esHoy = dia === ahora.dia;
   const hechasEseDia = tareas.filter(({ hechaEl }) => hechaEl === dia);
   const pendientes = tareas.filter(
-    (tarea) => dia >= hoy && tarea.dia === dia && sigueALaVista(tarea, celebrando),
+    (tarea) =>
+      (dia >= ahora.dia && tarea.dia === dia && sigueALaVista(tarea, celebrando)) ||
+      (esHoy && estaEnMarcha(tarea, ahora)),
   );
   const seQuedaron = tareas.filter(
-    (tarea) => !tarea.hechaEl && tarea.dia && tarea.dia < hoy && (dia === hoy || tarea.dia === dia),
+    (tarea) =>
+      !tarea.hechaEl &&
+      tarea.dia &&
+      tarea.dia < ahora.dia &&
+      (esHoy || tarea.dia === dia) &&
+      !estaEnMarcha(tarea, ahora),
   );
   return {
-    pendientes: ordenarPorHora(pendientes),
+    pendientes: ordenarPorDia(pendientes),
     pasadas: ordenarPorDia(seQuedaron),
     hechas: ordenarPorHora(hechasEseDia.filter((tarea) => !pendientes.includes(tarea))),
     cuantasHechas: hechasEseDia.length,

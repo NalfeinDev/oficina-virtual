@@ -18,13 +18,7 @@ interface PropiedadesOpcion {
 
 export function Opcion({ estaElegida, alPulsar, children }: PropiedadesOpcion) {
   return (
-    <Button
-      variant="ligero"
-      size="accion"
-      aria-pressed={estaElegida}
-      className="rounded-medio border border-borde-campo aria-pressed:border-principal aria-pressed:bg-principal-suave"
-      onClick={alPulsar}
-    >
+    <Button variant="contorno" size="opcion" aria-pressed={estaElegida} onClick={alPulsar}>
       {children}
     </Button>
   );

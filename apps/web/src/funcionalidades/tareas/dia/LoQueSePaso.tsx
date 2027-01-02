@@ -39,7 +39,7 @@ export function LoQueSePaso({ tareas }: { tareas: Tarea[] }) {
   return (
     <section
       aria-label="Lo que se quedó sin hacer"
-      className="flex flex-col gap-2 rounded-base border border-borde-campo px-4 pt-4 pb-2"
+      className="flex flex-col gap-4 rounded-base border border-borde-campo p-4"
     >
       <p className="text-base leading-6">
         {esUna && primera
@@ -55,13 +55,13 @@ export function LoQueSePaso({ tareas }: { tareas: Tarea[] }) {
           ))}
         </ul>
       )}
-      <div className="-mx-4">
-        <Button variant="ligero" size="accion" onClick={() => mover(hoy)}>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="contorno" size="opcion" onClick={() => mover(hoy)}>
           A hoy
         </Button>
         <Button
-          variant="ligero"
-          size="accion"
+          variant="contorno"
+          size="opcion"
           className="group"
           aria-expanded={eligeCuando}
           onClick={() => setEligeCuando(!eligeCuando)}
@@ -74,9 +74,9 @@ export function LoQueSePaso({ tareas }: { tareas: Tarea[] }) {
         </Button>
         {eligeCuando && (
           <Desplegado>
-            <div className="flex flex-wrap">
+            <div className="flex flex-wrap gap-2">
               {masAdelante.map(([nombre, dia]) => (
-                <Button key={nombre} variant="ligero" size="accion" onClick={() => mover(dia)}>
+                <Button key={nombre} variant="contorno" size="opcion" onClick={() => mover(dia)}>
                   {nombre}
                 </Button>
               ))}

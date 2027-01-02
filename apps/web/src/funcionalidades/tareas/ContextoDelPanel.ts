@@ -6,6 +6,7 @@ import type { Tarea } from './tarea';
 interface DatosDelPanel {
   departamento: Departamento;
   hoy: string;
+  hora: string;
   celebrando: string | undefined;
   alMarcar: (tarea: Tarea) => void;
   alApuntar: () => void;
@@ -14,6 +15,7 @@ interface DatosDelPanel {
 export const ContextoDelPanel = createContext<DatosDelPanel>({
   departamento: 'coordinacion',
   hoy: '',
+  hora: '',
   celebrando: undefined,
   alMarcar: () => {},
   alApuntar: () => {},

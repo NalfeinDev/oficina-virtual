@@ -11,7 +11,7 @@ export function Saludo({ departamento }: { departamento: Departamento }) {
     <>
       <span className="block text-lg leading-6 font-extrabold">{saludar(hora, departamento)}</span>{' '}
       <span className="block text-base leading-6">
-        {resumirHoy(pedirElDia(tareas, hoy, hoy), departamento)}
+        {resumirHoy(pedirElDia(tareas, hoy, { dia: hoy, hora }), departamento)}
       </span>
     </>
   );

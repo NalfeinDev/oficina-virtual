@@ -25,7 +25,7 @@ interface PropiedadesPanelDeTareas {
 }
 
 export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTareas) {
-  const { tareas, hoy } = useTareasDelPanel(departamento);
+  const { tareas, hoy, hora } = useTareasDelPanel(departamento);
   const marcado = useMarcarTareas();
   const contenedor = useNoPerderElFoco();
   const [otraVista, setOtraVista] = useState<(typeof OTRAS_VISTAS)[number]>();
@@ -35,7 +35,7 @@ export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTar
   const volver = () => setOtraVista(undefined);
 
   return (
-    <ContextoDelPanel value={{ departamento, hoy, alApuntar, ...marcado }}>
+    <ContextoDelPanel value={{ departamento, hoy, hora, alApuntar, ...marcado }}>
       <ParaMover hoy={hoy}>
         <div className="flex flex-col gap-6 p-4 outline-none md:p-6" {...contenedor}>
           {otraVista === 'Próximas' && <Proximas tareas={tareas} alVolver={volver} />}

@@ -4,17 +4,19 @@ import { use } from 'react';
 import { CuadroDeMarcar } from '../../../compartido/formularios/CuadroDeMarcar';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { leerEnVozAlta, nombrarTarea } from '../contar-tarea';
-import { BotonDeCambiarDia } from '../mover/BotonDeCambiarDia';
 import { LEVANTADA, useCoger } from '../mover/useCoger';
 import type { Tarea } from '../tarea';
 import { CaraDelAgente } from './CaraDelAgente';
+import { CaraOCambiarDia } from './CaraOCambiarDia';
+import { Hora } from './Hora';
+import { PrimeraNota } from './PrimeraNota';
 
 interface PropiedadesFilaDeTarea {
   tarea: Tarea;
-  conHoras: boolean;
+  conHora: boolean;
 }
 
-export function FilaDeTarea({ tarea, conHoras }: PropiedadesFilaDeTarea) {
+export function FilaDeTarea({ tarea, conHora }: PropiedadesFilaDeTarea) {
   const { departamento, alMarcar } = use(ContextoDelPanel);
   const cogida = useCoger<HTMLLIElement>(tarea);
   const estaHecha = tarea.hechaEl !== undefined;
@@ -22,29 +24,31 @@ export function FilaDeTarea({ tarea, conHoras }: PropiedadesFilaDeTarea) {
   return (
     <li
       {...cogida}
-      className={cn('-mx-2 flex items-center rounded-pequenio hover:bg-campo', LEVANTADA)}
+      className={cn(
+        'group relative -mx-2 flex min-h-toque items-center gap-2 rounded-pequenio p-2 hover:bg-campo-encima has-focus-visible:bg-campo-encima',
+        LEVANTADA,
+      )}
     >
-      <label className="flex min-h-toque min-w-0 grow cursor-pointer items-center gap-2 p-2">
-        {conHoras && (
-          <span className="w-12 shrink-0 text-sm text-tinta-suave tabular-nums">{tarea.hora}</span>
-        )}
+      {conHora && <Hora tarea={tarea} />}
+      <span className="min-w-0 grow">
         <span
-          className={cn(
-            'min-w-0 grow text-base leading-6 wrap-anywhere',
-            estaHecha && 'text-tinta-suave',
-          )}
+          className={cn('block text-base leading-6 wrap-anywhere', estaHecha && 'text-tinta-suave')}
         >
           {nombrarTarea(tarea, departamento)}
         </span>
+        <PrimeraNota tarea={tarea} />
+      </span>
+      <CaraOCambiarDia tarea={tarea}>
         {departamento === 'coordinacion' && <CaraDelAgente tarea={tarea} tamanio="minimo" />}
+      </CaraOCambiarDia>
+      <span className="relative z-10">
         <CuadroDeMarcar
           esRedondo
           aria-label={leerEnVozAlta(tarea, departamento)}
           checked={estaHecha}
           onChange={() => alMarcar(tarea)}
         />
-      </label>
-      {!estaHecha && <BotonDeCambiarDia tarea={tarea} />}
+      </span>
     </li>
   );
 }

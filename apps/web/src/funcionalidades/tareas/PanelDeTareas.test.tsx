@@ -104,6 +104,43 @@ describe('el día de hoy', () => {
   });
 });
 
+const conNotas = (texto: string, datos = {}) => ({
+  ...crear(texto, datos),
+  notas: `\n${texto}: primera\nsegunda`,
+});
+
+describe('cada fila', () => {
+  it('lleva el inicio y el fin, o «sin hora»', () => {
+    pintar([
+      crear('Regar', { hora: '08:00' }),
+      crear('Clase', { hora: '17:00', duracion: 60 }),
+      crear('Barrer'),
+    ]);
+    const filas = within(buscarBloque('Después')).getAllByRole('listitem');
+
+    expect(filas[0]).toHaveTextContent(/^17:00a 18:00Clase/);
+    expect(filas[1]).toHaveTextContent(/^–sin horaBarrer/);
+  });
+
+  it('enseña la primera línea de las notas, salvo de lo discreto', () => {
+    pintar([conNotas('Regar'), conNotas('Dentista', { departamento: 'salud', hora: '18:00' })]);
+
+    expect(screen.getByText('Regar: primera')).toBeVisible();
+    expect(screen.queryByText(/segunda|Dentista/)).toBeNull();
+  });
+});
+
+describe('lo siguiente, si tiene fin', () => {
+  it.each([
+    ['11:00', 'Ahora, hasta las 13:00'],
+    ['17:00', '17:00 a 19:00'],
+  ])('a las 12:00, lo de las %s pone «%s»', (hora, texto) => {
+    pintar([crear('Clase', { hora, duracion: 120 })]);
+
+    expect(within(buscarBloque('Lo siguiente')).getByText(texto)).toBeVisible();
+  });
+});
+
 describe('lo hecho', () => {
   it('va plegado, con su cuenta, y se deshace quitando el tic', async () => {
     const usuaria = pintar([crear('Regar'), crear('Fregar', {}, HOY)]);

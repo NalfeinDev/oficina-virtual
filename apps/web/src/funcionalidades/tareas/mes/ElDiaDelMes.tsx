@@ -8,16 +8,17 @@ import { useNoPerderElFoco } from '../useNoPerderElFoco';
 interface PropiedadesElDiaDelMes {
   dia: string;
   hoy: string;
+  hora: string;
   tareas: Tarea[];
 }
 
-export function ElDiaDelMes({ dia, hoy, tareas }: PropiedadesElDiaDelMes) {
+export function ElDiaDelMes({ dia, hoy, hora, tareas }: PropiedadesElDiaDelMes) {
   const marcado = useMarcarTareas();
   const contenedor = useNoPerderElFoco();
 
   return (
     <ContextoDelPanel
-      value={{ departamento: 'coordinacion', hoy, alApuntar: () => {}, ...marcado }}
+      value={{ departamento: 'coordinacion', hoy, hora, alApuntar: () => {}, ...marcado }}
     >
       <section
         aria-labelledby="dia-del-mes"

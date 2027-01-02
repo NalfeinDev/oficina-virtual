@@ -38,7 +38,7 @@ export function DiaDeLaSemana({
         aria-label={`${redactarFechaEntera(dia)}: ${nombres || 'nada'}`}
         onClick={alPulsar}
         className={cn(
-          'group flex w-full cursor-pointer flex-col items-center gap-1 rounded-pequenio border-2 border-transparent py-2 outline-principal transition-colors not-aria-pressed:hover:bg-campo focus-visible:outline-3 focus-visible:outline-offset-2 aria-pressed:bg-principal aria-pressed:text-superficie aria-[current=date]:border-principal motion-reduce:transition-none',
+          'group flex w-full cursor-pointer flex-col items-center gap-1 rounded-pequenio border-2 border-transparent py-2 outline-principal transition-colors not-aria-pressed:hover:bg-campo-encima focus-visible:outline-3 focus-visible:outline-offset-2 aria-pressed:bg-principal aria-pressed:text-superficie aria-[current=date]:border-principal motion-reduce:transition-none',
           ILUMINADO,
         )}
       >

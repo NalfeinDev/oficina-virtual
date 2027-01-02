@@ -12,6 +12,7 @@ export function crearTarea(nueva: TareaNueva): Tarea {
     repiteDesde: nueva.repeticion && nueva.dia,
     vieneDe: undefined,
     sinDias: [],
+    notas: '',
   };
 }
 

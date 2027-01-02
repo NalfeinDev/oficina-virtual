@@ -22,7 +22,7 @@ export function BotonDeCambiarDia({ tarea, className }: PropiedadesBotonDeCambia
       variant="suave"
       aria-label={`Cambiar día: ${nombrarTarea(tarea, departamento)}`}
       title="Cambiar día"
-      className={cn('w-11 rounded-pequenio px-0 text-tinta-suave', className)}
+      className={cn('size-8 min-h-8 rounded-minimo px-0', className)}
       onClick={() => alCambiarDia(tarea)}
     >
       <CalendarDays aria-hidden className="size-5" />

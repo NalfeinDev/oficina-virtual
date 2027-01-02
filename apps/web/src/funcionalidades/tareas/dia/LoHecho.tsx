@@ -23,7 +23,7 @@ export function LoHecho({ tareas, cuantas, total, esDeHoy }: PropiedadesLoHecho)
       <button
         type="button"
         aria-expanded={estaAbierto}
-        className="group -mx-2 flex min-h-toque cursor-pointer flex-col justify-center gap-2 rounded-pequenio p-2 text-left text-base leading-6 outline-principal hover:bg-campo focus-visible:outline-3 focus-visible:-outline-offset-3"
+        className="group -mx-2 flex min-h-toque cursor-pointer flex-col justify-center gap-2 rounded-pequenio p-2 text-left text-base leading-6 outline-principal hover:bg-campo-encima focus-visible:outline-3 focus-visible:-outline-offset-3"
         onClick={() => setEstaAbierto(!estaAbierto)}
       >
         <span className="flex w-full items-center justify-between">

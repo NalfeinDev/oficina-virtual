@@ -16,7 +16,7 @@ import { ElegirAgentes } from './ElegirAgentes';
 import { Mes } from './Mes';
 
 export function PaginaDelMes() {
-  const { tareas, hoy } = useTareasDelPanel('coordinacion');
+  const { tareas, hoy, hora } = useTareasDelPanel('coordinacion');
   const [parametros, setParametros] = useSearchParams();
   const [agentes, setAgentes] = useState<Departamento[]>([]);
   const { dia, desde } = leerDireccionDelMes(parametros, hoy);
@@ -42,7 +42,7 @@ export function PaginaDelMes() {
             <ElegirAgentes elegidos={agentes} alElegir={setAgentes} />
             <div className="flex flex-col gap-6 lateral:flex-row lateral:items-start lateral:gap-8">
               <Mes dias={dias} tareas={aLaVista} hoy={hoy} elegido={dia} alElegir={elegir} />
-              <ElDiaDelMes dia={dia} hoy={hoy} tareas={aLaVista} />
+              <ElDiaDelMes dia={dia} hoy={hoy} hora={hora} tareas={aLaVista} />
             </div>
           </div>
         </div>

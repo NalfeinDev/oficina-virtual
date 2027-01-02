@@ -12,8 +12,13 @@ import { LoQueSePaso } from './LoQueSePaso';
 import { LoSiguiente } from './LoSiguiente';
 
 export function ElDiaElegido({ tareas, dia }: { tareas: Tarea[]; dia: string }) {
-  const { departamento, hoy, celebrando } = use(ContextoDelPanel);
-  const { pendientes, pasadas, hechas, cuantasHechas } = pedirElDia(tareas, dia, hoy, celebrando);
+  const { departamento, hoy, hora, celebrando } = use(ContextoDelPanel);
+  const { pendientes, pasadas, hechas, cuantasHechas } = pedirElDia(
+    tareas,
+    dia,
+    { dia: hoy, hora },
+    celebrando,
+  );
   const [siguiente, ...despues] = pendientes;
   const estaVacio = !siguiente && pasadas.length === 0 && cuantasHechas === 0;
 

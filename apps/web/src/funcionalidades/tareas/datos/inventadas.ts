@@ -12,6 +12,7 @@ interface Inventada {
   duracion?: number;
   repeticion?: Repeticion;
   hecha?: true;
+  notas?: string;
 }
 
 const INVENTADAS: Inventada[] = [
@@ -23,8 +24,22 @@ const INVENTADAS: Inventada[] = [
     repeticion: 'semana',
   },
   { de: 'correo', texto: 'Contestar el correo de la biblioteca', en: 0, hecha: true },
-  { de: 'estudios', texto: 'Repasar los apuntes del tema 3', en: 0, hora: '12:30', duracion: 90 },
-  { de: 'salud', texto: 'Dentista', en: 0, hora: '17:00', duracion: 60 },
+  {
+    de: 'estudios',
+    texto: 'Repasar los apuntes del tema 3',
+    en: 0,
+    hora: '12:30',
+    duracion: 90,
+    notas: 'Solo los esquemas de las páginas 40 a 52.\nLuego, los ejercicios.',
+  },
+  {
+    de: 'salud',
+    texto: 'Dentista',
+    en: 0,
+    hora: '17:00',
+    duracion: 60,
+    notas: 'Llevar la radiografía.',
+  },
   {
     de: 'mascota',
     texto: 'Paseo largo con Pluto',
@@ -63,9 +78,9 @@ const INVENTADAS: Inventada[] = [
 ];
 
 export function crearTareasInventadas(hoy: string): Tarea[] {
-  return INVENTADAS.map(({ de, texto, en, hora, duracion, repeticion, hecha }) => {
+  return INVENTADAS.map(({ de, texto, en, hora, duracion, repeticion, hecha, notas = '' }) => {
     const dia = en === undefined ? undefined : sumarDias(hoy, en);
     const tarea = crearTarea({ texto, departamento: de, dia, hora, duracion, repeticion });
-    return { ...tarea, hechaEl: hecha && dia };
+    return { ...tarea, notas, hechaEl: hecha && dia };
   });
 }

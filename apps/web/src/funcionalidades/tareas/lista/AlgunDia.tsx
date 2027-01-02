@@ -20,7 +20,7 @@ export function AlgunDia({ tareas, alVolver }: { tareas: Tarea[]; alVolver: () =
         <PorPaginas
           etiqueta="Páginas de Algún día"
           tareas={sinDia}
-          renderPagina={(pagina) => <ListaDeTareas tareas={pagina} />}
+          renderPagina={(pagina) => <ListaDeTareas tareas={pagina} conHora={false} />}
         />
       )}
     </>

@@ -20,7 +20,7 @@ export function ElegirAgente({ elegido, alElegir }: PropiedadesElegirAgente) {
           aria-label={`${FICHAS_DE_DEPARTAMENTOS[id].avatar}, ${FICHAS_DE_DEPARTAMENTOS[id].nombre}`}
           title={FICHAS_DE_DEPARTAMENTOS[id].nombre}
           onClick={() => alElegir({ departamento: id })}
-          className="flex cursor-pointer flex-col items-center gap-1 rounded-medio border border-transparent py-2 text-base leading-6 outline-principal hover:bg-campo focus-visible:outline-3 focus-visible:-outline-offset-3 aria-pressed:border-principal aria-pressed:bg-principal-suave"
+          className="flex cursor-pointer flex-col items-center gap-1 rounded-medio border border-transparent py-2 text-base leading-6 outline-principal hover:bg-campo-encima focus-visible:outline-3 focus-visible:-outline-offset-3 aria-pressed:border-principal aria-pressed:bg-principal-suave"
         >
           <Retrato de={id} tamanio="pequenio" />
           {FICHAS_DE_DEPARTAMENTOS[id].avatar}

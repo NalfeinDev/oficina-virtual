@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Tarea, TareaNueva } from '../tarea';
 import { completar, crearTarea, dejarPara, deshacer } from './cambios';
+import { estaEnMarcha } from './en-marcha';
 import { pedirElDia, pedirLasDeAlgunDia, pedirLasDelDia, pedirLasProximas } from './repartir';
 import { calcularSiguiente } from './repetir';
 
@@ -101,7 +102,7 @@ describe('el reparto', () => {
   ];
 
   const pedir = (dia: string) => {
-    const { pendientes, pasadas, hechas, cuantasHechas } = pedirElDia(tareas, dia, HOY);
+    const { pendientes, pasadas, hechas, cuantasHechas } = pedirElDia(tareas, dia, AHORA);
     return [leerTextos(pendientes), leerTextos(pasadas), leerTextos(hechas), cuantasHechas];
   };
 
@@ -122,7 +123,7 @@ describe('el reparto', () => {
   it('la que se está celebrando sigue en su sitio, pero ya cuenta como hecha', () => {
     const reciente = { ...crear({ texto: 'recién hecha' }), hechaEl: HOY };
 
-    expect(pedirElDia([reciente], HOY, HOY, reciente.id)).toEqual({
+    expect(pedirElDia([reciente], HOY, AHORA, reciente.id)).toEqual({
       pendientes: [reciente],
       pasadas: [],
       hechas: [],
@@ -135,5 +136,37 @@ describe('el reparto', () => {
     expect(leerTextos(pedirLasDeAlgunDia(tareas))).toEqual(['algún día']);
     expect(leerTextos(pedirLasDelDia(tareas, '2026-12-31'))).toEqual(['del jueves']);
     expect(leerTextos(pedirLasDelDia(tareas, '2027-01-01'))).toEqual([]);
+  });
+});
+
+describe('lo que ya ha empezado', () => {
+  const MEDIANOCHE = { dia: HOY, hora: '00:30' };
+  const fiesta = {
+    ...crear({ texto: 'fiesta', dia: '2027-01-01', hora: '22:00' }),
+    duracion: 180,
+  };
+
+  it.each([
+    ['2027-01-01', '21:59', false],
+    ['2027-01-01', '22:00', true],
+    [HOY, '00:59', true],
+    [HOY, '01:00', false],
+    ['2027-01-03', '00:30', false],
+  ])('el %s a las %s: %s', (dia, hora, enMarcha) => {
+    expect(estaEnMarcha(fiesta, { dia, hora })).toBe(enMarcha);
+  });
+
+  it('sin hora de fin, o ya hecha, no está en marcha', () => {
+    expect(estaEnMarcha({ ...fiesta, duracion: undefined }, MEDIANOCHE)).toBe(false);
+    expect(estaEnMarcha({ ...fiesta, hechaEl: HOY }, MEDIANOCHE)).toBe(false);
+  });
+
+  it('si empezó ayer y sigue, es de hoy y no se ha quedado', () => {
+    expect(
+      pedirElDia([crear({ texto: 'a las 9', hora: '09:00' }), fiesta], HOY, MEDIANOCHE),
+    ).toMatchObject({
+      pendientes: [fiesta, { texto: 'a las 9' }],
+      pasadas: [],
+    });
   });
 });

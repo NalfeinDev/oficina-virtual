@@ -19,7 +19,10 @@ export function CuadroDeMarcar({ esRedondo = false, ...propiedades }: Propiedade
       />
       <Check
         aria-hidden
-        className="pointer-events-none absolute inset-0 m-auto hidden size-4 text-superficie peer-checked:block"
+        className={cn(
+          'pointer-events-none absolute inset-0 m-auto hidden size-4 text-borde-campo peer-checked:block peer-checked:text-superficie',
+          esRedondo && 'peer-hover:block',
+        )}
       />
     </span>
   );
