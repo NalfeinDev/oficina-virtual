@@ -82,6 +82,10 @@ export const FICHAS_DE_ERROR = {
     estado: HttpStatus.NOT_FOUND,
     mensaje: 'Esto ya no está. Puede que se haya cerrado desde otro sitio.',
   },
+  DEMASIADAS_TAREAS: {
+    estado: HttpStatus.CONFLICT,
+    mensaje: 'Ya no caben más tareas. Borra alguna que no necesites y vuelve a intentarlo.',
+  },
   DEMASIADOS_INTENTOS: {
     estado: HttpStatus.TOO_MANY_REQUESTS,
     mensaje: 'Demasiados intentos seguidos. Espera un poco y vuelve a probar.',

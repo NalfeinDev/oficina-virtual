@@ -32,8 +32,28 @@ export class Navegador {
     return this.#pedir('delete', ruta);
   }
 
-  async #pedir(metodo: Metodo, ruta: string, cuerpo?: object): Promise<Response> {
-    const peticion = request(this.#aplicacion.getHttpServer())[metodo](`/api/acceso${ruta}`);
+  leerDe(ruta: string): Promise<Response> {
+    return this.#pedirA('get', ruta);
+  }
+
+  enviarA(ruta: string, cuerpo: object): Promise<Response> {
+    return this.#pedirA('post', ruta, cuerpo);
+  }
+
+  cambiarEn(ruta: string, cuerpo: object): Promise<Response> {
+    return this.#pedirA('put', ruta, cuerpo);
+  }
+
+  borrarDe(ruta: string): Promise<Response> {
+    return this.#pedirA('delete', ruta);
+  }
+
+  #pedir(metodo: Metodo, ruta: string, cuerpo?: object): Promise<Response> {
+    return this.#pedirA(metodo, `/acceso${ruta}`, cuerpo);
+  }
+
+  async #pedirA(metodo: Metodo, ruta: string, cuerpo?: object): Promise<Response> {
+    const peticion = request(this.#aplicacion.getHttpServer())[metodo](`/api${ruta}`);
     const respuesta = await peticion
       .set('Origin', ORIGEN)
       .set('X-Forwarded-For', this.#ip)

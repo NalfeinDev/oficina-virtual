@@ -80,7 +80,7 @@ prueba(
     await expect(page.getByRole('heading', { name: 'Firefox en Linux' })).toBeFocused();
     await expect(page.getByText('No pide el código')).toBeVisible();
     await revisar(page);
-    await page.getByRole('link', { name: 'Volver a Seguridad' }).click();
+    await page.getByRole('link', { name: 'Volver a Configuración' }).click();
 
     await pulsar(page, 'Cerrar la sesión de Firefox en Linux');
     await expect(page.getByRole('alertdialog')).toContainText(

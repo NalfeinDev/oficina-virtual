@@ -4,7 +4,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './app/App';
+import { seguirElTema } from './compartido/tema/tema';
 import './estilos/tema.css';
+
+seguirElTema();
 
 const raiz = document.getElementById('raiz');
 if (!raiz) throw new Error('Falta el elemento #raiz en index.html');

@@ -1,9 +1,9 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
-export async function buscarFallosDeAccesibilidad(page: Page) {
+export async function buscarFallosDeAccesibilidad(page: Page, reglasQueNoTocan: string[] = []) {
   await esperarALasAnimaciones(page);
-  const { violations } = await new AxeBuilder({ page }).analyze();
+  const { violations } = await new AxeBuilder({ page }).disableRules(reglasQueNoTocan).analyze();
   return violations;
 }
 

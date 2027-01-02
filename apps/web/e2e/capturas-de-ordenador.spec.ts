@@ -11,6 +11,12 @@ import { olvidarIntentos } from './apoyo/intentos.js';
 import { leerLaClave } from './apoyo/primer-codigo.js';
 import { prueba } from './apoyo/prueba.js';
 import { buscarRotulo, esperarQuieta } from './apoyo/rotulos.js';
+import {
+  guardarUnDiaCualquiera,
+  MEDIODIA,
+  TAREA_DE_LA_FICHA,
+  vaciarLasTareas,
+} from './apoyo/tareas.js';
 
 const TAMANIOS = [
   { width: 1440, height: 900 },
@@ -111,6 +117,8 @@ prueba('en ordenador, las pantallas de cada cambio siguen como se aprobaron', as
 });
 
 prueba('en ordenador, la oficina y sus avisos siguen como se aprobaron', async ({ page }) => {
+  await page.clock.setFixedTime(MEDIODIA);
+  await vaciarLasTareas();
   await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
   await page.goto('/');
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
@@ -127,4 +135,21 @@ prueba('en ordenador, la oficina y sus avisos siguen como se aprobaron', async (
   await volverALaPestana(page);
   await expect(page.getByRole('dialog')).toBeVisible();
   await comparar(page, 'sesion-caducada');
+});
+
+prueba('en ordenador, las tareas, su ficha y el mes siguen como se aprobaron', async ({ page }) => {
+  await page.clock.setFixedTime(MEDIODIA);
+  const cuenta = await crearCuenta();
+  await vaciarLasTareas();
+  await guardarUnDiaCualquiera(cuenta);
+  await page.context().addCookies([prepararCookieDeSesion(cuenta)]);
+  await page.goto('/coordinacion');
+  await expect(page.getByRole('button', { name: /^Hecha: Regar/ }).first()).toBeVisible();
+  await comparar(page, 'tareas');
+  await page.goto(`/coordinacion?tarea=${TAREA_DE_LA_FICHA}`);
+  await expect(page.getByRole('region', { name: 'La tarea' })).toBeVisible();
+  await comparar(page, 'tarea-ficha');
+  await page.goto('/calendario');
+  await expect(page.getByRole('gridcell', { name: /Regar/ }).first()).toBeVisible();
+  await comparar(page, 'calendario');
 });

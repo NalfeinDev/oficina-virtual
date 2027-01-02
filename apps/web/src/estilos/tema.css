@@ -4,6 +4,7 @@
 @import '@fontsource/nunito/latin-700.css';
 @import '@fontsource/nunito/latin-800.css';
 
+@custom-variant dark (&:where([data-tema='oscuro'], [data-tema='oscuro'] *));
 @custom-variant justo (@media (max-height: 50rem));
 @custom-variant tactil (@media (hover: none) and (pointer: coarse));
 @custom-variant bajo (@media (max-height: 30rem));
@@ -26,6 +27,8 @@
   --color-superficie: #fffdf9;
   --color-tinta: #3b3129;
   --color-tinta-suave: #6b5d51;
+  --color-ejemplo: #78706a;
+  --color-elevada: #ffffff;
   --color-apagado: #e9e0d5;
   --color-principal: #5b41b8;
   --color-principal-encima: #4c34a0;
@@ -71,7 +74,11 @@
   --animate-aclarar: aclarar 800ms ease-in-out both;
   --animate-agitar: agitar 360ms ease-in-out;
   --animate-desplegar: desplegar 180ms ease-out;
+  --animate-celebrar: celebrar 600ms ease-out;
+  --animate-irse: irse 300ms 300ms ease-in both;
+  --animate-contar: contar 600ms ease-out;
   --animate-cursor: cursor 1s steps(1) infinite;
+  --animate-brillar: brillar 1600ms ease-in-out infinite;
 
   @keyframes aparecer {
     from {
@@ -102,6 +109,46 @@
     from {
       grid-template-rows: 0fr;
       opacity: 0;
+    }
+  }
+
+  @keyframes celebrar {
+    30% {
+      transform: translateY(-0.5rem) rotate(-8deg);
+    }
+
+    60% {
+      transform: rotate(6deg);
+    }
+
+    80% {
+      transform: translateY(-0.25rem);
+    }
+  }
+
+  @keyframes irse {
+    from {
+      max-height: 8rem;
+    }
+
+    to {
+      min-height: 0;
+      max-height: 0;
+      padding-block: 0;
+      opacity: 0;
+      overflow: hidden;
+    }
+  }
+
+  @keyframes contar {
+    40% {
+      scale: 1.3;
+    }
+  }
+
+  @keyframes brillar {
+    50% {
+      opacity: 0.5;
     }
   }
 
@@ -181,7 +228,7 @@
   --color-campo: #fffdf9;
   --color-campo-encima: #f6f2fd;
 
-  @media (prefers-color-scheme: dark) {
+  :root[data-tema='oscuro'] & {
     --color-pared: #2a2f4a;
     --color-superficie: #383a5a;
     --color-campo: #1c1d33;
@@ -189,6 +236,8 @@
     --color-borde-campo: #a39ec4;
     --color-tinta: #f6efe6;
     --color-tinta-suave: #cdc6dc;
+    --color-ejemplo: #a8a3be;
+    --color-elevada: #3f4165;
     --color-apagado: #4d4d70;
     --color-principal: #b9a6f7;
     --color-principal-encima: #c9bafa;
@@ -197,6 +246,45 @@
     --color-peligro: #ffb0a6;
     --color-confirmado: #8fdcae;
     --color-filo: rgb(255 255 255 / 0.24);
+  }
+}
+
+@utility sobre-color {
+  --color-superficie: #fffdf9;
+  --color-confirmado: #1f6b42;
+  --color-tinta: #3b3129;
+  --color-tinta-suave: #51463c;
+  --color-principal: #5b41b8;
+  --color-principal-pulsado: #3d2985;
+  --color-principal-suave: #eee9fb;
+  color: var(--color-tinta);
+}
+
+@utility barra-al-pasar {
+  scrollbar-color: transparent transparent;
+  scrollbar-width: thin;
+
+  &:hover,
+  &:focus-within {
+    scrollbar-color: color-mix(in srgb, var(--color-tinta) 30%, transparent) transparent;
+  }
+}
+
+@utility se-desvanece {
+  --arriba: 0rem;
+  --abajo: 0rem;
+  mask-image: linear-gradient(
+    transparent,
+    #000000 var(--arriba) calc(100% - var(--abajo)),
+    transparent
+  );
+
+  &[data-arriba] {
+    --arriba: 1.5rem;
+  }
+
+  &[data-abajo] {
+    --abajo: 2rem;
   }
 }
 

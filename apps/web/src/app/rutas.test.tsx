@@ -1,5 +1,9 @@
+import { leerDia } from '@oficina/contratos/comun/dias';
+import { guardar } from '../pruebas/guardadas-de-prueba';
+import { crear } from '../pruebas/tareas-de-prueba';
+import { oficinaSimulada } from '../pruebas/tareas-simuladas';
 import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -53,6 +57,19 @@ describe('dirección de cada departamento', () => {
     expect(buscarElegido()).toBe('Gastos y ahorro');
 
     expect(screen.getByRole('figure', { name: /nueve zonas/ })).toBe(figura);
+  });
+
+  it('Esc en la ficha de una tarea vuelve a su lista, sin salir del departamento', async () => {
+    const usuaria = userEvent.setup();
+    const hoy = leerDia(new Date());
+    oficinaSimulada.guardadas = guardar(crear('Repasar los apuntes', { dia: hoy }));
+    const enrutador = await abrir('/coordinacion');
+    await usuaria.click(await screen.findByRole('button', { name: 'Repasar los apuntes' }));
+    expect(enrutador.state.location.search).toMatch(/^\?tarea=/);
+
+    await usuaria.keyboard('{Escape}');
+    await waitFor(() => expect(enrutador.state.location.search).toBe(''));
+    expect(enrutador.state.location.pathname).toBe('/coordinacion');
   });
 
   it.each([

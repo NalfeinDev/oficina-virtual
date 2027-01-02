@@ -1,5 +1,10 @@
 html {
+  color-scheme: light;
   background: var(--arranque-pared);
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
 }
 
 body {
@@ -67,11 +72,9 @@ body {
   }
 }
 
-@media (prefers-color-scheme: dark) {
-  .arranque div {
-    background: color-mix(in srgb, var(--arranque-superficie) 80%, transparent);
-    border-color: rgb(255 255 255 / 0.24);
-  }
+:root[data-tema='oscuro'] .arranque div {
+  background: color-mix(in srgb, var(--arranque-superficie) 80%, transparent);
+  border-color: rgb(255 255 255 / 0.24);
 }
 
 @media (prefers-reduced-motion: reduce) {

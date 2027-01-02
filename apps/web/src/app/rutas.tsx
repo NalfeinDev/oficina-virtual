@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router';
 
 import { cargarAparte } from '../compartido/trozos/cargar-aparte';
-import { ConIdentificacion } from '../configuracion/identificacion/ConIdentificacion';
+import { PaginaDelMesConEsqueleto } from '../funcionalidades/tareas/aparte';
 import { AbriendoLaOficina } from './AbriendoLaOficina';
 import { ConSesion } from './ConSesion';
 import { EntradaALaOficina } from './EntradaALaOficina';
@@ -29,6 +29,10 @@ const PaginaRestablecer = cargarAparte(
 
 const PaginaSesionCaducada = cargarAparte(
   async () => (await import('../acceso/caducada/PaginaSesionCaducada')).PaginaSesionCaducada,
+);
+
+const ConIdentificacion = cargarAparte(
+  async () => (await import('../configuracion/identificacion/ConIdentificacion')).ConIdentificacion,
 );
 
 const PaginaConfiguracion = cargarAparte(
@@ -99,6 +103,7 @@ export const rutas: RouteObject[] = [
             ],
           },
           { path: '/codigo-usado', Component: PaginaCodigoUsado },
+          { path: '/calendario', Component: PaginaDelMesConEsqueleto },
           { path: '/:departamento?', Component: PaginaOficina },
         ],
       },

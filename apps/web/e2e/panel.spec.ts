@@ -38,11 +38,11 @@ prueba('con el panel abierto se elige otra zona en la escena sin cerrarlo', asyn
   await expect(buscarPanel(page)).toHaveCSS('opacity', '1');
   await esperarQuieta(page);
 
-  const rotulo = await buscarRotulo(page, 'Clara').boundingBox();
-  if (!rotulo) throw new Error('El rótulo de Clara no está');
+  const rotulo = await buscarRotulo(page, 'Nora').boundingBox();
+  if (!rotulo) throw new Error('El rótulo de Nora no está');
   await page.mouse.click(rotulo.x + rotulo.width / 2, rotulo.y + rotulo.height / 2);
 
-  await expect(buscarPanel(page)).toHaveAccessibleName('Correo personal');
+  await expect(buscarPanel(page)).toHaveAccessibleName('Proyectos creativos');
   expect(await panel?.evaluate((elemento) => elemento.isConnected)).toBe(true);
   await expect(page.getByRole('application')).toBeFocused();
   await page.keyboard.press('Escape');
@@ -52,7 +52,7 @@ prueba('con el panel abierto se elige otra zona en la escena sin cerrarlo', asyn
 for (const [width, height] of [
   [1600, 900],
   [1000, 700],
-  [700, 900],
+  [900, 700],
 ] as const) {
   prueba(`en ${width} × ${height} el panel no tapa la zona elegida`, async ({ page }) => {
     await abrirOficina(page, width, height);
@@ -72,6 +72,8 @@ for (const [width, height] of [
   });
 }
 
+const PESOS_DE_LA_LETRA = [400, 500, 700, 800];
+
 prueba('la letra sale de la propia web', async ({ page }) => {
   const ajenas: string[] = [];
   const letras: string[] = [];
@@ -86,10 +88,10 @@ prueba('la letra sale de la propia web', async ({ page }) => {
   await expect(buscarPanel(page)).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
-  for (const peso of [400, 700, 800]) {
+  for (const peso of PESOS_DE_LA_LETRA) {
     expect(await page.evaluate((p) => document.fonts.check(`${p} 16px Nunito`), peso)).toBe(true);
   }
-  expect(new Set(letras).size).toBe(3);
+  expect(new Set(letras).size).toBe(PESOS_DE_LA_LETRA.length);
   expect(ajenas.filter((url) => !url.startsWith('data:') && !url.includes('/entrar'))).toEqual([]);
 });
 

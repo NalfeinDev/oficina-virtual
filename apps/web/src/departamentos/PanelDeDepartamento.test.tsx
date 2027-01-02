@@ -1,45 +1,53 @@
 import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http } from 'msw';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { expect, it, vi } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
-import { buscarRetratos } from '../pruebas/buscar-retratos';
-import { simularVentanaEstrecha } from '../pruebas/ventana-estrecha';
-import { FRASES_DE_LOS_AGENTES } from './frases';
+import { fallarCon } from '../pruebas/api-simulada';
+import { ConConsultas } from '../pruebas/con-consultas';
+import { servidorSimulado } from '../pruebas/servidor-simulado';
 import { PanelDeDepartamento } from './PanelDeDepartamento';
 
 function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
   const [elegido, setElegido] = useState<Departamento | undefined>(alEmpezar);
   return (
-    <>
-      <button type="button" onClick={() => setElegido('salud')}>
-        Ir a salud
-      </button>
-      <button type="button" onClick={() => setElegido('gastos')}>
-        Ir a gastos
-      </button>
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- hace de escena */}
-      <div role="application" tabIndex={0} onPointerUp={() => setElegido('hogar')} />
-      <PanelDeDepartamento elegido={elegido} alCerrar={() => setElegido(undefined)} />
-    </>
+    <MemoryRouter>
+      <ConConsultas>
+        <button type="button" onClick={() => setElegido('salud')}>
+          Ir a salud
+        </button>
+        <button type="button" onClick={() => setElegido('gastos')}>
+          Ir a gastos
+        </button>
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- hace de escena */}
+        <div role="application" tabIndex={0} onPointerUp={() => setElegido('hogar')} />
+        <PanelDeDepartamento elegido={elegido} alCerrar={() => setElegido(undefined)} />
+      </ConConsultas>
+    </MemoryRouter>
   );
 }
 
 const buscarPanel = () => screen.queryByRole('dialog');
 
-it.each(DEPARTAMENTOS)('el de %s dice su nombre, su agente, su frase y que está en obras', (id) => {
-  render(<Oficina alEmpezar={id} />);
-  const { nombre, avatar } = FICHAS_DE_DEPARTAMENTOS[id];
-  const panel = screen.getByRole('dialog', { name: nombre });
+it.each(DEPARTAMENTOS)(
+  'el de %s dice su nombre, saluda con su agente y deja apuntar',
+  async (id) => {
+    render(<Oficina alEmpezar={id} />);
+    const { nombre, avatar } = FICHAS_DE_DEPARTAMENTOS[id];
+    const panel = screen.getByRole('dialog', { name: nombre });
 
-  expect(panel).toHaveAccessibleDescription(`Con ${avatar}`);
-  expect(within(panel).getByText(`«${FRASES_DE_LOS_AGENTES[id]}»`)).toBeInTheDocument();
-  expect(within(panel).getByText('En obras.')).toBeInTheDocument();
-  expect(buscarRetratos(panel)).toEqual([avatar.toLowerCase()]);
-  expect(within(panel).getAllByRole('button')).toHaveLength(1);
-});
+    expect(
+      await within(panel).findByRole('textbox', { name: 'Apunta algo para hoy' }),
+    ).toBeVisible();
+    expect(panel).toHaveAccessibleDescription(
+      id === 'coordinacion' ? /^Hola, soy Kiro/ : new RegExp(`soy ${avatar} `),
+    );
+  },
+);
 
 it('sin departamento elegido no hay panel', () => {
   render(<Oficina />);
@@ -132,87 +140,12 @@ it('si cambia el departamento con el foco ya dentro del panel, el foco no se mue
   expect(cerrar).toHaveFocus();
 });
 
-const LARGO = { scrollHeight: 400 };
-const buscarTirador = () => screen.getByRole('button', { name: 'Ver el panel entero' });
-
-async function abrirCon({ scrollHeight }: { scrollHeight: number }) {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(private readonly avisar: () => void) {}
-      observe = () => this.avisar();
-      disconnect = () => {};
-    },
-  );
-  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(scrollHeight);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(200);
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(260);
-  HTMLElement.prototype.setPointerCapture = vi.fn<HTMLElement['setPointerCapture']>();
+it('si no cargan las tareas, queda su nombre y se dice', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  servidorSimulado.use(http.get('*/api/tareas', fallarCon('ERROR_INTERNO')));
   render(<Oficina alEmpezar="salud" />);
-  return screen.findByRole('dialog');
-}
-const arrastrar = (desde: number, hasta: number) => {
-  fireEvent.pointerDown(buscarTirador(), { clientY: desde, pointerId: 1 });
-  fireEvent.pointerMove(buscarTirador(), { clientY: hasta });
-};
-const soltar = (donde: number) => {
-  fireEvent.pointerUp(buscarTirador(), { clientY: donde });
-  fireEvent.click(buscarTirador());
-};
+  const panel = screen.getByRole('dialog', { name: 'Salud y bienestar' });
 
-describe('en el móvil, si el mensaje no cabe', () => {
-  beforeEach(simularVentanaEstrecha);
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
-  it('si cabe entero no hay tirador', async () => {
-    await abrirCon({ scrollHeight: 200 });
-
-    expect(screen.queryByRole('button', { name: 'Ver el panel entero' })).toBeNull();
-  });
-
-  it('se sube y se baja pulsando el tirador', async () => {
-    await abrirCon(LARGO);
-    const usuaria = userEvent.setup();
-
-    await usuaria.click(buscarTirador());
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'true');
-    await usuaria.click(buscarTirador());
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('sigue al dedo, y al soltarlo se queda arriba o abajo', async () => {
-    const panel = await abrirCon(LARGO);
-
-    arrastrar(500, 400);
-    expect(panel.style.maxHeight).toContain('360px');
-    soltar(400);
-    expect(panel.style.maxHeight).toBe('');
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'true');
-
-    arrastrar(100, 200);
-    soltar(200);
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('moverlo sin haberlo cogido no hace nada', async () => {
-    const panel = await abrirCon(LARGO);
-
-    fireEvent.pointerMove(buscarTirador(), { clientY: 100 });
-    fireEvent.pointerUp(buscarTirador(), { clientY: 100 });
-
-    expect(panel.style.maxHeight).toBe('');
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('al pasar a otro departamento vuelve a su altura', async () => {
-    await abrirCon(LARGO);
-    fireEvent.click(buscarTirador());
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ir a gastos' }));
-
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
-  });
+  expect(await within(panel).findByRole('alert')).toBeVisible();
+  expect(within(panel).getAllByText('Salud y bienestar')).toHaveLength(2);
 });

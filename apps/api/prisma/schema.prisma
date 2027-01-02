@@ -30,6 +30,8 @@ model Usuaria {
   enlaces             EnlaceUnUso[]
   accesosPendientes   AccesoPendiente[]
   auditoria           Auditoria[]
+  tareas              Tarea[]
+  palabrasAprendidas  PalabrasAprendidas?
 
   @@map("usuarias")
 }
@@ -226,4 +228,75 @@ model Auditoria {
   @@index([usuariaId, creadoEn])
   @@index([creadoEn])
   @@map("auditoria")
+}
+
+enum Departamento {
+  coordinacion
+  salud
+  estudios
+  correo
+  gestiones
+  hogar
+  gastos
+  creativos
+  mascota
+
+  @@map("departamento")
+}
+
+enum Repeticion {
+  dia
+  semana
+  mes
+  anio
+
+  @@map("repeticion")
+}
+
+model Tarea {
+  id                 String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  usuariaId          String       @map("usuaria_id") @db.Uuid
+  clave              String
+  serieId            String?      @map("serie_id") @db.Uuid
+  diaDeLaSerie       DateTime?    @map("dia_de_la_serie") @db.Date
+  textoCifrado       Bytes?       @map("texto_cifrado")
+  descripcionCifrada Bytes?       @map("descripcion_cifrada")
+  departamento       Departamento
+  dia                DateTime?    @db.Date
+  horaInicio         DateTime?    @map("hora_inicio") @db.Time(0)
+  horaFin            DateTime?    @map("hora_fin") @db.Time(0)
+  repeticion         Repeticion?
+  repiteDesde        DateTime?    @map("repite_desde") @db.Date
+  repiteHasta        DateTime?    @map("repite_hasta") @db.Date
+  diasDeLaSemana     Int[]        @default([]) @map("dias_de_la_semana") @db.SmallInt
+  porSemana          Boolean      @default(false) @map("por_semana")
+  apuntadaEl         DateTime     @map("apuntada_el") @db.Date
+  hechaEl            DateTime?    @map("hecha_el") @db.Date
+  hechaALas          DateTime?    @map("hecha_a_las") @db.Time(0)
+  estabaPara         DateTime?    @map("estaba_para") @db.Date
+  version            Int          @default(1)
+  borradaEn          DateTime?    @map("borrada_en") @db.Timestamptz(6)
+  creadoEn           DateTime     @default(now()) @map("creado_en") @db.Timestamptz(6)
+  actualizadoEn      DateTime     @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  usuaria      Usuaria @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+  serie        Tarea?  @relation("DiasDeLaSerie", fields: [usuariaId, serieId], references: [usuariaId, id], onDelete: Cascade)
+  diasSueltos  Tarea[] @relation("DiasDeLaSerie")
+
+  @@unique([usuariaId, clave])
+  @@unique([usuariaId, id])
+  @@index([usuariaId, serieId, diaDeLaSerie])
+  @@index([usuariaId, hechaEl])
+  @@index([borradaEn])
+  @@map("tareas")
+}
+
+model PalabrasAprendidas {
+  usuariaId        String   @id @map("usuaria_id") @db.Uuid
+  palabrasCifradas Bytes    @map("palabras_cifradas")
+  actualizadoEn    DateTime @default(now()) @updatedAt @map("actualizado_en") @db.Timestamptz(6)
+
+  usuaria Usuaria @relation(fields: [usuariaId], references: [id], onDelete: Cascade)
+
+  @@map("palabras_aprendidas")
 }

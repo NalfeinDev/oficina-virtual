@@ -76,6 +76,8 @@ async function guardar(tabla: (typeof TABLAS)[number], id: string, dato: DatoCif
   await base.query(orden, [id, dato]);
 }
 
+const enOrden = ({ tabla, campo }: { tabla: string; campo: string }) => `${tabla} ${campo}`;
+
 beforeAll(async () => {
   base = await conectarComo('oficina_app');
   migraciones = await conectarComo('oficina_migraciones');
@@ -114,14 +116,14 @@ afterAll(() => Promise.all([base.end(), migraciones.end()]));
 it('el comando conoce todas las columnas cifradas de la base', async () => {
   const { rows } = await base.query<{ tabla: string; campo: string }>(
     `SELECT table_name AS tabla, column_name AS campo FROM information_schema.columns
-     WHERE table_schema = 'public' AND column_name LIKE '%\\_cifrado' ORDER BY tabla, campo`,
+     WHERE table_schema = 'public' AND column_name LIKE '%\\_cifrad%' ORDER BY tabla, campo`,
   );
   const prisma = new PrismaService(leerEntorno(variables(CLAVE_1)));
 
   const conocidas = listarColumnasCifradas(prisma).map(({ tabla, campo }) => ({ tabla, campo }));
 
   expect(rows.length).toBeGreaterThan(0);
-  expect(conocidas.toSorted((una, otra) => una.tabla.localeCompare(otra.tabla))).toEqual(rows);
+  expect(conocidas.map(enOrden).toSorted()).toEqual(rows.map(enOrden).toSorted());
 });
 
 it('en la base no se lee, y tras cambiar la clave se conserva todo', async () => {

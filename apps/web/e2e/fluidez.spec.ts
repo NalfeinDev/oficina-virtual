@@ -67,6 +67,8 @@ prueba('mover la cámara no renderiza React ni recalcula las sombras', async ({ 
   await page.goto('/');
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
   await page.mouse.move(CENTRO.x, CENTRO.y);
+  await page.waitForResponse(/PaginaDelMes-.*\.js$/);
+  await page.waitForLoadState('networkidle');
   await esperarQuieta(page);
   const alAbrir = await leerTrabajo(page);
   expect(alAbrir.renderizados).toBeGreaterThan(0);

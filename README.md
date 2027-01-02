@@ -6,7 +6,7 @@ Una oficina virtual en 3D para organizar la vida personal de una sola persona. C
 
 ![La oficina vista desde arriba: nueve zonas de colores con muebles hechos con cubos, la cafetería y la sala de juegos al fondo y la lista de departamentos a la izquierda](imagenes/oficina.png)
 
-**Está en desarrollo.** Ya se entra con contraseña y código, y la oficina se puede recorrer, hecha con cubos. Los departamentos todavía no guardan nada, y no hay modelos ni personajes en 3D.
+**Está en desarrollo.** Ya se entra con contraseña y código, y la oficina se puede recorrer, hecha con cubos. Las tareas ya se guardan; lo demás de cada departamento, todavía no, y no hay modelos ni personajes en 3D.
 
 ## Qué se puede hacer ya
 
@@ -14,7 +14,8 @@ Una oficina virtual en 3D para organizar la vida personal de una sola persona. C
 - Entrar con contraseña y código, o con un código de recuperación si falta el móvil. Si se olvida la contraseña, se cambia con un enlace que llega por correo.
 - Gestionar el acceso en Configuración: ver desde dónde se ha entrado, cerrar sesiones, olvidar dispositivos, y cambiar la contraseña, el móvil o los códigos de recuperación.
 - Ver la oficina completa: nueve departamentos, cada uno con su color, sus muebles y su rótulo, y al fondo una cafetería y una sala de juegos.
-- Elegir un departamento con un clic en su zona o desde la lista. La cámara se acerca y se abre su panel, a la derecha o desde abajo según el ancho de la ventana. De momento solo presenta a su personaje y dice que está en obras.
+- Elegir un departamento con un clic en su zona o desde la lista. La cámara se acerca y se abre su panel, a la derecha o desde abajo según el ancho de la ventana. Dentro están sus tareas.
+- Apuntar tareas en una frase, con día, hora y repetición; hacerlas, moverlas arrastrando o sin arrastrar, y deshacer. Coordinación junta las de todos, y hay un calendario del mes.
 - Compartir o guardar la dirección de cada departamento, y usar atrás y adelante del navegador.
 - Seguir sin el 3D: si el navegador no puede dibujar la escena, un personaje lo explica y todo se abre desde la lista. Si falla una parte, el resto sigue funcionando.
 
@@ -182,6 +183,7 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm usuaria:alta`               | Crea la cuenta, o la rehace: manda la invitación por correo o enseña el enlace                                                                                             |
 | `pnpm clave:cambiar`              | Cifra de nuevo los datos sensibles con la clave más reciente                                                                                                               |
 | `pnpm sitios:actualizar`          | Descarga la base de sitios del mes, opcional                                                                                                                               |
+| `pnpm tareas:ejemplo`             | Pone tareas inventadas en una cuenta que aún no tiene ninguna, solo en desarrollo                                                                                          |
 | `pnpm correos:ejemplos`           | Manda a Mailpit un ejemplo de cada correo, solo en desarrollo                                                                                                              |
 | `pnpm generar`                    | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen                                                                                                     |
 | `pnpm verificar`                  | Ejecuta todas las comprobaciones, las pruebas y la compilación. Al acabar dice lo que ha tardado cada parte y las diez pruebas más lentas                                  |
@@ -240,6 +242,6 @@ Para una plataforma nueva bastan los pasos 2 a 5, con su huella añadida a las d
 
 ## Próximos pasos
 
-1. Tareas, notas y avisos en todos los departamentos.
+1. Notas, tableros y avisos en todos los departamentos.
 2. Los modelos y los personajes en 3D.
 3. Publicarla, y después lo propio de cada departamento.

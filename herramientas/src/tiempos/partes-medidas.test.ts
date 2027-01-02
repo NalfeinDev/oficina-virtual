@@ -60,6 +60,9 @@ describe('crearPartesMedidas', () => {
     await parte.ejecutar();
 
     expect(parte.despuesDe).toEqual(['Api']);
+    expect(vi.mocked(ejecutar).mock.calls[0]?.[1]).toContainEqual(
+      expect.stringMatching(/^--reporter=list,json,.*apuntar-repetidas\.ts$/),
+    );
     expect(vi.mocked(ejecutar).mock.calls[0]?.[2]).toEqual({
       variables: { CARRILES: '2', PLAYWRIGHT_JSON_OUTPUT_FILE: path.join(carpeta, '1.json') },
     });

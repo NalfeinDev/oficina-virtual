@@ -7,8 +7,11 @@ interface Consulta {
   where: Condicion;
 }
 
+const CLAVES_COMPUESTAS = new Set(['tipo_claveHash', 'usuariaId_clave']);
+
 const COMPARACIONES: Record<string, (valor: number, limite: number) => boolean> = {
   gt: (valor, limite) => valor > limite,
+  gte: (valor, limite) => valor >= limite,
   lt: (valor, limite) => valor < limite,
   lte: (valor, limite) => valor <= limite,
 };
@@ -71,6 +74,11 @@ export class TablaEnMemoria {
     return { count: encontradas.length };
   }
 
+  async update(consulta: Consulta & { data: Fila }) {
+    await this.updateMany(consulta);
+    return this.findUniqueOrThrow(consulta);
+  }
+
   async updateManyAndReturn(consulta: Consulta & { data: Fila }) {
     const encontradas = this.#buscar(consulta.where);
     await this.updateMany(consulta);
@@ -81,6 +89,12 @@ export class TablaEnMemoria {
     return [...Map.groupBy(this.#buscar(where), (fila) => fila[campo])].map(([valor, filas]) => ({
       [campo]: valor,
       _count: filas.length,
+      _max: {
+        diaDeLaSerie: filas
+          .map(({ diaDeLaSerie }) => diaDeLaSerie)
+          .toSorted(compararFechas)
+          .at(-1),
+      },
     }));
   }
 
@@ -127,6 +141,8 @@ export class BaseEnMemoria {
   readonly codigoRecuperacion = new TablaEnMemoria({ usadoEn: null });
   readonly intentoDeAcceso = new TablaEnMemoria({ fallos: 0, siguienteIntentoEn: null });
   readonly auditoria = new TablaEnMemoria();
+  readonly tarea = new TablaEnMemoria({ version: 1 });
+  readonly palabrasAprendidas = new TablaEnMemoria();
 
   async $transaction<T>(tarea: (transaccion: BaseEnMemoria) => Promise<T>): Promise<T> {
     const tablas = Object.values(this).filter((valor) => valor instanceof TablaEnMemoria);
@@ -148,12 +164,16 @@ export class BaseEnMemoria {
   onModuleDestroy(): void {}
 }
 
+function compararFechas(una: unknown, otra: unknown): number {
+  return Number(una) - Number(otra);
+}
+
 function cumple(fila: Fila, where: Condicion): boolean {
   return Object.entries(where).every(([campo, esperado]) => {
     if (campo === 'OR' && Array.isArray(esperado)) {
       return esperado.some((opcion) => cumple(fila, opcion));
     }
-    if (campo === 'tipo_claveHash' && esObjeto(esperado)) return cumple(fila, esperado);
+    if (CLAVES_COMPUESTAS.has(campo) && esObjeto(esperado)) return cumple(fila, esperado);
     if (!esObjeto(esperado)) return Object.is(fila[campo], esperado);
     if (Array.isArray(esperado['in'])) return esperado['in'].includes(fila[campo]);
     if (Array.isArray(esperado['notIn'])) return !esperado['notIn'].includes(fila[campo]);

@@ -135,7 +135,7 @@ describe('lo que se ve', () => {
       'Firefox en LinuxUsado ayer a las 9:05Cerrar',
       'Chrome en AndroidSin abrirOlvidar',
     ]);
-    expect(screen.getByRole('heading', { level: 1, name: 'Seguridad' })).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1, name: 'Configuración' })).toHaveFocus();
     expect(screen.getByRole('link', { name: 'Volver a la oficina' })).toHaveAttribute('href', '/');
     expect(screen.getByText('Lo que te hace falta para entrar.')).toBeVisible();
     expect(screen.getByText('Si algún dispositivo no te suena, ciérralo.')).toBeVisible();
@@ -218,7 +218,7 @@ describe('de 10 en 10', () => {
     const { enrutador } = pintarRutas('/configuracion?accesos=2');
 
     await userEvent.click(await screen.findByRole('link', { name: /^Firefox en Linux/ }));
-    await userEvent.click(await screen.findByRole('link', { name: 'Volver a Seguridad' }));
+    await userEvent.click(await screen.findByRole('link', { name: 'Volver a Configuración' }));
 
     expect(enrutador.state.location).toMatchObject({
       pathname: '/configuracion',
@@ -307,6 +307,13 @@ describe('la pantalla de un acceso', () => {
 
     await waitFor(() => expect(enrutador.state.location.pathname).toBe('/entrar'));
     expect(salidas).toHaveLength(1);
+  });
+
+  it('mientras se cierra lo dice', async () => {
+    simularEnvio('/salir', noResponder);
+    abrir(ESTE);
+    await pulsar('Cerrar sesión aquí');
+    expect(await screen.findByRole('button', { name: 'Cerrando…' })).toBeVisible();
   });
 
   it('en el actual, si no se puede cerrar lo dice ahí mismo', async () => {

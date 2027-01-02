@@ -11,12 +11,20 @@ export const prueba = pruebaBase.extend<{
   buzon: BuzonDeCorreo;
   politica: string[];
   paginas: void;
+  tema: void;
 }>({
   politica: [
     async ({ context }, usar, informe) => {
       const incumplimientos = await vigilarLaPolitica(context);
       await usar(incumplimientos);
       if (informe.status === informe.expectedStatus) expect(incumplimientos).toEqual([]);
+    },
+    { auto: true },
+  ],
+  tema: [
+    async ({ context }, usar) => {
+      await context.addInitScript(() => localStorage.setItem('tema', 'dispositivo'));
+      await usar();
     },
     { auto: true },
   ],

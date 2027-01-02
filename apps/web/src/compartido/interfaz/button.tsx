@@ -10,10 +10,14 @@ const buttonVariants = cva(
       variant: {
         principal:
           'min-h-control bg-principal text-lg text-superficie hover:bg-principal-encima focus-visible:outline-offset-3 active:bg-principal-pulsado data-disabled:not-aria-busy:bg-apagado data-disabled:not-aria-busy:text-tinta-suave',
+        compacto:
+          'min-h-11 bg-principal text-base text-superficie hover:bg-principal-encima focus-visible:outline-offset-2 active:bg-principal-pulsado',
         flotante:
           'min-h-toque bg-superficie text-base text-principal shadow-superficie dark:border dark:border-filo hover:bg-principal-suave focus-visible:outline-offset-2 data-disabled:text-tinta-suave',
         ligero:
           'min-h-11 text-base font-medium text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
+        contorno:
+          'min-h-11 border border-borde-campo text-base font-medium text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado aria-expanded:border-principal aria-expanded:bg-principal-suave aria-pressed:border-principal aria-pressed:bg-principal-suave',
         suave:
           'min-h-toque text-base text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
         fila: 'min-h-control text-base font-medium text-principal hover:bg-principal-suave focus-visible:-outline-offset-3 active:text-principal-pulsado data-disabled:text-tinta-suave',
@@ -24,6 +28,7 @@ const buttonVariants = cva(
         enCampo: 'min-w-toque rounded-medio px-2',
         fila: 'w-full shrink justify-start px-4 py-2 text-left',
         accion: 'px-4',
+        opcion: 'rounded-medio px-4',
         enLista: 'justify-start rounded-pequenio px-2',
       },
     },

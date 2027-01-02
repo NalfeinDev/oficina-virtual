@@ -1,15 +1,30 @@
-import { type ComponentType, lazy } from 'react';
+import { type ComponentType, lazy, useState } from 'react';
 
 import { traerTrozo } from './traer-trozo';
 
-export function cargarAparte(importar: () => Promise<ComponentType>): ComponentType {
-  const preparar = () => lazy(async () => ({ default: await traerTrozo(importar, olvidar) }));
-  const olvidar = () => {
-    Pagina = preparar();
-  };
-  let Pagina = preparar();
+type PaginaAparte<Propiedades> = ComponentType<Propiedades> & { adelantar: () => Promise<void> };
 
-  return function PaginaAparte() {
-    return <Pagina />;
+export function cargarAparte<Propiedades extends object>(
+  importar: () => Promise<ComponentType<Propiedades>>,
+): PaginaAparte<Propiedades> {
+  let yaTraida: ComponentType<Propiedades> | undefined;
+  const preparar = () =>
+    lazy<ComponentType<Propiedades>>(async () => ({
+      default: await traerTrozo(importar, olvidar),
+    }));
+  const olvidar = () => {
+    PorTraer = preparar();
   };
+  let PorTraer = preparar();
+
+  function Aparte(propiedades: Propiedades) {
+    const [Traida] = useState(() => yaTraida);
+    return Traida ? <Traida {...propiedades} /> : <PorTraer {...propiedades} />;
+  }
+
+  return Object.assign(Aparte, {
+    adelantar: async () => {
+      yaTraida = await importar();
+    },
+  });
 }

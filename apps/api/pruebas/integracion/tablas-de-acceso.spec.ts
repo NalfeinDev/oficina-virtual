@@ -194,7 +194,11 @@ describe('tablas de acceso', () => {
       SELECT id, '${HASH}', now() + interval '1 day' FROM ${SU_CUENTA};
       INSERT INTO codigos_recuperacion (usuaria_id, codigo_hash) SELECT id, '${HASH}' FROM ${SU_CUENTA};
       INSERT INTO auditoria (usuaria_id, accion, resultado)
-      SELECT id, 'entrar', 'correcto' FROM ${SU_CUENTA}`);
+      SELECT id, 'entrar', 'correcto' FROM ${SU_CUENTA};
+      INSERT INTO tareas (usuaria_id, clave, texto_cifrado, descripcion_cifrada, departamento, apuntada_el)
+      SELECT id, gen_random_uuid()::text, '\\x00', '\\x00', 'hogar', '2026-12-01' FROM ${SU_CUENTA};
+      INSERT INTO palabras_aprendidas (usuaria_id, palabras_cifradas)
+      SELECT id, '\\x00' FROM ${SU_CUENTA}`);
 
     const { rows: tablas } = await migraciones.query<{ tabla: string }>(`
       SELECT table_name AS tabla FROM information_schema.columns
@@ -209,10 +213,10 @@ describe('tablas de acceso', () => {
       }
       return totales;
     };
-    expect(await contar()).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(await contar()).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1]);
 
     await migraciones.query('DELETE FROM usuarias WHERE id = $1', [usuariaId]);
 
-    expect(await contar()).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(await contar()).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
   });
 });

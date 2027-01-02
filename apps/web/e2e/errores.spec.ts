@@ -5,7 +5,7 @@ import { perderElDibujo } from './apoyo/dibujo.js';
 import { pruebaConSesion as prueba } from './apoyo/prueba.js';
 import { buscarRotulo, esperarQuieta } from './apoyo/rotulos.js';
 
-const buscarAviso = (page: Page) => page.getByRole('alert');
+const buscarAviso = (page: Page) => page.getByRole('alert').filter({ hasText: /./ });
 
 function quitarWebGL() {
   HTMLCanvasElement.prototype.getContext = () => null;

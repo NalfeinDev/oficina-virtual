@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode, Suspense } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
+import { cargarAparte } from '../trozos/cargar-aparte';
 import { LimiteDeError } from './LimiteDeError';
 
 let estaRoto: boolean;
@@ -63,4 +65,33 @@ it('si el foco estaba en otro sitio, no se mueve', () => {
 
   expect(buscarBoton('Reintentar')).toBeVisible();
   expect(buscarBoton('Vecina')).toHaveFocus();
+});
+
+it('si lo que falta es un trozo sin descargar, al reintentar lo vuelve a pedir', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(() => Promise.reject(new TypeError('sin conexión'))),
+  );
+  const importar = vi.fn<() => Promise<() => ReactNode>>();
+  importar.mockRejectedValueOnce(new TypeError('sin conexión'));
+  importar.mockResolvedValueOnce(() => <p>Ya está aquí</p>);
+  const Aparte = cargarAparte(importar);
+  render(
+    <LimiteDeError
+      renderAlternativa={(alPulsar) => (
+        <button type="button" onClick={alPulsar}>
+          Reintentar
+        </button>
+      )}
+    >
+      <Suspense>
+        <Aparte />
+      </Suspense>
+    </LimiteDeError>,
+  );
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
+
+  expect(await screen.findByText('Ya está aquí')).toBeVisible();
 });

@@ -24,7 +24,7 @@ export function Rotulos({ contenedor, elegido, estaLaListaAbierta = false }: Pro
         <div
           key={lugar.id}
           data-elegido={lugar.id === elegido || undefined}
-          className="group invisible absolute top-0 left-0 text-center whitespace-nowrap text-tinta will-change-transform data-formato:visible"
+          className="sobre-cristal group invisible absolute top-0 left-0 text-center whitespace-nowrap text-tinta will-change-transform data-formato:visible"
         >
           {lugar.avatar ? <RotuloDeDepartamento {...lugar} /> : <RotuloDiscreto {...lugar} />}
         </div>
@@ -43,5 +43,9 @@ function RotuloDeDepartamento({ avatar, nombre }: LugarConRotulo) {
 }
 
 function RotuloDiscreto({ nombre }: LugarConRotulo) {
-  return <p className="rounded-minimo bg-superficie/50 px-1 text-xs leading-5">{nombre}</p>;
+  return (
+    <p className="rounded-minimo bg-superficie/50 dark:bg-superficie/90 px-1 text-xs leading-5">
+      {nombre}
+    </p>
+  );
 }

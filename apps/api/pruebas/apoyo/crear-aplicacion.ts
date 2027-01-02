@@ -14,6 +14,7 @@ import { PrismaService } from '../../src/infraestructura/prisma/prisma.service.j
 import { crearRegistro, REGISTRO } from '../../src/infraestructura/registros/registro.js';
 import { SitiosTarea } from '../../src/infraestructura/sitios/sitios.tarea.js';
 import { LimpiezaTarea } from '../../src/modulos/acceso/limpieza.tarea.js';
+import { LimpiezaDeTareasTarea } from '../../src/modulos/tareas/limpieza-de-tareas.tarea.js';
 import { BuzonDePruebas } from './buzon-de-pruebas.js';
 import { crearLlavero } from './llavero.js';
 
@@ -72,6 +73,8 @@ export async function crearAplicacion({
     .overrideProvider(CorreoSaliente)
     .useValue(correo)
     .overrideProvider(LimpiezaTarea)
+    .useValue({})
+    .overrideProvider(LimpiezaDeTareasTarea)
     .useValue({})
     .overrideProvider(SitiosTarea)
     .useValue({});

@@ -30,7 +30,7 @@ it.each([
   expect(leerDireccionDeVuelta(new URLSearchParams(busqueda))).toBe(destino);
 });
 
-it.each(['/', '/gastos', '/configuracion', '/configuracion/movil', UN_ACCESO])(
+it.each(['/', '/gastos', '/calendario', '/configuracion', '/configuracion/movil', UN_ACCESO])(
   'la que se escribe para %s es la que se lee',
   (direccion) => {
     expect(leerDireccionDeVuelta(new URLSearchParams(escribirDireccionDeVuelta(direccion)))).toBe(

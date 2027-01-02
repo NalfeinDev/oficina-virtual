@@ -42,10 +42,25 @@ it('al salir de la oficina deja de escuchar', () => {
   expect(alPulsar).not.toHaveBeenCalled();
 });
 
-it('con una capa encima de la oficina, Esc no llega a ella', () => {
-  const capa = document.createElement('dialog');
-  document.body.append(capa);
-  capa.showModal();
+function abrirVentana() {
+  const ventana = document.createElement('dialog');
+  document.body.append(ventana);
+  ventana.showModal();
+  return ventana;
+}
+
+function abrirDialogo() {
+  const dialogo = document.createElement('div');
+  dialogo.dataset['slot'] = 'dialog-content';
+  document.body.append(dialogo);
+  return dialogo;
+}
+
+it.each([
+  ['una ventana', abrirVentana],
+  ['un diálogo', abrirDialogo],
+])('con %s encima de la oficina, Esc no llega a ella', (_, abrir) => {
+  const capa = abrir();
   renderHook(() => useTeclaEscape(alPulsar));
 
   fireEvent.keyDown(document.body, { key: 'Escape' });
