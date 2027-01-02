@@ -1,22 +1,20 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ConConsultas } from '../../../pruebas/con-consultas';
 import { simularPreferenciaDeMovimiento } from '../../../pruebas/movimiento-de-prueba';
-import { crearTarea } from '../datos/cambios';
-import { crearTareasInventadas } from '../datos/inventadas';
-import { PanelDeTareas } from '../PanelDeTareas';
+import {
+  buscarCajita,
+  crear,
+  enLaCajita,
+  HOY,
+  MEDIODIA,
+  pintarTareas,
+} from '../../../pruebas/tareas-de-prueba';
 import type { Tarea } from '../tarea';
 import { MS_DE_GUARDADO } from './Guardado';
 
-vi.mock(import('../datos/inventadas'));
-
-const HOY = '2027-01-02';
-
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${HOY}T11:00:00Z`) });
+  vi.useFakeTimers({ toFake: ['Date'], now: MEDIODIA });
   simularPreferenciaDeMovimiento(false);
 });
 afterEach(() => {
@@ -24,27 +22,8 @@ afterEach(() => {
 });
 
 function abrir(datos: Partial<Tarea> = {}) {
-  const tarea = {
-    ...crearTarea({
-      texto: 'Regar',
-      departamento: 'hogar',
-      dia: HOY,
-      hora: undefined,
-      duracion: undefined,
-      repeticion: undefined,
-      ...datos,
-    }),
-    ...datos,
-  };
-  vi.mocked(crearTareasInventadas).mockReturnValue([tarea]);
-  render(
-    <ConConsultas>
-      <MemoryRouter initialEntries={[`/?tarea=${tarea.id}`]}>
-        <PanelDeTareas departamento="coordinacion" alApuntar={vi.fn<() => void>()} />
-      </MemoryRouter>
-    </ConConsultas>,
-  );
-  return userEvent.setup();
+  const tarea = crear('Regar', datos);
+  return pintarTareas([tarea], { direccion: `/?tarea=${tarea.id}` }).usuaria;
 }
 
 const buscarFicha = () => within(screen.getByRole('region', { name: 'La tarea' }));
@@ -116,26 +95,29 @@ describe('los demás datos', () => {
   it('la hora se añade, se quita y se deshace', async () => {
     const usuaria = abrir();
     await pulsar(usuaria, 'Añadir hora');
+    await pulsar(usuaria, 'Otra');
     await usuaria.type(screen.getByRole('combobox', { name: 'Inicio' }), '17{Enter}');
-    expect(buscarFicha().getByText('Sábado 2 de enero, a las 17:00')).toBeInTheDocument();
-    expect(screen.getByText('Regar, a las 17:00')).toBeVisible();
+    expect(buscarBoton(/^Hora:.*17:00/)).toBeInTheDocument();
+    expect(enLaCajita().getByText('Regar, a las 17:00')).toBeVisible();
 
-    await pulsar(usuaria, 'Sin hora');
-    expect(buscarFicha().getByText('Sábado 2 de enero')).toBeInTheDocument();
-    await usuaria.click(screen.getByRole('button', { name: 'Deshacer', hidden: true }));
-    expect(buscarFicha().getByText('Sábado 2 de enero, a las 17:00')).toBeInTheDocument();
+    await usuaria.click(buscarBoton(/^Hora/));
+    await pulsar(usuaria, 'Quitar la hora');
+    expect(buscarBoton('Añadir hora')).toBeVisible();
+    await pulsar(usuaria, 'Deshacer');
+    expect(buscarBoton(/^Hora:.*17:00/)).toBeInTheDocument();
   });
 
-  it('la repetición se pone y se quita, para todas y sin preguntar', async () => {
+  it('la repetición se pone y se quita, para todas', async () => {
     const usuaria = abrir();
     await pulsar(usuaria, 'Repetir');
-    await pulsar(usuaria, 'Cada semana');
-    expect(buscarFicha().getByText('Cada semana, los sábados')).toBeVisible();
+    await pulsar(usuaria, 'Semana');
+    expect(buscarFicha().getByText('Todos los sábados')).toBeInTheDocument();
+    await pulsar(usuaria, 'lunes');
+    expect(buscarFicha().getByText('Todos los lunes y sábados')).toBeInTheDocument();
 
-    await pulsar(usuaria, /^Se repite/);
-    await pulsar(usuaria, 'Una vez');
-    expect(buscarBoton('Repetir')).toBeVisible();
-    expect(screen.queryByText('¿Solo esta o todas?')).toBeNull();
+    await pulsar(usuaria, 'No');
+    await usuaria.keyboard('{Escape}');
+    await waitFor(() => expect(buscarBoton('Repetir')).toBeVisible());
   });
 
   it('el departamento cambia al momento, con aviso y deshacer', async () => {
@@ -143,31 +125,32 @@ describe('los demás datos', () => {
     await pulsar(usuaria, /^Departamento/);
     await pulsar(usuaria, /^Hugo/);
     expect(buscarBoton(/^Departamento.*Hugo/)).toBeVisible();
-    expect(screen.getByText('Regar, con Hugo')).toBeVisible();
+    expect(enLaCajita().getByText('Regar, con Hugo')).toBeVisible();
 
     await pulsar(usuaria, 'Deshacer');
     expect(buscarBoton(/^Departamento.*Vera/)).toBeVisible();
   });
 });
 
-describe('si se repite, pregunta', () => {
-  it.each([
-    ['Solo esta', false],
-    ['Todas', true],
-  ])('«%s»', async (respuesta, sigueRepitiendose) => {
+describe('si se repite', () => {
+  it('cambia solo esa, y desde la cajita, todas', async () => {
     const usuaria = abrir({ repeticion: 'semana' });
     await usuaria.type(buscarTexto(), ' todo{Enter}');
-    await pulsar(usuaria, respuesta);
     expect(buscarTexto()).toHaveValue('Regar todo');
-    expect(buscarFicha().queryByText('Cada semana, los sábados') !== null).toBe(sigueRepitiendose);
+    expect(enLaCajita().getByText('Cambiada la de hoy')).toBeVisible();
+
+    await pulsar(usuaria, 'Cambiar todas');
+    expect(enLaCajita().getByText('Cambiadas todas')).toBeVisible();
+    expect(buscarTexto()).toHaveValue('Regar todo');
+    expect(buscarFicha().getByText('Todos los sábados')).toBeVisible();
   });
 
-  it('si no contesta, no cambia nada', async () => {
+  it('la cajita se puede cerrar sin cambiar las demás', async () => {
     const usuaria = abrir({ repeticion: 'semana' });
     await usuaria.type(buscarTexto(), ' todo{Enter}');
-    expect(screen.getByRole('dialog', { name: '¿Solo esta o todas?' })).toBeVisible();
     await usuaria.keyboard('{Escape}');
-    expect(buscarTexto()).toHaveValue('Regar');
+    expect(buscarCajita()).toBeNull();
+    expect(buscarTexto()).toHaveValue('Regar todo');
   });
 });
 
@@ -184,7 +167,7 @@ it('una hecha también se cambia, y se puede dejar pendiente', async () => {
 it('«Duplicar» abre la copia, sin lo que solo es de la primera, y se deshace', async () => {
   const usuaria = abrir({ descripcion: 'Poca agua', hechaEl: HOY, apuntadaEl: '2026-12-28' });
   await pulsar(usuaria, 'Duplicar');
-  expect(screen.getByText('Duplicada: Regar')).toBeVisible();
+  expect(enLaCajita().getByText('Duplicada: Regar')).toBeVisible();
   expect(buscarFicha().getByText('Poca agua')).toBeVisible();
   expect(buscarFicha().getByText('La apuntaste hoy.')).toBeVisible();
   expect(buscarBoton(/^Hecha: /)).toHaveAttribute('aria-pressed', 'false');

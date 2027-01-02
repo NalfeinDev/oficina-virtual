@@ -29,7 +29,7 @@ export function TextoQueCrece({
         value={value}
         className={cn(
           MISMA_CASILLA,
-          'resize-none bg-transparent outline-none placeholder:text-tinta-suave',
+          'resize-none bg-transparent outline-none placeholder:text-ejemplo',
           esCorta ? 'barra-fina max-h-18 overflow-y-auto py-0' : 'overflow-hidden',
         )}
         {...campo}

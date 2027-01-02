@@ -18,6 +18,7 @@ interface PropiedadesMes {
   elegido: string | undefined;
   enFoco?: string;
   esPequenio?: boolean;
+  desde?: string;
   alElegir: (dia: string) => void;
   alEnfocar?: (dia: string) => void;
 }
@@ -29,6 +30,7 @@ export function Mes({
   elegido,
   enFoco = elegido ?? hoy,
   esPequenio = false,
+  desde = hoy,
   alElegir,
   alEnfocar = alElegir,
 }: PropiedadesMes) {
@@ -97,7 +99,7 @@ export function Mes({
                 estaEnFoco={dia === enFoco}
                 esPequenio={esPequenio}
                 lineas={lineas}
-                sePuedeElegir={!esPequenio || dia >= hoy}
+                sePuedeElegir={!esPequenio || dia >= desde}
                 alElegir={() => alElegir(dia)}
               />
             ))}

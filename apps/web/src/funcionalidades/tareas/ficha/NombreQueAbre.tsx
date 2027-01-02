@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { use } from 'react';
+import { type ReactNode, use } from 'react';
 
 import { MarcaDeChoque } from '../choques/MarcaDeChoque';
 import { ContextoDelPanel } from '../ContextoDelPanel';
@@ -10,9 +10,10 @@ import type { Tarea } from '../tarea';
 interface PropiedadesNombreQueAbre {
   tarea: Tarea;
   className?: string;
+  texto?: ReactNode;
 }
 
-export function NombreQueAbre({ tarea, className }: PropiedadesNombreQueAbre) {
+export function NombreQueAbre({ tarea, className, texto }: PropiedadesNombreQueAbre) {
   const { departamento } = use(ContextoDelPanel);
   const { alAbrirFicha } = use(ContextoDeMover);
 
@@ -20,13 +21,14 @@ export function NombreQueAbre({ tarea, className }: PropiedadesNombreQueAbre) {
     <button
       type="button"
       className={cn(
-        'block w-full cursor-pointer text-left leading-6 wrap-anywhere outline-none after:absolute after:inset-0 after:outline-principal focus-visible:after:outline-3',
+        'block w-full text-left leading-6 wrap-anywhere outline-none after:absolute after:inset-0 after:outline-principal focus-visible:after:outline-3',
+        tarea.hechaEl ? 'cursor-pointer' : 'cursor-grab',
         className,
       )}
       onClick={({ currentTarget }) => alAbrirFicha(tarea, currentTarget)}
     >
       <MarcaDeChoque id={tarea.id} />
-      {nombrarTarea(tarea, departamento)}
+      {texto ?? nombrarTarea(tarea, departamento)}
     </button>
   );
 }

@@ -1,25 +1,27 @@
-import { Blend, CalendarDays, Repeat } from 'lucide-react';
+import { Blend, CalendarDays, Clock, Repeat } from 'lucide-react';
 import { use } from 'react';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
+import { redactarDuracion } from '../../../compartido/fechas/horas';
+import {
+  enMayuscula,
+  redactarCuantoFalta,
+  redactarFechaEntera,
+} from '../../../compartido/fechas/redactar-dia';
 import { Retrato } from '../../../compartido/ilustraciones/Retrato';
 import { buscarChoqueDeSuDia } from '../choques/choques';
 import { ContextoDelPanel } from '../ContextoDelPanel';
-import { contarLaHora, nombrarLaQueChoca } from '../contar-tarea';
+import { contarLaHora, nombrarLaQueChoca, redactarLaHora } from '../contar-tarea';
 import { ContextoDeMover } from '../mover/ContextoDeMover';
+import { resumirRepeticion } from '../repetir/redactar-repeticion';
 import type { Tarea } from '../tarea';
 import { useTareas } from '../tareas.consultas';
 import { LineaDeDato } from './LineaDeDato';
-import {
-  contarCadaCuantoSeRepite,
-  contarCuando,
-  contarCuantoFalta,
-  contarLaProximaVez,
-} from './redactar-ficha';
+import { contarLaProximaVez } from './redactar-ficha';
 
 export function DatosDeLaFicha({ tarea }: { tarea: Tarea }) {
   const { hoy, hora } = use(ContextoDelPanel);
-  const { alCambiarDia, alAbrirFicha, alElegirDato } = use(ContextoDeMover);
+  const { alAbrirFicha, alElegirDato } = use(ContextoDeMover);
   const { dia, repeticion, departamento, hechaEl } = tarea;
   const { avatar, nombre } = FICHAS_DE_DEPARTAMENTOS[departamento];
   const tareas = useTareas();
@@ -28,17 +30,26 @@ export function DatosDeLaFicha({ tarea }: { tarea: Tarea }) {
   return (
     <ul className="flex flex-col">
       <LineaDeDato
-        nombre="Cuándo"
+        nombre="Día"
         Icono={CalendarDays}
-        valor={contarCuando(tarea)}
-        detalle={contarCuantoFalta(tarea, hoy)}
-        alPulsar={(origen) => alCambiarDia(tarea, origen)}
+        valor={dia ? redactarFechaEntera(dia) : 'Algún día'}
+        detalle={dia && redactarCuantoFalta(dia, hoy)}
+        alPulsar={(origen) => alElegirDato('dia', tarea, origen)}
       />
+      {tarea.hora && (
+        <LineaDeDato
+          nombre="Hora"
+          Icono={Clock}
+          valor={enMayuscula(redactarLaHora(tarea))}
+          detalle={tarea.duracion ? redactarDuracion(tarea.duracion) : undefined}
+          alPulsar={(origen) => alElegirDato('hora', tarea, origen)}
+        />
+      )}
       {repeticion && dia && !hechaEl && (
         <LineaDeDato
           nombre="Se repite"
           Icono={Repeat}
-          valor={contarCadaCuantoSeRepite(repeticion, dia)}
+          valor={resumirRepeticion({ ...tarea, dia })}
           detalle={contarLaProximaVez(tarea, hoy)}
           alPulsar={(origen) => alElegirDato('repetir', tarea, origen)}
         />

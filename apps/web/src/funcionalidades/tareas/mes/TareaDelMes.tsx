@@ -9,7 +9,12 @@ import { ContextoDeMover } from '../mover/ContextoDeMover';
 import { LEVANTADA, useCoger } from '../mover/useCoger';
 import type { Tarea } from '../tarea';
 
-export function TareaDelMes({ tarea }: { tarea: Tarea }) {
+interface PropiedadesTareaDelMes {
+  tarea: Tarea;
+  esGrande?: boolean;
+}
+
+export function TareaDelMes({ tarea, esGrande = false }: PropiedadesTareaDelMes) {
   const { departamento } = use(ContextoDelPanel);
   const { alAbrirFicha } = use(ContextoDeMover);
   const cogida = useCoger<HTMLLIElement>(tarea);
@@ -26,8 +31,12 @@ export function TareaDelMes({ tarea }: { tarea: Tarea }) {
     >
       <button
         type="button"
-        tabIndex={-1}
-        className="block w-full cursor-pointer truncate px-2 text-left"
+        tabIndex={esGrande ? 0 : -1}
+        className={cn(
+          'block w-full truncate rounded-minimo px-2 text-left outline-principal focus-visible:outline-3',
+          tarea.hechaEl ? 'cursor-pointer' : 'cursor-grab',
+          esGrande && 'min-h-8 text-base',
+        )}
         onClick={(evento) => {
           evento.stopPropagation();
           alAbrirFicha(tarea, evento.currentTarget);

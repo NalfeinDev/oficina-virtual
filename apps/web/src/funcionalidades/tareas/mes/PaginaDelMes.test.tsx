@@ -1,50 +1,19 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ConConsultas } from '../../../pruebas/con-consultas';
 import { simularPreferenciaDeMovimiento } from '../../../pruebas/movimiento-de-prueba';
-import { crearTarea } from '../datos/cambios';
-import { crearTareasInventadas } from '../datos/inventadas';
-import type { TareaNueva } from '../tarea';
-import { PaginaDelMes } from './PaginaDelMes';
-
-vi.mock(import('../datos/inventadas'));
-
-const HOY = '2027-01-02';
+import { crear, HOY, MEDIODIA, pintarTareas } from '../../../pruebas/tareas-de-prueba';
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${HOY}T11:00:00Z`) });
+  vi.useFakeTimers({ toFake: ['Date'], now: MEDIODIA });
   simularPreferenciaDeMovimiento(true);
 });
 afterEach(() => {
   vi.useRealTimers();
 });
 
-const crear = (texto: string, datos: Partial<TareaNueva> = {}) =>
-  crearTarea({
-    texto,
-    departamento: 'hogar',
-    dia: HOY,
-    hora: undefined,
-    duracion: undefined,
-    repeticion: undefined,
-    ...datos,
-  });
-
-function pintar(tareas = [crear('Regar')], direccion = '/calendario') {
-  vi.mocked(crearTareasInventadas).mockReturnValue(tareas);
-  const router = createMemoryRouter([{ path: '/calendario', Component: PaginaDelMes }], {
-    initialEntries: [direccion],
-  });
-  render(
-    <ConConsultas>
-      <RouterProvider router={router} />
-    </ConConsultas>,
-  );
-  return { usuaria: userEvent.setup(), router };
-}
+const pintar = (tareas = [crear('Regar')], direccion = '/calendario') =>
+  pintarTareas(tareas, { direccion });
 
 const buscarElegido = () => screen.getByRole('gridcell', { selected: true });
 const buscarCasilla = (nombre: RegExp) => screen.getByRole('gridcell', { name: nombre });
@@ -71,6 +40,16 @@ describe('el mes', () => {
         .getAllByRole('listitem')
         .map((una) => una.textContent),
     ).toEqual(['Una', 'Dos', 'Tres', '2 más']);
+  });
+
+  it('«más» enseña las que no caben, y desde ahí se abren', async () => {
+    const { usuaria } = pintar(
+      ['Una', 'Dos', 'Tres', 'Cuatro', 'Cinco'].map((texto) => crear(texto)),
+    );
+    await usuaria.click(within(buscarElegido()).getByRole('button', { name: '2 más' }));
+    const globo = screen.getByRole('dialog', { name: 'Sábado 2 de enero' });
+    await usuaria.click(within(globo).getByRole('button', { name: 'Cinco' }));
+    expect(screen.getByRole('region', { name: 'La tarea' })).toHaveTextContent('Cinco');
   });
 
   it('Salud y Gastos van en discreto, y lo que se repite sale en todos sus días', () => {

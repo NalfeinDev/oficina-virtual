@@ -20,8 +20,6 @@ import { ElegirAgentes } from './ElegirAgentes';
 import { MarcoDelMes } from './MarcoDelMes';
 import { Mes } from './Mes';
 
-const alApuntar = () => {};
-
 export function PaginaDelMes() {
   const marcado = useMarcarTareas();
   const [parametros, setParametros] = useSearchParams();
@@ -52,12 +50,11 @@ export function PaginaDelMes() {
           chocan,
           hoy,
           hora,
-          alApuntar,
           ...marcado,
         }}
       >
         <ParaMover>
-          <MarcoDelMes alLado={<ElDiaDelMes dia={dia} hoy={hoy} tareas={aLaVista} />}>
+          <MarcoDelMes alLado={<ElDiaDelMes dia={dia} tareas={aLaVista} />}>
             <CabeceraDelMes dia={dia} hoy={hoy} desde={desde} alElegir={elegir} />
             {esElDeTodos ? (
               <ElegirAgentes elegidos={agentes} alElegir={setAgentes} />

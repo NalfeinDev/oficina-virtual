@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 import { use } from 'react';
 
-import { pedirColorSuave } from '../../../compartido/departamentos/colores';
+import { pintarTarjetaDe } from '../../../compartido/departamentos/colores';
 import { Retrato } from '../../../compartido/ilustraciones/Retrato';
 import { Button } from '../../../compartido/interfaz/button';
 import { BotonDeHecha } from '../dia/BotonDeHecha';
@@ -16,7 +16,7 @@ export function CabeceraDeLaFicha({ tarea }: { tarea: Tarea }) {
   return (
     <header
       className="sobre-color flex shrink-0 flex-col gap-2 p-4 pt-2 transition-colors duration-300 motion-reduce:transition-none"
-      style={{ backgroundColor: pedirColorSuave(tarea.departamento) }}
+      style={pintarTarjetaDe(tarea.departamento)}
     >
       <div className="-ml-4 flex items-center">
         <Button variant="suave" size="icono" aria-label="Volver a la lista" onClick={alVolver}>

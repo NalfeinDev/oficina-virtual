@@ -8,6 +8,7 @@ import { nombrarTarea } from '../contar-tarea';
 import { Puntos } from '../dia/Puntos';
 import { ILUMINADO, useCaer } from '../mover/useCaer';
 import type { Tarea } from '../tarea';
+import { MasDelDia } from './MasDelDia';
 import { TareaDelMes } from './TareaDelMes';
 
 interface PropiedadesCasillaDelMes {
@@ -43,7 +44,7 @@ export function CasillaDelMes({
     )
     .join(', ');
   const aLaVista = tareas.length > lineas ? tareas.slice(0, lineas - 1) : tareas;
-  const ocultas = tareas.length - aLaVista.length;
+  const ocultas = tareas.slice(aLaVista.length);
 
   return (
     <td
@@ -85,7 +86,11 @@ export function CasillaDelMes({
           {aLaVista.map((tarea) => (
             <TareaDelMes key={tarea.id} tarea={tarea} />
           ))}
-          {ocultas > 0 && <li className="px-2 text-detalle text-tinta-suave">{ocultas} más</li>}
+          {ocultas.length > 0 && (
+            <li>
+              <MasDelDia dia={dia} tareas={ocultas} />
+            </li>
+          )}
         </ul>
       )}
     </td>

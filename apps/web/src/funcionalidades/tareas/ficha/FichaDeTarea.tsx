@@ -46,11 +46,7 @@ export function FichaDeTarea({ tarea }: { tarea: Tarea }) {
           <Button variant="ligero" size="accion" onClick={() => alDuplicar(tarea)}>
             Duplicar
           </Button>
-          <Button
-            variant="ligero"
-            size="accion"
-            onClick={({ currentTarget }) => alBorrar(tarea, currentTarget)}
-          >
+          <Button variant="ligero" size="accion" onClick={() => alBorrar(tarea)}>
             Borrar
           </Button>
         </div>

@@ -10,14 +10,15 @@ import { PasarDeMes } from './PasarDeMes';
 interface PropiedadesMesPequenio {
   elegido: string | undefined;
   hoy: string;
+  desde?: string;
   alElegir: (dia: string) => void;
 }
 
-export function MesPequenio({ elegido, hoy, alElegir }: PropiedadesMesPequenio) {
+export function MesPequenio({ elegido, hoy, desde = hoy, alElegir }: PropiedadesMesPequenio) {
   const tareas = useTareas();
-  const [enFoco, setEnFoco] = useState(elegido && elegido > hoy ? elegido : hoy);
+  const [enFoco, setEnFoco] = useState(elegido && elegido > desde ? elegido : desde);
   const dias = listarMes(enFoco);
-  const enfocar = (dia: string) => setEnFoco(dia < hoy ? hoy : dia);
+  const enfocar = (dia: string) => setEnFoco(dia < desde ? desde : dia);
 
   return (
     <div>
@@ -27,7 +28,7 @@ export function MesPequenio({ elegido, hoy, alElegir }: PropiedadesMesPequenio) 
         </p>
         <PasarDeMes
           dia={enFoco}
-          esElPrimero={redactarMes(enFoco) === redactarMes(hoy)}
+          esElPrimero={redactarMes(enFoco) === redactarMes(desde)}
           alElegir={enfocar}
         />
       </div>
@@ -36,6 +37,7 @@ export function MesPequenio({ elegido, hoy, alElegir }: PropiedadesMesPequenio) 
         dias={dias}
         tareas={desplegarRepetidas(tareas, hoy, buscarUltimoDia(dias))}
         hoy={hoy}
+        desde={desde}
         elegido={elegido}
         enFoco={enFoco}
         alElegir={alElegir}
