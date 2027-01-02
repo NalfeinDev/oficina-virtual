@@ -6,7 +6,14 @@ import { FRASES_DE_LOS_AGENTES } from '../vacio/frases';
 import { escribirCosas, resumirHoy, saludar } from './resumen';
 
 const crear = (texto: string, departamento: Departamento = 'hogar', hora?: string) =>
-  crearTarea({ texto, departamento, dia: '2027-01-02', hora, repeticion: undefined });
+  crearTarea({
+    texto,
+    departamento,
+    dia: '2027-01-02',
+    hora,
+    duracion: undefined,
+    repeticion: undefined,
+  });
 
 const resumir = (pendientes: ReturnType<typeof crear>[], cuantasHechas = 0) =>
   resumirHoy({ pendientes, cuantasHechas, pasadas: [], hechas: [] }, 'coordinacion');

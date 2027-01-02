@@ -2,7 +2,7 @@ import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departament
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
 import { Retrato } from '../../../compartido/ilustraciones/Retrato';
-import type { Correcciones } from './useApuntar';
+import type { Correcciones } from '../datos/corregir';
 
 interface PropiedadesElegirAgente {
   elegido: Departamento;

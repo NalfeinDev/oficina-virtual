@@ -28,6 +28,7 @@ const crear = (texto: string, datos: Partial<TareaNueva> = {}) =>
     departamento: 'hogar',
     dia: HOY,
     hora: undefined,
+    duracion: undefined,
     repeticion: undefined,
     ...datos,
   });
@@ -74,7 +75,12 @@ describe('el mes', () => {
 
   it('Salud y Gastos van en discreto, y lo que se repite sale en todos sus días', () => {
     pintar([
-      crear('Dentista', { departamento: 'salud', hora: '17:00', repeticion: 'semana' }),
+      crear('Dentista', {
+        departamento: 'salud',
+        hora: '17:00',
+        duracion: undefined,
+        repeticion: 'semana',
+      }),
       crear('Recibo del agua', { departamento: 'gastos' }),
     ]);
 

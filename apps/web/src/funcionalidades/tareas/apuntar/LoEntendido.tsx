@@ -2,15 +2,16 @@ import { CalendarDays, Clock, Repeat } from 'lucide-react';
 import { useRef, useState } from 'react';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
+import { redactarTramo } from '../../../compartido/fechas/horas';
 import { redactarDiaCorto } from '../../../compartido/fechas/redactar-dia';
 import { Retrato } from '../../../compartido/ilustraciones/Retrato';
 import { type TareaNueva, TEXTOS_DE_LA_REPETICION } from '../tarea';
 import { ElegirAgente } from './ElegirAgente';
 import { ElegirDia } from './ElegirDia';
-import { ElegirHora } from './ElegirHora';
+import { ElegirHoras } from '../horas/ElegirHoras';
 import { ElegirRepeticion } from './ElegirRepeticion';
 import { Pieza } from './Pieza';
-import type { Correcciones } from './useApuntar';
+import type { Correcciones } from '../datos/corregir';
 
 interface PropiedadesLoEntendido {
   nueva: TareaNueva;
@@ -19,7 +20,7 @@ interface PropiedadesLoEntendido {
 }
 
 export function LoEntendido({ nueva, hoy, alCorregir }: PropiedadesLoEntendido) {
-  const { departamento, dia, hora, repeticion } = nueva;
+  const { departamento, dia, hora, duracion, repeticion } = nueva;
   const [abierta, setAbierta] = useState<string>();
   const piezas = useRef<HTMLDivElement>(null);
 
@@ -51,7 +52,7 @@ export function LoEntendido({ nueva, hoy, alCorregir }: PropiedadesLoEntendido) 
         <Pieza
           {...enlazar('Hora')}
           icono={<Clock aria-hidden className="size-5" />}
-          valor={hora}
+          valor={hora && redactarTramo(hora, duracion)}
           siFalta="Sin hora"
         />
         <Pieza
@@ -66,7 +67,12 @@ export function LoEntendido({ nueva, hoy, alCorregir }: PropiedadesLoEntendido) 
         <ElegirDia dia={dia} hoy={hoy} alElegir={corregirYCerrar} alEscribir={alCorregir} />
       )}
       {abierta === 'Hora' && (
-        <ElegirHora hora={hora} alElegir={corregirYCerrar} alEscribir={alCorregir} />
+        <ElegirHoras
+          hora={hora}
+          duracion={duracion}
+          alElegir={alCorregir}
+          alTerminar={corregirYCerrar}
+        />
       )}
       {abierta === 'Repetir' && (
         <ElegirRepeticion elegida={repeticion} alElegir={corregirYCerrar} />

@@ -94,7 +94,7 @@ describe('se corrige con un toque', () => {
   it('se puede elegir otro día y otra hora', async () => {
     const usuaria = await abrirYEscribir('dentista');
     await usuaria.click(buscarPieza('Hora'));
-    fireEvent.change(screen.getByLabelText('Otra hora'), { target: { value: '18:15' } });
+    await usuaria.type(screen.getByRole('combobox', { name: 'Inicio' }), '1815{Enter}');
     expect(leerPiezas()).toEqual(['Emma', 'Hoy', '18:15', 'Una vez']);
 
     await usuaria.click(buscarPieza('Día'));
@@ -103,6 +103,50 @@ describe('se corrige con un toque', () => {
 
     fireEvent.change(screen.getByLabelText('Otro día'), { target: { value: '' } });
     expect(leerPiezas()).toEqual(['Emma', 'Algún día', 'Sin hora', 'Una vez']);
+  });
+
+  it('el fin se elige de la lista, con su duración, y se mueve con el inicio', async () => {
+    const usuaria = await abrirYEscribir('dentista mañana a las 5');
+    await usuaria.click(buscarPieza('Hora'));
+    await usuaria.click(screen.getByRole('button', { name: 'Añadir hora de fin' }));
+    const fin = screen.getByRole('combobox', { name: 'Fin' });
+    expect(fin).toHaveFocus();
+    await usuaria.click(fin);
+    await usuaria.click(screen.getByRole('option', { name: '18:00 (1 h)' }));
+    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 17:00 a 18:00');
+
+    const inicio = screen.getByRole('combobox', { name: 'Inicio' });
+    await usuaria.clear(inicio);
+    await usuaria.type(inicio, '19');
+    await usuaria.tab();
+    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 19:00 a 20:00');
+
+    await usuaria.click(screen.getByRole('button', { name: 'Sin hora de fin' }));
+    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 19:00');
+  });
+
+  it.each([
+    ['Inicio', 'a ratos', 'Escríbela así: 17:30.'],
+    ['Fin', '16:00', 'Tiene que ser después de las 17:00.'],
+    ['Fin', '17:00', 'Tiene que ser después de las 17:00.'],
+  ])('en %s, «%s» no vale y lo explica', async (campo, escrito, error) => {
+    const usuaria = await abrirYEscribir('dentista mañana de 5 a 6');
+    await usuaria.click(buscarPieza('Hora'));
+    const entrada = screen.getByRole('combobox', { name: campo });
+    await usuaria.clear(entrada);
+    await usuaria.type(entrada, `${escrito}{Enter}`);
+
+    expect(screen.getByText(error)).toBeVisible();
+    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 17:00 a 18:00');
+  });
+
+  it('al vaciar el fin, se quita', async () => {
+    const usuaria = await abrirYEscribir('dentista mañana de 5 a 6');
+    await usuaria.click(buscarPieza('Hora'));
+    await usuaria.clear(screen.getByRole('combobox', { name: 'Fin' }));
+    await usuaria.tab();
+
+    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 17:00');
   });
 
   it('lo que se repite puede volver a ser una vez', async () => {

@@ -1,4 +1,5 @@
 import { type Momento, sumarDias } from '../../../compartido/fechas/dias';
+import { pasarAMinutos } from '../../../compartido/fechas/horas';
 import type { Cuando } from '../tarea';
 import { type DiaEntendido, leerDiaDicho } from './dia';
 import { type HoraEntendida, leerHora, pasarADeNoche } from './hora';
@@ -26,22 +27,34 @@ export function entenderFrase(frase: string, ahora: Momento, diaElegido?: string
 
   return {
     texto: lectura.pedirElResto(),
-    dia: saltarSiHaPasado(dicho ?? sinDecirlo, hora, ahora),
+    dia: saltarSiHaPasado(
+      dicho ?? sinDecirlo,
+      hora ? { hora, duracion: dicha?.duracion } : undefined,
+      ahora,
+    ),
     hora,
+    duracion: dicha?.duracion,
     repeticion: repetida?.repeticion,
   };
 }
 
-function dejarParaLuego({ hora, podriaSerDeNoche }: HoraEntendida, ahora: string): string {
-  return podriaSerDeNoche && hora <= ahora ? pasarADeNoche(hora) : hora;
+type Tramo = Pick<HoraEntendida, 'hora' | 'duracion'>;
+
+function haTerminado({ hora, duracion = 0 }: Tramo, ahora: string): boolean {
+  return pasarAMinutos(hora) + duracion <= pasarAMinutos(ahora);
+}
+
+function dejarParaLuego(dicha: HoraEntendida, ahora: string): string {
+  const { hora, podriaSerDeNoche } = dicha;
+  return podriaSerDeNoche && haTerminado(dicha, ahora) ? pasarADeNoche(hora) : hora;
 }
 
 function saltarSiHaPasado(
   cuando: DiaEntendido | undefined,
-  hora: string | undefined,
+  tramo: Tramo | undefined,
   ahora: Momento,
 ): string | undefined {
   if (!cuando?.dia) return undefined;
-  const yaHaPasado = cuando.dia === ahora.dia && hora !== undefined && hora <= ahora.hora;
+  const yaHaPasado = cuando.dia === ahora.dia && tramo && haTerminado(tramo, ahora.hora);
   return yaHaPasado ? sumarDias(cuando.dia, cuando.diasSiYaHaPasado) : cuando.dia;
 }

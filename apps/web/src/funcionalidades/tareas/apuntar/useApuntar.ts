@@ -2,14 +2,11 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 import { useState } from 'react';
 
 import { useMomento } from '../../../compartido/fechas/useMomento';
+import { completarCorreccion, type Correcciones } from '../datos/corregir';
 import { entenderFrase } from '../entender/entender-frase';
 import { aprender, proponerDepartamento } from '../proponer/proponer-departamento';
-import type { Cuando, Tarea } from '../tarea';
+import type { Tarea } from '../tarea';
 import { useAprendido, useCambiosDeTareas } from '../tareas.consultas';
-
-const SIN_DIA = { dia: undefined, hora: undefined, repeticion: undefined };
-
-export type Correcciones = Partial<Cuando & { departamento: Departamento }>;
 
 interface DondeSeApunta {
   departamento?: Departamento;
@@ -30,17 +27,11 @@ export function useApuntar({ departamento = 'coordinacion', dia }: DondeSeApunta
   const propuesto = porSusPalabras === 'coordinacion' ? departamento : porSusPalabras;
   const nueva = { ...entendida, departamento: propuesto, ...correcciones };
 
-  const corregir = (cambio: Correcciones) => {
-    const diaQueQueda = 'dia' in cambio ? cambio.dia : nueva.dia;
-    const necesitaDia = Boolean(cambio.hora ?? cambio.repeticion);
-    const quitaElDia = 'dia' in cambio && !cambio.dia;
+  const corregir = (cambio: Correcciones) =>
     setCorrecciones({
       ...correcciones,
-      ...cambio,
-      ...(quitaElDia && SIN_DIA),
-      ...(necesitaDia && !diaQueQueda && { dia: dia ?? ahora.dia }),
+      ...completarCorreccion(nueva, cambio, dia ?? ahora.dia),
     });
-  };
 
   const guardar = () => {
     setFaltaElTexto(!nueva.texto);

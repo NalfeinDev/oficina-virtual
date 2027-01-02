@@ -12,6 +12,7 @@ export const TEXTOS_DE_LA_REPETICION = {
 export interface Cuando {
   dia: string | undefined;
   hora: string | undefined;
+  duracion: number | undefined;
   repeticion: Repeticion | undefined;
 }
 

@@ -1,4 +1,5 @@
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
+import { redactarTramo } from '../../../compartido/fechas/horas';
 import { redactarDiaCorto } from '../../../compartido/fechas/redactar-dia';
 import { Button } from '../../../compartido/interfaz/button';
 import type { Tarea } from '../tarea';
@@ -22,7 +23,12 @@ export function UltimaApuntada({ ultima, hoy, alDeshacer }: PropiedadesUltimaApu
   );
 }
 
-function contar({ departamento, dia, hora }: Tarea, hoy: string): string {
-  const cuando = [dia ? redactarDiaCorto(dia, hoy) : 'Algún día', hora].filter(Boolean).join(', ');
+function contar({ departamento, dia, hora, duracion }: Tarea, hoy: string): string {
+  const cuando = [
+    dia ? redactarDiaCorto(dia, hoy) : 'Algún día',
+    hora && redactarTramo(hora, duracion),
+  ]
+    .filter(Boolean)
+    .join(', ');
   return `Apuntado con ${FICHAS_DE_DEPARTAMENTOS[departamento].avatar}. ${cuando}.`;
 }

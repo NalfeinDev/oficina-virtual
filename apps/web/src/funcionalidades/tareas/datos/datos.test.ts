@@ -14,6 +14,7 @@ const crear = (datos: Partial<TareaNueva> = {}): Tarea =>
     departamento: 'hogar',
     dia: HOY,
     hora: undefined,
+    duracion: undefined,
     repeticion: undefined,
     ...datos,
   });
@@ -42,7 +43,12 @@ describe('completar', () => {
   });
 
   it('si se repite crea la siguiente, solo una vez', () => {
-    const tarea = crear({ dia: '2026-12-31', hora: '09:00', repeticion: 'semana' });
+    const tarea = crear({
+      dia: '2026-12-31',
+      hora: '09:00',
+      duracion: undefined,
+      repeticion: 'semana',
+    });
     const hechas = completar([tarea], tarea.id, HOY);
 
     expect(hechas).toHaveLength(2);

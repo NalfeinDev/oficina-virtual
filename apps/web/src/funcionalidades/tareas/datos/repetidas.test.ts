@@ -8,7 +8,14 @@ const HOY = '2027-01-02';
 const FIN = '2027-01-31';
 
 const crear = (repeticion: Repeticion | undefined, dia: string | undefined = HOY) =>
-  crearTarea({ texto: 'Regar', departamento: 'hogar', dia, hora: '09:00', repeticion });
+  crearTarea({
+    texto: 'Regar',
+    departamento: 'hogar',
+    dia,
+    hora: '09:00',
+    duracion: undefined,
+    repeticion,
+  });
 const leerDias = (tareas: ReturnType<typeof crear>[]) => tareas.map(({ dia }) => dia);
 
 it.each([
@@ -69,6 +76,7 @@ it('sin un primer día no hay cuándo repetir', () => {
     departamento: 'hogar',
     dia: undefined,
     hora: undefined,
+    duracion: undefined,
     repeticion: 'semana',
   });
 

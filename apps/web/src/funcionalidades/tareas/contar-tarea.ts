@@ -1,6 +1,7 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
+import { redactarTramo } from '../../compartido/fechas/horas';
 import { type Tarea, TEXTOS_DE_LA_REPETICION } from './tarea';
 
 const EN_DISCRETO: readonly Departamento[] = ['salud', 'gastos'];
@@ -23,9 +24,10 @@ export function nombrarEnUnaFrase(tarea: Tarea, panel: Departamento): string {
 }
 
 export function detallarTarea(tarea: Tarea, panel: Departamento): string {
-  const { hora, repeticion } = tarea;
+  const { hora, duracion, repeticion } = tarea;
   const cadaCuanto = repeticion && TEXTOS_DE_LA_REPETICION[repeticion];
-  return [hora, !esDiscreta(tarea, panel) && cadaCuanto].filter(Boolean).join(' · ');
+  const cuando = hora && redactarTramo(hora, duracion);
+  return [cuando, !esDiscreta(tarea, panel) && cadaCuanto].filter(Boolean).join(' · ');
 }
 
 export function leerEnVozAlta(tarea: Tarea, panel: Departamento): string {

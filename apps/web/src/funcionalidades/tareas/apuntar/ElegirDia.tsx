@@ -1,7 +1,7 @@
 import { sumarDias } from '../../../compartido/fechas/dias';
 import { Campo } from '../../../compartido/formularios/Campo';
 import { Opcion, Opciones } from './Opciones';
-import type { Correcciones } from './useApuntar';
+import type { Correcciones } from '../datos/corregir';
 
 interface PropiedadesElegirDia {
   dia: string | undefined;

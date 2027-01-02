@@ -14,6 +14,7 @@ describe('la frase del encargo', () => {
       texto: 'Dentista',
       dia: '2027-01-05',
       hora: '17:00',
+      duracion: undefined,
       repeticion: undefined,
     });
   });
@@ -190,5 +191,53 @@ describe('con un día ya elegido', () => {
     ['pan algún día', '2027-01-05', undefined, undefined],
   ])('«%s», con el %s elegido', (frase, elegido, dia, hora) => {
     expect(entenderFrase(frase, SABADO, elegido)).toMatchObject({ texto: 'Pan', dia, hora });
+  });
+});
+
+describe('de tal hora a tal hora', () => {
+  it.each([
+    ['clase mañana de 5 a 7', '17:00', 120],
+    ['clase mañana de 17:00 a 18:30', '17:00', 90],
+    ['clase mañana 17:00 - 18:30', '17:00', 90],
+    ['clase mañana a las 5 durante una hora', '17:00', 60],
+    ['clase mañana a las 5 durante 2 horas', '17:00', 120],
+    ['clase mañana a las 5 durante hora y media', '17:00', 90],
+    ['clase mañana a las 5 durante una hora y cuarto', '17:00', 75],
+    ['clase mañana a las 5 durante media hora', '17:00', 30],
+    ['clase mañana a las 5 durante 45 minutos', '17:00', 45],
+    ['clase mañana de 10 de la noche a 1', '22:00', 180],
+    ['clase mañana de 10 a 12 de la noche', '22:00', 119],
+    ['clase mañana de las 5 a las 6', '17:00', 60],
+    ['clase mañana desde las 5 hasta las 6 y media', '17:00', 90],
+    ['clase mañana de 5 a 7 de la tarde', '17:00', 120],
+    ['clase mañana de 5 a 7 de la mañana', '05:00', 120],
+    ['clase mañana de 10 a 1 de la tarde', '10:00', 180],
+    ['clase mañana de 9 a 2', '09:00', 300],
+    ['clase mañana por la noche de 9 a 11', '21:00', 120],
+    ['clase mañana de 9 menos cuarto a 9', '08:45', 15],
+    ['clase de 5 a 7 mañana', '17:00', 120],
+    ['clase mañana de 17:00 a 17:00', '17:00', undefined],
+  ])('«%s» empieza a las %s y dura %s', (frase, hora, duracion) => {
+    expect(entenderFrase(frase, SABADO)).toMatchObject({
+      texto: 'Clase',
+      dia: '2027-01-03',
+      hora,
+      duracion,
+    });
+  });
+
+  it.each([
+    'comprar de 2 a 3 yogures',
+    'estudiar de 2 a 3 horas',
+    'regalo para niños de 5 a 7 años',
+    'estudiar durante 2 horas',
+  ])('«%s» no es un horario', (frase) => {
+    const { texto, hora, duracion } = entenderFrase(frase, SABADO);
+    expect([texto.toLowerCase(), hora, duracion]).toEqual([frase, undefined, undefined]);
+  });
+
+  it('si ya ha empezado pero no ha terminado, sigue siendo hoy', () => {
+    expect(entenderFrase('clase de 11:00 a 13:00', SABADO)).toMatchObject({ dia: SABADO.dia });
+    expect(entenderFrase('clase de 10:00 a 11:00', SABADO)).toMatchObject({ dia: '2027-01-03' });
   });
 });

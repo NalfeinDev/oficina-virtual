@@ -32,6 +32,7 @@ const crear = (texto: string, datos: Partial<TareaNueva> = {}) =>
     departamento: 'hogar',
     dia: HOY,
     hora: undefined,
+    duracion: undefined,
     repeticion: undefined,
     ...datos,
   });

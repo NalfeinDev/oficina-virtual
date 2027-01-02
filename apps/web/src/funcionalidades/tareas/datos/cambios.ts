@@ -2,6 +2,8 @@ import type { Momento } from '../../../compartido/fechas/dias';
 import type { Tarea, TareaNueva } from '../tarea';
 import { calcularSiguienteVez, separarDeLaSerie } from './repetidas';
 
+const SIN_HORA = { hora: undefined, duracion: undefined };
+
 export function crearTarea(nueva: TareaNueva): Tarea {
   return {
     ...nueva,
@@ -35,7 +37,7 @@ export function dejarPara(
   return tareas.map((tarea) => {
     if (!ids.includes(tarea.id)) return tarea;
     const laHoraSirve = dia && (dia > ahora.dia || (tarea.hora ?? '') > ahora.hora);
-    return { ...tarea, dia, hora: laHoraSirve ? tarea.hora : undefined };
+    return { ...tarea, dia, ...(!laHoraSirve && SIN_HORA) };
   });
 }
 

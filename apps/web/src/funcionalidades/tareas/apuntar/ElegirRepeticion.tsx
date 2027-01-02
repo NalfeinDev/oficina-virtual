@@ -1,6 +1,6 @@
 import { type Repeticion, REPETICIONES, TEXTOS_DE_LA_REPETICION } from '../tarea';
 import { Opcion, Opciones } from './Opciones';
-import type { Correcciones } from './useApuntar';
+import type { Correcciones } from '../datos/corregir';
 
 interface PropiedadesElegirRepeticion {
   elegida: Repeticion | undefined;

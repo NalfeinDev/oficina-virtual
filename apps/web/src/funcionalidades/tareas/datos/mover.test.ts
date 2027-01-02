@@ -8,7 +8,14 @@ import { desplegarRepetidas } from './repetidas';
 const HOY = '2027-01-02';
 
 const crear = (dia: string | undefined, repeticion?: Repeticion) =>
-  crearTarea({ texto: 'Regar', departamento: 'hogar', dia, hora: '09:00', repeticion });
+  crearTarea({
+    texto: 'Regar',
+    departamento: 'hogar',
+    dia,
+    hora: '09:00',
+    duracion: undefined,
+    repeticion,
+  });
 const leerDias = (tareas: Tarea[]) =>
   desplegarRepetidas(tareas, HOY, '2027-01-24')
     .map(({ dia = 'algún día' }) => dia)
