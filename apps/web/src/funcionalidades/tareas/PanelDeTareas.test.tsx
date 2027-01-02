@@ -1,6 +1,7 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buscarRetratos } from '../../pruebas/buscar-retratos';
@@ -43,7 +44,9 @@ function pintar(tareas: Tarea[], departamento: Departamento = 'coordinacion') {
   vi.mocked(crearTareasInventadas).mockReturnValue(tareas);
   render(
     <ConConsultas>
-      <PanelDeTareas departamento={departamento} alApuntar={alApuntar} />
+      <MemoryRouter>
+        <PanelDeTareas departamento={departamento} alApuntar={alApuntar} />
+      </MemoryRouter>
     </ConConsultas>,
   );
   return userEvent.setup();
@@ -248,6 +251,15 @@ describe('la semana', () => {
     await usuaria.click(buscarDia(/^Domingo 3/));
     expect(screen.getByText(`«${FRASES_DE_LOS_AGENTES.coordinacion.diaLibre}»`)).toBeVisible();
   });
+});
+
+it.each(['coordinacion', 'hogar'] as const)('desde %s se abre el mes', (departamento) => {
+  pintar([], departamento);
+
+  expect(screen.getByRole('link', { name: 'Ver el mes' })).toHaveAttribute(
+    'href',
+    `/calendario?desde=${departamento}&dia=${HOY}`,
+  );
 });
 
 describe('apuntar en el panel', () => {

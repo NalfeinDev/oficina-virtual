@@ -64,6 +64,17 @@ export function listarSemana(dia: string): string[] {
   return Array.from({ length: DIAS_DE_LA_SEMANA }, (_, posicion) => sumarDias(lunes, posicion));
 }
 
+export function listarMes(dia: string): string[] {
+  const { anio, mes, numero } = separarDia(dia);
+  const primero = sumarDias(dia, 1 - numero);
+  const lunes = sumarDias(primero, -leerDiaDeLaSemana(primero));
+  const dias = contarDiasEntre(lunes, primero) + contarDiasDelMes(anio, mes);
+  const semanas = Math.ceil(dias / DIAS_DE_LA_SEMANA);
+  return Array.from({ length: semanas * DIAS_DE_LA_SEMANA }, (_, posicion) =>
+    sumarDias(lunes, posicion),
+  );
+}
+
 function escribirDia(fecha: Date): string {
   return fecha.toISOString().slice(0, 10);
 }

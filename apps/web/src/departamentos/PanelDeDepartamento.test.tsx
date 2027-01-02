@@ -2,6 +2,7 @@ import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departament
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { MemoryRouter } from 'react-router';
 import { expect, it, vi } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
@@ -13,21 +14,23 @@ const alApuntar = vi.fn<() => void>();
 function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
   const [elegido, setElegido] = useState<Departamento | undefined>(alEmpezar);
   return (
-    <ConConsultas>
-      <button type="button" onClick={() => setElegido('salud')}>
-        Ir a salud
-      </button>
-      <button type="button" onClick={() => setElegido('gastos')}>
-        Ir a gastos
-      </button>
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- hace de escena */}
-      <div role="application" tabIndex={0} onPointerUp={() => setElegido('hogar')} />
-      <PanelDeDepartamento
-        elegido={elegido}
-        alApuntar={alApuntar}
-        alCerrar={() => setElegido(undefined)}
-      />
-    </ConConsultas>
+    <MemoryRouter>
+      <ConConsultas>
+        <button type="button" onClick={() => setElegido('salud')}>
+          Ir a salud
+        </button>
+        <button type="button" onClick={() => setElegido('gastos')}>
+          Ir a gastos
+        </button>
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- hace de escena */}
+        <div role="application" tabIndex={0} onPointerUp={() => setElegido('hogar')} />
+        <PanelDeDepartamento
+          elegido={elegido}
+          alApuntar={alApuntar}
+          alCerrar={() => setElegido(undefined)}
+        />
+      </ConConsultas>
+    </MemoryRouter>
   );
 }
 

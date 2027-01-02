@@ -25,4 +25,5 @@ export interface Tarea extends TareaNueva {
   hechaEl: string | undefined;
   repiteDesde: string | undefined;
   vieneDe: string | undefined;
+  sinDias: string[];
 }

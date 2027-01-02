@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buscarRetratos } from '../../../pruebas/buscar-retratos';
@@ -20,11 +21,13 @@ afterEach(() => {
 function Oficina() {
   const [estaAbierto, setEstaAbierto] = useState(false);
   return (
-    <ConConsultas>
-      <input aria-label="Otro campo" />
-      <ApuntarRapido estaAbierto={estaAbierto} hayPanel={false} alAbrirOCerrar={setEstaAbierto} />
-      <PanelDeTareas departamento="coordinacion" alApuntar={() => setEstaAbierto(true)} />
-    </ConConsultas>
+    <MemoryRouter>
+      <ConConsultas>
+        <input aria-label="Otro campo" />
+        <ApuntarRapido estaAbierto={estaAbierto} hayPanel={false} alAbrirOCerrar={setEstaAbierto} />
+        <PanelDeTareas departamento="coordinacion" alApuntar={() => setEstaAbierto(true)} />
+      </ConConsultas>
+    </MemoryRouter>
   );
 }
 

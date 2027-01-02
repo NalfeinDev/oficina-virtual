@@ -1,13 +1,22 @@
 import { type ReactNode, useId } from 'react';
 
-export function Bloque({ titulo, children }: { titulo: string; children: ReactNode }) {
+interface PropiedadesBloque {
+  titulo: string;
+  accion?: ReactNode;
+  children: ReactNode;
+}
+
+export function Bloque({ titulo, accion, children }: PropiedadesBloque) {
   const id = useId();
 
   return (
     <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h2 id={id} className="text-lg leading-6 font-extrabold">
-        {titulo}
-      </h2>
+      <div className="flex items-center justify-between">
+        <h2 id={id} className="text-lg leading-6 font-extrabold">
+          {titulo}
+        </h2>
+        {accion}
+      </div>
       {children}
     </section>
   );

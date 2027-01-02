@@ -1,6 +1,6 @@
 import type { Momento } from '../../../compartido/fechas/dias';
 import type { Tarea, TareaNueva } from '../tarea';
-import { calcularSiguiente } from './repetir';
+import { calcularSiguienteVez, separarDeLaSerie } from './repetidas';
 
 export function crearTarea(nueva: TareaNueva): Tarea {
   return {
@@ -9,11 +9,12 @@ export function crearTarea(nueva: TareaNueva): Tarea {
     hechaEl: undefined,
     repiteDesde: nueva.repeticion && nueva.dia,
     vieneDe: undefined,
+    sinDias: [],
   };
 }
 
 export function completar(tareas: Tarea[], id: string, hoy: string): Tarea[] {
-  return tareas.flatMap((tarea) => {
+  return separarDeLaSerie(tareas, id).flatMap((tarea) => {
     if (tarea.id !== id || tarea.hechaEl) return [tarea];
     return [{ ...tarea, hechaEl: hoy }, ...crearLaSiguiente(tarea, hoy)];
   });
@@ -39,8 +40,7 @@ export function dejarPara(
 }
 
 function crearLaSiguiente(tarea: Tarea, hoy: string): Tarea[] {
-  const { id, repeticion, repiteDesde, dia = hoy } = tarea;
-  if (!repeticion || !repiteDesde) return [];
-  const siguiente = calcularSiguiente(repiteDesde, repeticion, dia > hoy ? dia : hoy);
-  return [{ ...tarea, id: crypto.randomUUID(), dia: siguiente, vieneDe: id }];
+  const { id, dia = hoy } = tarea;
+  const siguiente = calcularSiguienteVez(tarea, dia > hoy ? dia : hoy);
+  return siguiente ? [{ ...tarea, id: crypto.randomUUID(), dia: siguiente, vieneDe: id }] : [];
 }

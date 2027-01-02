@@ -1,11 +1,10 @@
-import { pedirColor } from '../../../compartido/departamentos/colores';
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
 import { leerDiaDeLaSemana, separarDia } from '../../../compartido/fechas/dias';
 import { redactarFechaEntera } from '../../../compartido/fechas/redactar-dia';
 import type { Tarea } from '../tarea';
+import { Puntos } from './Puntos';
 
 const INICIALES = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-const PUNTOS_COMO_MUCHO = 3;
 
 interface PropiedadesDiaDeLaSemana {
   dia: string;
@@ -39,15 +38,7 @@ export function DiaDeLaSemana({
           {INICIALES[leerDiaDeLaSemana(dia)]}
         </span>
         <span className="text-base leading-6">{separarDia(dia).numero}</span>
-        <span className="flex h-2 gap-1">
-          {departamentos.slice(0, PUNTOS_COMO_MUCHO).map((id) => (
-            <span
-              key={id}
-              className="size-2 rounded-full group-aria-pressed:ring-1 group-aria-pressed:ring-superficie"
-              style={{ backgroundColor: pedirColor(id) }}
-            />
-          ))}
-        </span>
+        <Puntos tareas={tareas} />
       </button>
     </li>
   );

@@ -4,7 +4,8 @@ import { z } from 'zod';
 
 const PARAMETRO = 'volver';
 const OFICINA = '/';
-const CONFIGURACION = [
+const PAGINAS = [
+  '/calendario',
   '/configuracion',
   '/configuracion/contrasena',
   '/configuracion/movil',
@@ -26,7 +27,7 @@ export function prepararSesionCaducada(direccion: string): To {
 }
 
 function esDeLaOficina(destino: string): boolean {
-  if (CONFIGURACION.includes(destino)) return true;
+  if (PAGINAS.includes(destino)) return true;
   if (destino.startsWith(UN_ACCESO)) {
     return z.uuid().safeParse(destino.slice(UN_ACCESO.length)).success;
   }

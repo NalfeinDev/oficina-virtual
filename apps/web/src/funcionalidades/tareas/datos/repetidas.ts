@@ -1,0 +1,41 @@
+import { sumarDias } from '../../../compartido/fechas/dias';
+import type { Tarea } from '../tarea';
+import { calcularSiguiente } from './repetir';
+
+const ENTRE_LA_SERIE_Y_SU_DIA = '@';
+
+export function desplegarRepetidas(tareas: Tarea[], desde: string, hasta: string): Tarea[] {
+  return tareas.flatMap((tarea) => [tarea, ...listarVeces(tarea, desde, hasta)]);
+}
+
+export function calcularSiguienteVez(tarea: Tarea, despuesDe: string): string | undefined {
+  const { repeticion, repiteDesde, sinDias } = tarea;
+  if (!repeticion || !repiteDesde) return undefined;
+  const siguiente = calcularSiguiente(repiteDesde, repeticion, despuesDe);
+  return sinDias.includes(siguiente) ? calcularSiguienteVez(tarea, siguiente) : siguiente;
+}
+
+export function separarDeLaSerie(tareas: Tarea[], id: string): Tarea[] {
+  const [deLaSerie, dia] = id.split(ENTRE_LA_SERIE_Y_SU_DIA);
+  if (!dia || tareas.some((tarea) => tarea.id === id)) return tareas;
+  return tareas.flatMap((tarea) =>
+    tarea.id === deLaSerie
+      ? [
+          { ...tarea, sinDias: [...tarea.sinDias, dia] },
+          { ...tarea, id, dia, repeticion: undefined, repiteDesde: undefined, vieneDe: undefined },
+        ]
+      : [tarea],
+  );
+}
+
+function listarVeces(tarea: Tarea, desde: string, hasta: string): Tarea[] {
+  if (tarea.hechaEl || !tarea.dia) return [];
+  const vispera = sumarDias(desde, -1);
+  const veces: Tarea[] = [];
+  let dia = calcularSiguienteVez(tarea, tarea.dia > vispera ? tarea.dia : vispera);
+  while (dia && dia <= hasta) {
+    veces.push({ ...tarea, id: [tarea.id, dia].join(ENTRE_LA_SERIE_Y_SU_DIA), dia });
+    dia = calcularSiguienteVez(tarea, dia);
+  }
+  return veces;
+}

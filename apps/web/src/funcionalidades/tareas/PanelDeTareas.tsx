@@ -1,12 +1,16 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 import { useState } from 'react';
 
+import { listarSemana } from '../../compartido/fechas/dias';
 import { Button } from '../../compartido/interfaz/button';
 import { ContextoDelPanel } from './ContextoDelPanel';
+import { desplegarRepetidas } from './datos/repetidas';
+import { Bloque } from './dia/Bloque';
 import { ElDiaElegido } from './dia/ElDiaElegido';
 import { Semana } from './dia/Semana';
 import { AlgunDia } from './lista/AlgunDia';
 import { Proximas } from './lista/Proximas';
+import { EnlaceAlMes } from './mes/EnlaceAlMes';
 import { useMarcarTareas } from './useMarcarTareas';
 import { useNoPerderElFoco } from './useNoPerderElFoco';
 import { useTareasDelPanel } from './useTareasDelPanel';
@@ -26,6 +30,7 @@ export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTar
   const [otraVista, setOtraVista] = useState<(typeof OTRAS_VISTAS)[number]>();
   const [otroDia, setOtroDia] = useState<string>();
   const dia = otroDia ?? hoy;
+  const deLaSemana = desplegarRepetidas(tareas, hoy, listarSemana(hoy).at(-1) ?? hoy);
   const volver = () => setOtraVista(undefined);
 
   return (
@@ -36,14 +41,16 @@ export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTar
         {!otraVista && (
           <>
             {CON_SEMANA.includes(departamento) && (
-              <Semana
-                tareas={tareas}
-                hoy={hoy}
-                elegido={dia}
-                alElegir={(nuevo) => setOtroDia(nuevo === hoy ? undefined : nuevo)}
-              />
+              <Bloque titulo="Esta semana" accion={<EnlaceAlMes dia={dia} desde={departamento} />}>
+                <Semana
+                  tareas={deLaSemana}
+                  hoy={hoy}
+                  elegido={dia}
+                  alElegir={(nuevo) => setOtroDia(nuevo === hoy ? undefined : nuevo)}
+                />
+              </Bloque>
             )}
-            <ElDiaElegido tareas={tareas} dia={dia} />
+            <ElDiaElegido tareas={deLaSemana} dia={dia} />
             <nav aria-label="Más tareas" className="-mx-4 flex">
               {OTRAS_VISTAS.map((vista) => (
                 <Button

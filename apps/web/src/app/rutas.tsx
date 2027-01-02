@@ -12,6 +12,10 @@ import { SinSesion } from './SinSesion';
 
 const PaginaOficina = cargarAparte(importarLaOficina);
 
+const PaginaDelMes = cargarAparte(
+  async () => (await import('../funcionalidades/tareas/mes/PaginaDelMes')).PaginaDelMes,
+);
+
 const PaginaAlta = cargarAparte(async () => (await import('../acceso/alta/PaginaAlta')).PaginaAlta);
 
 const PaginaCodigoUsado = cargarAparte(
@@ -99,6 +103,7 @@ export const rutas: RouteObject[] = [
             ],
           },
           { path: '/codigo-usado', Component: PaginaCodigoUsado },
+          { path: '/calendario', Component: PaginaDelMes },
           { path: '/:departamento?', Component: PaginaOficina },
         ],
       },
