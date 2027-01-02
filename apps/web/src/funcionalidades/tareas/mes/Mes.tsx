@@ -1,4 +1,5 @@
 import { cn } from 'cn';
+import { useRef } from 'react';
 
 import { listarSemana, separarDia, sumarMeses } from '../../../compartido/fechas/dias';
 import { redactarDiaDeLaSemana, redactarMes } from '../../../compartido/fechas/redactar-dia';
@@ -7,6 +8,7 @@ import type { Tarea } from '../tarea';
 import { CasillaDelMes } from './CasillaDelMes';
 import { useBordesDelMes } from './useBordesDelMes';
 import { useDeslizar } from './useDeslizar';
+import { useLineasPorCasilla } from './useLineasPorCasilla';
 import { useTeclasDelMes } from './useTeclasDelMes';
 
 interface PropiedadesMes {
@@ -34,19 +36,25 @@ export function Mes({
   const deslizar = useDeslizar((sentido) => alEnfocar(sumarMeses(enFoco, sentido)));
   useBordesDelMes(teclas.ref, (sentido) => alEnfocar(sumarMeses(enFoco, sentido)));
   const { mes } = separarDia(enFoco);
+  const cuerpo = useRef<HTMLTableSectionElement>(null);
+  const semana = cn(!esPequenio && 'lateral:grid lateral:min-h-0 lateral:grid-cols-7');
   const lunes = dias.filter((_, posicion) => posicion % 7 === 0);
+  const lineas = useLineasPorCasilla(cuerpo, lunes.length);
 
   return (
     <table
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- es el patrón de rejilla de WAI-ARIA
       role="grid"
       aria-label={redactarMes(enFoco)}
-      className={cn('w-full min-w-0 table-fixed touch-pan-y', !esPequenio && 'lateral:grow')}
+      className={cn(
+        'w-full min-w-0 table-fixed touch-pan-y',
+        !esPequenio && 'lateral:flex lateral:min-h-0 lateral:grow lateral:flex-col',
+      )}
       {...teclas}
       {...deslizar}
     >
-      <thead>
-        <tr>
+      <thead className={cn(!esPequenio && 'lateral:block')}>
+        <tr className={semana}>
           {listarSemana(hoy).map((dia) => {
             const nombre = redactarDiaDeLaSemana(dia);
             return (
@@ -65,9 +73,19 @@ export function Mes({
           })}
         </tr>
       </thead>
-      <tbody>
+      <tbody
+        ref={cuerpo}
+        className={cn(
+          !esPequenio && 'lateral:grid lateral:min-h-0 lateral:grow lateral:auto-rows-fr',
+        )}
+      >
         {lunes.map((primero) => (
-          <tr key={primero}>
+          <tr
+            key={primero}
+            // oxlint-disable-next-line jsx-a11y/no-interactive-element-to-noninteractive-role, jsx-a11y/no-redundant-roles -- con otra forma de colocarse, Safari deja de verla como fila
+            role="row"
+            className={semana}
+          >
             {listarSemana(primero).map((dia) => (
               <CasillaDelMes
                 key={dia}
@@ -78,6 +96,7 @@ export function Mes({
                 estaElegido={dia === elegido}
                 estaEnFoco={dia === enFoco}
                 esPequenio={esPequenio}
+                lineas={lineas}
                 sePuedeElegir={!esPequenio || dia >= hoy}
                 alElegir={() => alElegir(dia)}
               />

@@ -3,8 +3,7 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
 import { redactarDeCuando } from '../../../compartido/fechas/redactar-dia';
 import { nombrarEnUnaFrase } from '../contar-tarea';
-import type { ElDia } from '../datos/repartir';
-import type { Tarea } from '../tarea';
+import type { ElDia, TareaConDia } from '../datos/repartir';
 import { FRASES_DE_LOS_AGENTES } from '../vacio/frases';
 
 const SALUDOS = [
@@ -61,9 +60,13 @@ export function escribirCosas(cuantas: number): string {
   return `${escribirCuantas(cuantas)} ${cuantas === 1 ? 'cosa' : 'cosas'}`;
 }
 
-function contarLoPendiente(pasadas: Tarea[], departamento: Departamento, hoy: string): string {
+function contarLoPendiente(
+  pasadas: TareaConDia[],
+  departamento: Departamento,
+  hoy: string,
+): string {
   const [una, ...otras] = pasadas;
-  if (!una?.dia || otras.length > 0) {
+  if (!una || otras.length > 0) {
     return `Solo quedan ${escribirCosas(pasadas.length)} de otros días. ¿Las ponemos hoy?`;
   }
   const cual = nombrarEnUnaFrase(una, departamento);

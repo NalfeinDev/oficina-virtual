@@ -4,9 +4,11 @@ import { estaEnMarcha } from './en-marcha';
 
 const SIN_HORA = '~';
 
+export type TareaConDia = Tarea & { dia: string };
+
 export interface ElDia {
   pendientes: Tarea[];
-  pasadas: Tarea[];
+  pasadas: TareaConDia[];
   hechas: Tarea[];
   cuantasHechas: number;
 }
@@ -24,14 +26,15 @@ export function pedirElDia(
       (dia >= ahora.dia && tarea.dia === dia && sigueALaVista(tarea, celebrando)) ||
       (esHoy && estaEnMarcha(tarea, ahora)),
   );
-  const seQuedaron = tareas.filter(
-    (tarea) =>
-      !tarea.hechaEl &&
-      tarea.dia &&
-      tarea.dia < ahora.dia &&
-      (esHoy || tarea.dia === dia) &&
-      !estaEnMarcha(tarea, ahora),
-  );
+  const seQuedaron = tareas
+    .filter(tieneDia)
+    .filter(
+      (tarea) =>
+        !tarea.hechaEl &&
+        tarea.dia < ahora.dia &&
+        (esHoy || tarea.dia === dia) &&
+        !estaEnMarcha(tarea, ahora),
+    );
   return {
     pendientes: ordenarPorDia(pendientes),
     pasadas: ordenarPorDia(seQuedaron),
@@ -54,6 +57,10 @@ export function pedirLasDeAlgunDia(tareas: Tarea[], celebrando?: string): Tarea[
   return tareas.filter((tarea) => sigueALaVista(tarea, celebrando) && !tarea.dia);
 }
 
+function tieneDia(tarea: Tarea): tarea is TareaConDia {
+  return tarea.dia !== undefined;
+}
+
 function sigueALaVista({ id, hechaEl }: Tarea, celebrando: string | undefined): boolean {
   return !hechaEl || id === celebrando;
 }
@@ -62,11 +69,14 @@ function ordenarPorHora(tareas: Tarea[]): Tarea[] {
   return ordenarPor(tareas, ({ hora = SIN_HORA }) => hora);
 }
 
-function ordenarPorDia(tareas: Tarea[]): Tarea[] {
+function ordenarPorDia<Alguna extends Tarea>(tareas: Alguna[]): Alguna[] {
   return ordenarPor(tareas, ({ dia = '', hora = SIN_HORA }) => `${dia} ${hora}`);
 }
 
-function ordenarPor(tareas: Tarea[], leer: (tarea: Tarea) => string): Tarea[] {
+function ordenarPor<Alguna extends Tarea>(
+  tareas: Alguna[],
+  leer: (tarea: Tarea) => string,
+): Alguna[] {
   return tareas.toSorted((una, otra) =>
     leer(una) < leer(otra) ? -1 : Number(leer(una) > leer(otra)),
   );

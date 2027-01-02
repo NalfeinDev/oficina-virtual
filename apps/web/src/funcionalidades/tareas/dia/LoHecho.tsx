@@ -1,5 +1,4 @@
 import { ChevronDown } from 'lucide-react';
-import { useState } from 'react';
 
 import { Desplegado } from '../../../compartido/movimiento/Desplegado';
 import { ListaDeTareas } from '../lista/ListaDeTareas';
@@ -11,20 +10,30 @@ interface PropiedadesLoHecho {
   cuantas: number;
   total: number;
   esDeHoy: boolean;
+  estaAbierto: boolean;
+  esColumna: boolean;
+  alAlternar: () => void;
 }
 
-export function LoHecho({ tareas, cuantas, total, esDeHoy }: PropiedadesLoHecho) {
-  const [estaAbierto, setEstaAbierto] = useState(!esDeHoy);
+export function LoHecho({
+  tareas,
+  cuantas,
+  total,
+  esDeHoy,
+  estaAbierto,
+  esColumna,
+  alAlternar,
+}: PropiedadesLoHecho) {
   const cuenta = esDeHoy ? `Llevas ${cuantas} de ${total}` : `Hiciste ${escribirCosas(cuantas)}`;
 
   return (
-    <section aria-label="Lo hecho" className="flex flex-col gap-2">
+    <section aria-label="Lo que llevas hecho" className="flex flex-col gap-2">
       <output className="sr-only">{cuenta}</output>
       <button
         type="button"
         aria-expanded={estaAbierto}
         className="group -mx-2 flex min-h-toque cursor-pointer flex-col justify-center gap-2 rounded-pequenio p-2 text-left text-base leading-6 outline-principal hover:bg-campo-encima focus-visible:outline-3 focus-visible:-outline-offset-3"
-        onClick={() => setEstaAbierto(!estaAbierto)}
+        onClick={alAlternar}
       >
         <span className="flex w-full items-center justify-between">
           <span>{cuenta}</span>
@@ -42,7 +51,7 @@ export function LoHecho({ tareas, cuantas, total, esDeHoy }: PropiedadesLoHecho)
           </span>
         )}
       </button>
-      {estaAbierto && (
+      {estaAbierto && !esColumna && (
         <Desplegado>
           <ListaDeTareas tareas={tareas} />
         </Desplegado>

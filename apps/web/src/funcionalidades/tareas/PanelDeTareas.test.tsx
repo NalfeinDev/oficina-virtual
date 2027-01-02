@@ -245,6 +245,16 @@ describe('lo pendiente de otros días', () => {
     expect(screen.getByRole('button', { name: 'Pasar a hoy' })).toBeVisible();
   });
 
+  it('«Pasar a hoy» la trae, y se deshace', async () => {
+    const usuaria = pintar([crear('Caldera', { dia: JUEVES })]);
+    await usuaria.click(screen.getByRole('button', { name: 'Pasar a hoy' }));
+    expect(leerSiguiente()).toBe('Caldera, con Vera');
+    expect(screen.queryByRole('region', { name: 'Pendiente de otros días' })).toBeNull();
+
+    await usuaria.click(screen.getByRole('button', { name: 'Deshacer' }));
+    expect(buscarTarjeta()).toBeVisible();
+  });
+
   it('«Otro día» abre el calendario', async () => {
     const usuaria = pintar([crear('Caldera', { dia: JUEVES })]);
     await usuaria.click(screen.getByRole('button', { name: 'Otro día' }));
@@ -280,7 +290,7 @@ describe('la semana', () => {
 
     expect(buscarDia(/^Jueves 31/)).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Hiciste una cosa' })).toBeVisible();
-    expect(leerFilas(buscarBloque('Lo hecho'))).toEqual(['Boceto, con Vera']);
+    expect(leerFilas(buscarBloque('Lo que llevas hecho'))).toEqual(['Boceto, con Vera']);
     expect(screen.getByText('Pendiente del jueves')).toBeVisible();
     expect(buscarSiguiente()).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -348,6 +358,14 @@ describe('apuntar en el panel', () => {
 });
 
 describe('próximas y algún día', () => {
+  it('lo de algún día también se abre y se marca', async () => {
+    const usuaria = pintar([crear('Armario', { dia: undefined })]);
+    await usuaria.click(screen.getByRole('button', { name: 'Algún día' }));
+    await usuaria.click(screen.getByRole('checkbox', { name: 'Armario, con Vera' }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByText(`«${FRASES_DE_LOS_AGENTES.coordinacion.algunDia}»`)).toBeVisible();
+  });
+
   it('van de diez en diez, agrupadas por día, y se vuelve al día', async () => {
     const lejanas = Array.from({ length: 11 }, (_, i) =>
       crear(`Tarea ${i}`, { dia: '2027-01-04' }),

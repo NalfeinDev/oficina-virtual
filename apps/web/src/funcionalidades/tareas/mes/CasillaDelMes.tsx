@@ -10,8 +10,6 @@ import { ILUMINADO, useCaer } from '../mover/useCaer';
 import type { Tarea } from '../tarea';
 import { TareaDelMes } from './TareaDelMes';
 
-const TAREAS_A_LA_VISTA = 3;
-
 interface PropiedadesCasillaDelMes {
   dia: string;
   tareas: Tarea[];
@@ -20,6 +18,7 @@ interface PropiedadesCasillaDelMes {
   estaElegido: boolean;
   estaEnFoco: boolean;
   esPequenio: boolean;
+  lineas: number;
   sePuedeElegir: boolean;
   alElegir: () => void;
 }
@@ -32,6 +31,7 @@ export function CasillaDelMes({
   estaElegido,
   estaEnFoco,
   esPequenio,
+  lineas,
   sePuedeElegir,
   alElegir,
 }: PropiedadesCasillaDelMes) {
@@ -42,7 +42,8 @@ export function CasillaDelMes({
       (tarea) => `${nombrarTarea(tarea, departamento)}${chocan?.has(tarea.id) ? ' (choca)' : ''}`,
     )
     .join(', ');
-  const ocultas = tareas.length - TAREAS_A_LA_VISTA;
+  const aLaVista = tareas.length > lineas ? tareas.slice(0, lineas - 1) : tareas;
+  const ocultas = tareas.length - aLaVista.length;
 
   return (
     <td
@@ -56,7 +57,8 @@ export function CasillaDelMes({
       aria-label={`${redactarFechaEntera(dia)}: ${nombres || 'nada'}`}
       className={cn(
         'group cursor-pointer rounded-pequenio border-borde-campo/30 p-1 align-top outline-principal transition-colors hover:bg-principal-suave focus-visible:outline-3 focus-visible:-outline-offset-3 aria-selected:bg-principal-suave aria-disabled:cursor-default aria-disabled:opacity-60 aria-disabled:hover:bg-transparent motion-reduce:transition-none',
-        !esPequenio && 'lateral:h-32 lateral:border',
+        !esPequenio &&
+          'lateral:-mr-px lateral:-mb-px lateral:min-h-0 lateral:min-w-0 lateral:overflow-hidden lateral:rounded-none lateral:border',
         ILUMINADO,
       )}
       onClick={() => sePuedeElegir && alElegir()}
@@ -80,7 +82,7 @@ export function CasillaDelMes({
       </span>
       {!esPequenio && (
         <ul className="flex flex-col gap-1 pt-1 max-lateral:hidden">
-          {tareas.slice(0, TAREAS_A_LA_VISTA).map((tarea) => (
+          {aLaVista.map((tarea) => (
             <TareaDelMes key={tarea.id} tarea={tarea} />
           ))}
           {ocultas > 0 && <li className="px-2 text-detalle text-tinta-suave">{ocultas} más</li>}

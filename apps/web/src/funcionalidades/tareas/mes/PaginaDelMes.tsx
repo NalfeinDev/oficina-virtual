@@ -58,23 +58,23 @@ export function PaginaDelMes() {
         }}
       >
         <ParaMover>
-          <div className="flex min-h-dvh items-start justify-center lateral:p-margen">
+          <div className="flex min-h-dvh justify-center lateral:h-dvh lateral:min-h-160 lateral:p-margen">
             <div
               className={cn(
-                'flex w-full max-w-340 flex-col gap-6 p-4 shadow-superficie max-lateral:min-h-dvh lateral:rounded-cristal lateral:p-8',
+                'flex w-full max-w-340 flex-col gap-6 p-4 shadow-superficie max-lateral:min-h-dvh lateral:flex-row lateral:gap-8 lateral:rounded-cristal lateral:p-8 lateral:justo:gap-6 lateral:justo:p-6',
                 CRISTAL,
               )}
             >
-              <CabeceraDelMes dia={dia} hoy={hoy} desde={desde} alElegir={elegir} />
-              {esElDeTodos ? (
-                <ElegirAgentes elegidos={agentes} alElegir={setAgentes} />
-              ) : (
-                <DeQuienEsElMes departamento={desde} dia={dia} />
-              )}
-              <div className="flex flex-col gap-6 lateral:flex-row lateral:items-start lateral:gap-8">
+              <div className="flex min-w-0 grow flex-col gap-6 lateral:justo:gap-4">
+                <CabeceraDelMes dia={dia} hoy={hoy} desde={desde} alElegir={elegir} />
+                {esElDeTodos ? (
+                  <ElegirAgentes elegidos={agentes} alElegir={setAgentes} />
+                ) : (
+                  <DeQuienEsElMes departamento={desde} dia={dia} />
+                )}
                 <Mes dias={dias} tareas={aLaVista} hoy={hoy} elegido={dia} alElegir={elegir} />
-                <ElDiaDelMes dia={dia} hoy={hoy} tareas={aLaVista} />
               </div>
+              <ElDiaDelMes dia={dia} hoy={hoy} tareas={aLaVista} />
             </div>
           </div>
         </ParaMover>

@@ -227,6 +227,34 @@
   color: var(--color-tinta);
 }
 
+@utility barra-al-pasar {
+  scrollbar-color: transparent transparent;
+  scrollbar-width: thin;
+
+  &:hover,
+  &:focus-within {
+    scrollbar-color: color-mix(in srgb, var(--color-tinta) 30%, transparent) transparent;
+  }
+}
+
+@utility se-desvanece {
+  --arriba: 0rem;
+  --abajo: 0rem;
+  mask-image: linear-gradient(
+    transparent,
+    #000000 var(--arriba) calc(100% - var(--abajo)),
+    transparent
+  );
+
+  &[data-arriba] {
+    --arriba: 1.5rem;
+  }
+
+  &[data-abajo] {
+    --abajo: 2rem;
+  }
+}
+
 @utility barra-fina {
   scrollbar-color: color-mix(in srgb, var(--color-tinta) 30%, transparent) transparent;
   scrollbar-width: thin;
