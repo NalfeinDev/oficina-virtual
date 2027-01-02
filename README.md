@@ -184,7 +184,8 @@ Levanta la base de datos, aplica las migraciones pendientes y arranca la API y l
 | `pnpm sitios:actualizar` | Descarga la base de sitios del mes, opcional |
 | `pnpm correos:ejemplos` | Manda a Mailpit un ejemplo de cada correo, solo en desarrollo |
 | `pnpm generar` | Genera el cliente de Prisma. Los comandos que lo necesitan ya lo hacen |
-| `pnpm verificar` | Ejecuta todas las comprobaciones, las pruebas y la compilación, con un resumen final |
+| `pnpm verificar` | Ejecuta todas las comprobaciones, las pruebas y la compilación. Al acabar dice lo que ha tardado cada parte y las diez pruebas más lentas |
+| `pnpm verificar:rapido` | Lo mismo, pero de integración y navegador solo las pruebas de lo que ha cambiado respecto a `main`. Ante la duda, todas |
 | `pnpm lint` | oxlint, formato, estilos y límites entre carpetas |
 | `pnpm formatear` | Aplica el formato |
 | `pnpm tipos` | Comprueba los tipos |

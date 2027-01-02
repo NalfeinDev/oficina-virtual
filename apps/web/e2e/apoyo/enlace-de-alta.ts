@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 
-import { CARPETA_API, ENTORNO_DE_LA_API } from './api.js';
+import { CARPETA_API, leerEntornoDeLaApi } from './api.js';
 import { CORREO, NOMBRE } from './datos-inventados.js';
 
 const COMO_EN_UNA_TERMINAL = 'data:text/javascript,process.stdout.isTTY=true';
@@ -21,7 +21,7 @@ export async function pedirEnlaceDeAlta(): Promise<string> {
     ['--import', COMO_EN_UNA_TERMINAL, 'dist/comandos/alta/main.js'],
     {
       cwd: CARPETA_API,
-      env: { ...process.env, ...ENTORNO_DE_LA_API },
+      env: { ...process.env, ...leerEntornoDeLaApi() },
       stdio: ['pipe', 'pipe', 'inherit'],
     },
   );

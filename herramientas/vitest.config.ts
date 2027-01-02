@@ -15,6 +15,7 @@ export default defineConfig({
         'src/desarrollo.ts',
         'src/generar-cliente.ts',
         'src/prisma.ts',
+        'src/verificar-rapido.ts',
         'src/verificar.ts',
       ],
       thresholds: { statements: 98, branches: 98, functions: 98, lines: 98 },

@@ -3,7 +3,7 @@ import { setTimeout } from 'node:timers/promises';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
-  ejecutarPartesDeUnaEnUna,
+  ejecutarPartes,
   ejecutarYContar,
   parteDePnpm,
   type Parte,
@@ -26,7 +26,7 @@ async function contar(partes: Parte[]): Promise<string> {
   return escribir.mock.calls.map(([texto]) => String(texto)).join('');
 }
 
-describe('ejecutarPartesDeUnaEnUna', () => {
+describe('ejecutarPartes', () => {
   it('nunca hay dos partes en marcha a la vez', async () => {
     let enMarcha = 0;
     const lenta = (nombre: string): Parte => ({
@@ -40,15 +40,53 @@ describe('ejecutarPartesDeUnaEnUna', () => {
       },
     });
 
-    const terminadas = await ejecutarPartesDeUnaEnUna([lenta('a'), lenta('b')], () => {});
+    const terminadas = await ejecutarPartes([lenta('a'), lenta('b')], () => {});
 
     expect(terminadas.map(({ estado }) => estado)).toEqual(['bien', 'bien']);
+  });
+
+  it('si se le permite, lleva varias a la vez, pero nunca más de las dichas', async () => {
+    let enMarcha = 0;
+    const vistas: number[] = [];
+    const lenta = (nombre: string): Parte => ({
+      nombre,
+      ejecutar: async () => {
+        enMarcha += 1;
+        vistas.push(enMarcha);
+        await setTimeout(5);
+        enMarcha -= 1;
+        return { codigo: 0, salida: '' };
+      },
+    });
+
+    const terminadas = await ejecutarPartes(['a', 'b', 'c', 'd'].map(lenta), () => {}, 2);
+
+    expect(Math.max(...vistas)).toBe(2);
+    expect(terminadas.map(({ nombre }) => nombre)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('aunque quepan a la vez, espera a la parte de la que depende', async () => {
+    const orden: string[] = [];
+    const apuntar = (nombre: string, despuesDe: string[] = []): Parte => ({
+      nombre,
+      despuesDe,
+      ejecutar: async () => {
+        orden.push(`empieza ${nombre}`);
+        await setTimeout(5);
+        orden.push(`acaba ${nombre}`);
+        return { codigo: 0, salida: '' };
+      },
+    });
+
+    await ejecutarPartes([apuntar('a'), apuntar('b', ['a'])], () => {}, 2);
+
+    expect(orden).toEqual(['empieza a', 'acaba a', 'empieza b', 'acaba b']);
   });
 
   it('no ejecuta lo que depende de algo que ha fallado, pero sí lo demás', async () => {
     const dependiente = parte('dependiente', 0, ['rota']);
 
-    const terminadas = await ejecutarPartesDeUnaEnUna(
+    const terminadas = await ejecutarPartes(
       [parte('rota', 1), dependiente, parte('nieta', 0, ['dependiente']), parte('suelta', 0)],
       () => {},
     );
@@ -63,15 +101,15 @@ describe('ejecutarPartesDeUnaEnUna', () => {
   });
 
   it('da por mala una parte que termina por una señal', async () => {
-    const [terminada] = await ejecutarPartesDeUnaEnUna([parte('cortada', null)], () => {});
+    const [terminada] = await ejecutarPartes([parte('cortada', null)], () => {});
 
     expect(terminada?.estado).toBe('mal');
   });
 
   it('avisa si una parte depende de otra que no va antes', async () => {
-    await expect(
-      ejecutarPartesDeUnaEnUna([parte('a', 0, ['b']), parte('b', 0)], () => {}),
-    ).rejects.toThrow('"a" depende de "b"');
+    await expect(ejecutarPartes([parte('a', 0, ['b']), parte('b', 0)], () => {})).rejects.toThrow(
+      '"a" depende de "b"',
+    );
   });
 });
 

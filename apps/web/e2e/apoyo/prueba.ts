@@ -1,20 +1,37 @@
-import { expect, test as pruebaBase } from '@playwright/test';
+import { type BrowserContext, expect, test as pruebaBase } from '@playwright/test';
 
 import { vigilarLaPolitica } from './politica.js';
 import { ApiDePruebas } from './api.js';
 import { BuzonDeCorreo } from './buzon.js';
+import { apuntarPaginas, buscarSinApuntar } from './paginas-visitadas.js';
 import { prepararCookieDeSesion, reutilizarOCrearCuenta } from './cuenta.js';
 
 export const prueba = pruebaBase.extend<{
   api: ApiDePruebas;
   buzon: BuzonDeCorreo;
   politica: string[];
+  paginas: void;
 }>({
   politica: [
     async ({ context }, usar, informe) => {
       const incumplimientos = await vigilarLaPolitica(context);
       await usar(incumplimientos);
       if (informe.status === informe.expectedStatus) expect(incumplimientos).toEqual([]);
+    },
+    { auto: true },
+  ],
+  paginas: [
+    async ({ browser, context }, usar, informe) => {
+      const visitadas = new Set<string>();
+      const apuntarEnOtro = (otro: BrowserContext) => apuntarPaginas(otro, visitadas);
+      apuntarPaginas(context, visitadas);
+      browser.on('context', apuntarEnOtro);
+      await usar();
+      browser.off('context', apuntarEnOtro);
+      expect(
+        buscarSinApuntar(informe.file, visitadas),
+        'Añádelas a paginas-de-cada-recorrido.ts',
+      ).toEqual([]);
     },
     { auto: true },
   ],

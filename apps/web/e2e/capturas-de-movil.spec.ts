@@ -5,7 +5,7 @@ import { OTRO_ACCESO, VARIOS_ACCESOS } from './apoyo/accesos-inventados.js';
 import { caducarLasSesiones, volverALaPestana } from './apoyo/caducidad.js';
 import { compararEnClaroYOscuro as comparar } from './apoyo/capturas.js';
 import { calcularCodigo, calcularCodigoSiguiente } from './apoyo/codigos.js';
-import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
+import { crearCuenta, prepararCookieDeSesion, reutilizarOCrearCuenta } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
 import { perderElDibujo } from './apoyo/dibujo.js';
 import { pedirEnlaceDeAlta } from './apoyo/enlace-de-alta.js';
@@ -154,7 +154,7 @@ prueba('en el móvil, las pantallas de cada cambio siguen como se aprobaron', as
 });
 
 prueba('en el móvil, la oficina sigue como se aprobó', async ({ page }) => {
-  await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
+  await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
   await page.goto('/');
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
   await esperarQuieta(page);
@@ -176,14 +176,14 @@ prueba('en el móvil, sin 3D sigue como se aprobó', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
-  await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
+  await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('no puede mostrar la vista en 3D');
   await comparar(page, 'error-sin-3d');
 });
 
 prueba('en el móvil, con la vista en 3D parada sigue como se aprobó', async ({ page }) => {
-  await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
+  await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
   await page.goto('/');
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
   await perderElDibujo(page);
@@ -226,7 +226,7 @@ prueba('en el móvil, los demás errores siguen como se aprobaron', async ({ pag
   await verElTitulo(page, /^No hay conexión/);
   await comparar(page, 'error-sin-conexion');
   await page.unroute('**/api/acceso/sesion');
-  await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
+  await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
   await page.goto('/no-existe');
   await verElTitulo(page, /no existe/);
   await comparar(page, 'error-no-existe');

@@ -17,15 +17,22 @@ export interface ParteTerminada {
 const MS_POR_SEGUNDO = 1000;
 const SIMBOLOS = { bien: '✔', mal: '✖', 'sin ejecutar': '–' } as const;
 
-export function parteDePnpm(nombre: string, argumentos: string[], despuesDe: string[] = []): Parte {
-  return { nombre, despuesDe, ejecutar: () => ejecutar('pnpm', argumentos) };
+export function parteDePnpm(
+  nombre: string,
+  argumentos: string[],
+  despuesDe: string[] = [],
+  variables: Record<string, string> = {},
+): Parte {
+  return { nombre, despuesDe, ejecutar: () => ejecutar('pnpm', argumentos, { variables }) };
 }
 
-export async function ejecutarYContar(partes: Parte[]): Promise<void> {
+export async function ejecutarYContar(partes: Parte[], aLaVez = 1): Promise<number> {
   const inicio = performance.now();
-  const terminadas = await ejecutarPartesDeUnaEnUna(partes, contar);
-  escribir(`\n${redactarResumen(terminadas, performance.now() - inicio)}`);
+  const terminadas = await ejecutarPartes(partes, contar, aLaVez);
+  const totalEnMs = performance.now() - inicio;
+  escribir(`\n${redactarResumen(terminadas, totalEnMs)}`);
   if (terminadas.some(({ estado }) => estado !== 'bien')) process.exitCode = 1;
+  return totalEnMs;
 }
 
 function contar({ nombre, estado, salida }: ParteTerminada): void {
@@ -33,30 +40,58 @@ function contar({ nombre, estado, salida }: ParteTerminada): void {
   else escribir(`\n✖ ${nombre}\n${salida}\n`);
 }
 
-export async function ejecutarPartesDeUnaEnUna(
+export async function ejecutarPartes(
   partes: Parte[],
   alTerminar: (parte: ParteTerminada) => void,
+  aLaVez = 1,
 ): Promise<ParteTerminada[]> {
-  const terminadas = new Map<string, ParteTerminada>();
+  comprobarElOrden(partes);
+  const turnos = repartirTurnos(aLaVez);
+  const enMarcha = new Map<string, Promise<ParteTerminada>>();
   for (const parte of partes) {
-    const previas = (parte.despuesDe ?? []).map((nombre) => {
-      const previa = terminadas.get(nombre);
-      if (!previa) throw new Error(`"${parte.nombre}" depende de "${nombre}", que no va antes.`);
-      return previa;
-    });
-    terminadas.set(parte.nombre, await ejecutarParte(parte, previas, alTerminar));
+    const previas = (parte.despuesDe ?? []).flatMap((nombre) => enMarcha.get(nombre) ?? []);
+    enMarcha.set(
+      parte.nombre,
+      Promise.all(previas).then((hechas) =>
+        hechas.every(({ estado }) => estado === 'bien')
+          ? turnos(() => ejecutarParte(parte, alTerminar))
+          : { nombre: parte.nombre, estado: 'sin ejecutar', duracionEnMs: 0, salida: '' },
+      ),
+    );
   }
-  return [...terminadas.values()];
+  return Promise.all(enMarcha.values());
+}
+
+function comprobarElOrden(partes: Parte[]): void {
+  const anteriores = new Set<string>();
+  for (const { nombre, despuesDe = [] } of partes) {
+    const queFalta = despuesDe.find((previa) => !anteriores.has(previa));
+    if (queFalta) throw new Error(`"${nombre}" depende de "${queFalta}", que no va antes.`);
+    anteriores.add(nombre);
+  }
+}
+
+function repartirTurnos(aLaVez: number) {
+  let libres = aLaVez;
+  const cola: (() => void)[] = [];
+
+  return async <T>(tarea: () => Promise<T>): Promise<T> => {
+    if (libres === 0) await new Promise<void>((avanzar) => cola.push(avanzar));
+    else libres -= 1;
+    try {
+      return await tarea();
+    } finally {
+      const siguiente = cola.shift();
+      if (siguiente) siguiente();
+      else libres += 1;
+    }
+  };
 }
 
 async function ejecutarParte(
   { nombre, ejecutar: lanzar }: Parte,
-  previas: ParteTerminada[],
   alTerminar: (parte: ParteTerminada) => void,
 ): Promise<ParteTerminada> {
-  const hanPasado = previas.every(({ estado }) => estado === 'bien');
-  if (!hanPasado) return { nombre, estado: 'sin ejecutar', duracionEnMs: 0, salida: '' };
-
   const inicio = performance.now();
   const { codigo, salida } = await lanzar();
   const terminada: ParteTerminada = {
@@ -80,6 +115,6 @@ export function redactarResumen(partes: ParteTerminada[], totalEnMs: number): st
   return ['Resumen', ...lineas, '', `${final} en ${enSegundos(totalEnMs)}`].join('\n');
 }
 
-function enSegundos(ms: number): string {
+export function enSegundos(ms: number): string {
   return `${(ms / MS_POR_SEGUNDO).toFixed(1).replace('.', ',')} s`;
 }

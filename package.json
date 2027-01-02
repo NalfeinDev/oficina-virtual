@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "node herramientas/src/comprobar-node.js && node herramientas/src/desarrollo.ts",
     "verificar": "node herramientas/src/comprobar-node.js && node herramientas/src/verificar.ts",
+    "verificar:rapido": "node herramientas/src/comprobar-node.js && node herramientas/src/verificar-rapido.ts",
     "medir": "node herramientas/src/comprobar-node.js && pnpm compilar:contratos && pnpm --filter @oficina/web medir",
     "prisma": "node herramientas/src/comprobar-node.js && node herramientas/src/prisma.ts",
     "bd:migrar": "pnpm prisma migrate deploy",
@@ -32,7 +33,8 @@
     "test:api": "pnpm preparar && pnpm --filter @oficina/api test:api",
     "test:e2e": "pnpm compilar && pnpm --filter @oficina/web test:e2e",
     "test:recorridos": "pnpm compilar && pnpm --filter @oficina/web test:recorridos",
-    "lint": "pnpm preparar && pnpm estilos && oxlint && prettier --check . && depcruise apps packages herramientas",
+    "lint": "pnpm preparar && pnpm revisar",
+    "revisar": "pnpm estilos && oxlint && prettier --check . && depcruise apps packages herramientas",
     "formatear": "prettier --write ."
   },
   "devDependencies": {

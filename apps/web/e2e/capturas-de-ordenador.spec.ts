@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { caducarLasSesiones, volverALaPestana } from './apoyo/caducidad.js';
 import { PIXELES_QUE_PUEDEN_BAILAR, prepararParaLaFoto } from './apoyo/capturas.js';
 import { calcularCodigo } from './apoyo/codigos.js';
-import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
+import { crearCuenta, prepararCookieDeSesion, reutilizarOCrearCuenta } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
 import { pedirEnlaceDeAlta } from './apoyo/enlace-de-alta.js';
 import { dejarDeEstarIdentificada } from './apoyo/identificacion.js';
@@ -111,7 +111,7 @@ prueba('en ordenador, las pantallas de cada cambio siguen como se aprobaron', as
 });
 
 prueba('en ordenador, la oficina y sus avisos siguen como se aprobaron', async ({ page }) => {
-  await page.context().addCookies([prepararCookieDeSesion(await crearCuenta())]);
+  await page.context().addCookies([prepararCookieDeSesion(await reutilizarOCrearCuenta())]);
   await page.goto('/');
   await expect(buscarRotulo(page, 'Kiro')).toBeVisible();
   await comparar(page, 'oficina');
