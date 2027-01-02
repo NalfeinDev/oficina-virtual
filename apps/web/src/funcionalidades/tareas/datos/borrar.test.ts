@@ -36,7 +36,7 @@ it('de una serie, también se puede quitar una de las que vienen, o todas', () =
     HOY,
     '2027-01-16',
   ]);
-  expect(borrar([serie], { tarea, alcance: 'todas', hoy: HOY })).toEqual([]);
+  expect(listarDias(borrar([serie], { tarea, alcance: 'todas', hoy: HOY }))).toEqual([HOY]);
 });
 
 it('una hecha se borra sin tocar las que vienen', () => {

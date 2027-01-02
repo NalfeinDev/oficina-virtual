@@ -1,6 +1,6 @@
 import type { Tarea } from '../tarea';
 import type { Alcance } from './mover';
-import { calcularSiguienteVez, leerLaSerie, separarDeLaSerie } from './repetidas';
+import { abrirSerieDesde, calcularSiguienteVez, separarDeLaSerie } from './repetidas';
 
 interface Borrado {
   tarea: Tarea;
@@ -9,7 +9,10 @@ interface Borrado {
 }
 
 export function borrar(tareas: Tarea[], { tarea, alcance, hoy }: Borrado): Tarea[] {
-  if (alcance === 'todas') return tareas.filter(({ id }) => id !== leerLaSerie(tarea.id));
+  if (alcance === 'todas') {
+    const serie = abrirSerieDesde(tareas, tarea.id);
+    return serie.tareas.filter(({ id }) => id !== serie.id);
+  }
   return separarDeLaSerie(tareas, tarea.id).flatMap((una) => {
     if (una.id !== tarea.id) return [una];
     const sigue = !una.hechaEl && una.dia;

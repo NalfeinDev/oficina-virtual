@@ -1,6 +1,7 @@
 import { contarDiasEntre, sumarDias } from '../../../compartido/fechas/dias';
 import type { Tarea } from '../tarea';
-import { calcularSiguienteVez, leerLaSerie, sacarDeLaSerie } from './repetidas';
+import { buscarDiaDesde, cambiarUnoDeSusDias } from './repetir';
+import { abrirSerieDesde, calcularSiguienteVez, sacarDeLaSerie } from './repetidas';
 
 export type Alcance = 'soloEsta' | 'todas';
 
@@ -12,7 +13,10 @@ export interface Movimiento {
 }
 
 export function mover(tareas: Tarea[], { tarea, dia, alcance, hoy }: Movimiento): Tarea[] {
-  if (alcance === 'todas') return moverTodas(tareas, tarea, dia, hoy);
+  if (alcance === 'todas') {
+    const serie = abrirSerieDesde(tareas, tarea.id);
+    return moverTodas(serie.tareas, { ...tarea, id: serie.id }, dia, hoy);
+  }
   return sacarDeLaSerie(tareas, tarea.id, hoy).map((una) =>
     una.id === tarea.id ? cambiarDeDia(una, dia) : una,
   );
@@ -29,13 +33,15 @@ function moverTodas(
   dia: string | undefined,
   hoy: string,
 ): Tarea[] {
-  const deLaSerie = leerLaSerie(id);
   return tareas.map((una) => {
-    if (una.id !== deLaSerie) return una;
+    if (una.id !== id) return una;
     const conOtroNombre = { ...una, id: crypto.randomUUID() };
     if (!dia) return { ...conOtroNombre, dia };
-    const primera = una.dia && estabaEn ? sumarDias(una.dia, contarDiasEntre(estabaEn, dia)) : dia;
-    const movida = { ...conOtroNombre, dia: primera, repiteDesde: primera, sinDias: [] };
+    const corrida = una.dia && estabaEn ? sumarDias(una.dia, contarDiasEntre(estabaEn, dia)) : dia;
+    const pauta = cambiarUnoDeSusDias(una.pauta, estabaEn, dia);
+    const porSusDias = pauta?.dias ? buscarDiaDesde(una.dia ?? dia, pauta.dias) : corrida;
+    const primera = porSusDias < corrida ? porSusDias : corrida;
+    const movida = { ...conOtroNombre, dia: primera, repiteDesde: primera, sinDias: [], pauta };
     return primera < hoy
       ? { ...movida, dia: calcularSiguienteVez(movida, sumarDias(hoy, -1)) }
       : movida;

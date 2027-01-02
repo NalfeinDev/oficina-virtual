@@ -11,7 +11,7 @@ interface Inventada {
   hora?: string;
   duracion?: number;
   repeticion?: Repeticion;
-  hecha?: true;
+  hecha?: string;
   descripcion?: string;
 }
 
@@ -26,7 +26,7 @@ const INVENTADAS: Inventada[] = [
     hora: '09:00',
     repeticion: 'semana',
   },
-  { de: 'correo', texto: 'Contestar el correo de la biblioteca', en: 0, hecha: true },
+  { de: 'correo', texto: 'Contestar el correo de la biblioteca', en: 0, hecha: '10:20' },
   {
     de: 'estudios',
     texto: 'Repasar los apuntes del tema 3',
@@ -54,17 +54,17 @@ const INVENTADAS: Inventada[] = [
   },
   { de: 'gastos', texto: 'Revisar el recibo del agua', en: 0 },
   { de: 'hogar', texto: 'La revisión de la caldera', en: -2 },
-  { de: 'coordinacion', texto: 'Elegir las tres cosas de la semana', en: -5, hecha: true },
-  { de: 'estudios', texto: 'Ordenar la bibliografía', en: -4, hecha: true },
-  { de: 'salud', texto: 'Clase de yoga', en: -4, hora: '18:00', hecha: true },
-  { de: 'creativos', texto: 'Boceto de la postal', en: -3, hecha: true },
-  { de: 'gestiones', texto: 'Mandar el formulario del padrón', en: -1, hecha: true },
+  { de: 'coordinacion', texto: 'Elegir las tres cosas de la semana', en: -5, hecha: '19:05' },
+  { de: 'estudios', texto: 'Ordenar la bibliografía', en: -4, hecha: '13:40' },
+  { de: 'salud', texto: 'Clase de yoga', en: -4, hora: '18:00', hecha: '18:55' },
+  { de: 'creativos', texto: 'Boceto de la postal', en: -3, hecha: '17:30' },
+  { de: 'gestiones', texto: 'Mandar el formulario del padrón', en: -1, hecha: '09:15' },
   {
     de: 'gastos',
     texto: 'Apuntar los gastos de la semana',
     en: -1,
     repeticion: 'semana',
-    hecha: true,
+    hecha: '20:10',
   },
   { de: 'creativos', texto: 'Escoger lana para la bufanda', en: 1, hora: '11:00', duracion: 60 },
   { de: 'estudios', texto: 'Entregar el borrador del trabajo', en: 3, hora: '23:00' },
@@ -87,7 +87,7 @@ export function crearTareasInventadas(hoy: string): Tarea[] {
       const dia = en === SIN_DIA ? undefined : sumarDias(hoy, en);
       const tarea = crearTarea({ texto, departamento: de, dia, hora, duracion, repeticion });
       const apuntadaEl = sumarDias(hoy, Math.min(en, 0) - DIAS_DESDE_QUE_SE_APUNTO);
-      return { ...tarea, descripcion, apuntadaEl, hechaEl: hecha && dia };
+      return { ...tarea, descripcion, apuntadaEl, hechaEl: hecha && dia, hechaALas: hecha };
     },
   );
 }

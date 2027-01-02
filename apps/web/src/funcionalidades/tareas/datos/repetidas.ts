@@ -18,9 +18,10 @@ export function buscarTarea(tareas: Tarea[], id: string): Tarea | undefined {
 }
 
 export function calcularSiguienteVez(tarea: Tarea, despuesDe: string): string | undefined {
-  const { repeticion, repiteDesde, sinDias } = tarea;
+  const { repeticion, repiteDesde, sinDias, pauta } = tarea;
   if (!repeticion || !repiteDesde) return undefined;
-  const siguiente = calcularSiguiente(repiteDesde, repeticion, despuesDe);
+  const siguiente = calcularSiguiente(repiteDesde, repeticion, despuesDe, pauta);
+  if (pauta?.hasta && siguiente > pauta.hasta) return undefined;
   return sinDias.includes(siguiente) ? calcularSiguienteVez(tarea, siguiente) : siguiente;
 }
 
@@ -36,6 +37,23 @@ export function separarDeLaSerie(tareas: Tarea[], id: string): Tarea[] {
         ]
       : [tarea],
   );
+}
+
+export function abrirSerieDesde(tareas: Tarea[], id: string): { tareas: Tarea[]; id: string } {
+  const [laSerie, dia] = id.split(ENTRE_LA_SERIE_Y_SU_DIA);
+  if (!dia || tareas.some((tarea) => tarea.id === id)) return { tareas, id };
+  const nuevo = crypto.randomUUID();
+  return {
+    id: nuevo,
+    tareas: tareas.flatMap((tarea) =>
+      tarea.id === laSerie
+        ? [
+            { ...tarea, pauta: { ...tarea.pauta, hasta: sumarDias(dia, -1) } },
+            { ...tarea, id: nuevo, dia, vieneDe: undefined, estabaPara: undefined },
+          ]
+        : [tarea],
+    ),
+  };
 }
 
 export function sacarDeLaSerie(tareas: Tarea[], id: string, hoy: string): Tarea[] {

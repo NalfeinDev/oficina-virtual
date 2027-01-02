@@ -41,9 +41,8 @@ export function redactarParaCuando(dia: string, hoy: string): string {
   return `el ${(esDeEsteAnio ? DIA_Y_MES : DIA_MES_Y_ANIO).format(fecha)}`;
 }
 
-export function redactarLosDias(dia: string): string {
-  const nombre = SEMANA.format(new Date(dia));
-  return `los ${nombre.endsWith('o') ? `${nombre}s` : nombre}`;
+export function redactarDiaYMes(dia: string): string {
+  return DIA_Y_MES.format(new Date(dia));
 }
 
 export function redactarCuantoFalta(dia: string, hoy: string): string {

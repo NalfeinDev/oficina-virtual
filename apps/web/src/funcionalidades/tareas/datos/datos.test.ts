@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Tarea, TareaNueva } from '../tarea';
 import { completar, crearTarea, deshacer, pasarAHoy } from './cambios';
 import { estaEnMarcha } from './en-marcha';
-import { pedirElDia, pedirLasDeAlgunDia, pedirLasDelDia, pedirLasProximas } from './repartir';
+import { pedirElDia, pedirLasDeAlgunDia, pedirLasDelDia } from './repartir';
 import { calcularSiguiente } from './repetir';
 
 const HOY = '2027-01-02';
@@ -130,7 +130,6 @@ describe('el reparto', () => {
   });
 
   it('cada cosa sale en su sitio', () => {
-    expect(leerTextos(pedirLasProximas(tareas, HOY))).toEqual(['mañana', 'el lunes']);
     expect(leerTextos(pedirLasDeAlgunDia(tareas))).toEqual(['algún día']);
     expect(leerTextos(pedirLasDelDia(tareas, '2026-12-31'))).toEqual(['del jueves']);
     expect(leerTextos(pedirLasDelDia(tareas, '2027-01-01'))).toEqual([]);

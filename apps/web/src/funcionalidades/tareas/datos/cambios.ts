@@ -20,21 +20,29 @@ export function crearTarea(nueva: TareaNueva): Tarea {
 }
 
 export function duplicar({ texto, descripcion, departamento, ...original }: Tarea): Tarea {
-  const { dia, hora, duracion, repeticion } = original;
-  return crearTarea({ texto, descripcion, departamento, dia, hora, duracion, repeticion });
+  const { dia, hora, duracion, repeticion, pauta } = original;
+  return crearTarea({ texto, descripcion, departamento, dia, hora, duracion, repeticion, pauta });
 }
 
-export function completar(tareas: Tarea[], id: string, hoy: string, hechaEl = hoy): Tarea[] {
+export function completar(
+  tareas: Tarea[],
+  id: string,
+  hoy: string,
+  hechaEl = hoy,
+  hechaALas?: string,
+): Tarea[] {
   return separarDeLaSerie(tareas, id).flatMap((tarea) => {
     if (tarea.id !== id || tarea.hechaEl) return [tarea];
-    return [{ ...tarea, hechaEl }, ...crearLaSiguiente(tarea, hoy)];
+    return [{ ...tarea, hechaEl, hechaALas }, ...crearLaSiguiente(tarea, hoy)];
   });
 }
 
 export function deshacer(tareas: Tarea[], id: string): Tarea[] {
   return tareas
     .filter(({ vieneDe, hechaEl }) => vieneDe !== id || hechaEl)
-    .map((tarea) => (tarea.id === id ? { ...tarea, hechaEl: undefined } : tarea));
+    .map((tarea) =>
+      tarea.id === id ? { ...tarea, hechaEl: undefined, hechaALas: undefined } : tarea,
+    );
 }
 
 export function pasarAHoy(tareas: Tarea[], ids: string[], ahora: Momento): Tarea[] {

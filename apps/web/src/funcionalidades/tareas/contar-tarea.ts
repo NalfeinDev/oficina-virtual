@@ -3,7 +3,8 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
 import { enMayuscula } from '../../compartido/fechas/redactar-dia';
 import { ponerArticulo, redactarTramo, sumarMinutos } from '../../compartido/fechas/horas';
-import { type Tarea, TEXTOS_DE_LA_REPETICION } from './tarea';
+import { abreviarRepeticion } from './repetir/redactar-repeticion';
+import type { Tarea } from './tarea';
 
 const EN_DISCRETO: readonly Departamento[] = ['salud', 'gastos'];
 const NOMBRES_PROPIOS = ['Pluto', 'Mercadona', 'Netflix', 'Spotify', 'Bizum'];
@@ -28,9 +29,13 @@ export function contarLaHora({ hora, duracion }: Tarea): string {
   return hora ? redactarTramo(hora, duracion) : 'Sin hora';
 }
 
+export function redactarLaHora({ hora, duracion }: Tarea): string {
+  if (!hora) return 'sin hora';
+  return duracion ? `de ${redactarTramo(hora, duracion)}` : `a ${ponerArticulo(hora)}`;
+}
+
 export function contarCadaCuanto(tarea: Tarea, panel: Departamento): string | undefined {
-  if (!tarea.repeticion || esDiscreta(tarea, panel)) return undefined;
-  return TEXTOS_DE_LA_REPETICION[tarea.repeticion];
+  return esDiscreta(tarea, panel) ? undefined : abreviarRepeticion(tarea);
 }
 
 export function pedirLaPrimeraLinea(tarea: Tarea): string | undefined {
@@ -48,6 +53,13 @@ export function contarChoque(con: Tarea, otroDia?: string): string {
   return enMayuscula(
     `${otroDia ? `${otroDia}, ` : ''}${cuando} ya tienes ${nombrarLaQueChoca(con)}.`,
   );
+}
+
+export function preguntarPorElChoque(con: Tarea, mejorHora: string | undefined): string {
+  const { hora = '', texto, departamento } = con;
+  const que = EN_DISCRETO.includes(departamento) ? 'una cita' : `«${texto}»`;
+  const pregunta = mejorHora ? ` ¿Mejor a ${ponerArticulo(mejorHora)}?` : '';
+  return `${enMayuscula(`a ${ponerArticulo(hora)}`)} tienes ${que}.${pregunta}`;
 }
 
 export function nombrarLaQueChoca({ texto, departamento }: Tarea): string {

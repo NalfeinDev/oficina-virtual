@@ -38,19 +38,13 @@ export function pedirElDia(
   return {
     pendientes: ordenarPorDia(pendientes),
     pasadas: ordenarPorDia(seQuedaron),
-    hechas: ordenarPorHora(hechasEseDia.filter((tarea) => !pendientes.includes(tarea))),
+    hechas: ordenarPorReciente(hechasEseDia.filter((tarea) => !pendientes.includes(tarea))),
     cuantasHechas: hechasEseDia.length,
   };
 }
 
 export function pedirLasDelDia(tareas: Tarea[], dia: string): Tarea[] {
   return ordenarPorHora(tareas.filter((tarea) => (tarea.hechaEl ?? tarea.dia) === dia));
-}
-
-export function pedirLasProximas(tareas: Tarea[], hoy: string, celebrando?: string): Tarea[] {
-  return ordenarPorDia(
-    tareas.filter((tarea) => sigueALaVista(tarea, celebrando) && tarea.dia && tarea.dia > hoy),
-  );
 }
 
 export function pedirLasDeAlgunDia(tareas: Tarea[], celebrando?: string): Tarea[] {
@@ -67,6 +61,10 @@ function sigueALaVista({ id, hechaEl }: Tarea, celebrando: string | undefined): 
 
 function ordenarPorHora(tareas: Tarea[]): Tarea[] {
   return ordenarPor(tareas, ({ hora = SIN_HORA }) => hora);
+}
+
+function ordenarPorReciente(tareas: Tarea[]): Tarea[] {
+  return ordenarPor(tareas, ({ hechaALas = '' }) => hechaALas).toReversed();
 }
 
 function ordenarPorDia<Alguna extends Tarea>(tareas: Alguna[]): Alguna[] {

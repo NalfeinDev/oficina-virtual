@@ -73,9 +73,9 @@ describe('la hora', () => {
   });
 
   it.each(['quedar a las 25', 'estudiar 2 horas', 'ver el capítulo 3', 'comprar 4 yogures'])(
-    '«%s» no lleva hora ni día',
+    '«%s» no lleva hora, y es para hoy',
     (frase) => {
-      expect(entender(frase).slice(1)).toEqual([undefined, undefined, undefined]);
+      expect(entender(frase).slice(1)).toEqual([SABADO.dia, undefined, undefined]);
     },
   );
 });
@@ -123,12 +123,16 @@ describe('el día', () => {
     expect(entender('pan el finde', { dia: '2027-01-03', hora: '12:00' })[1]).toBe('2027-01-03');
   });
 
-  it.each(['pan el 31 de febrero', 'comprar 1/2 kilo de arroz', 'pan algún día', 'pan'])(
-    '«%s» no tiene día',
+  it.each(['pan el 31 de febrero', 'comprar 1/2 kilo de arroz', 'pan'])(
+    '«%s» no dice el día: es para hoy',
     (frase) => {
-      expect(entender(frase)[1]).toBeUndefined();
+      expect(entender(frase)[1]).toBe(SABADO.dia);
     },
   );
+
+  it('«algún día» no tiene día', () => {
+    expect(entender('pan algún día')[1]).toBeUndefined();
+  });
 
   it('«esta tarde» es hoy, y sin hora se queda en el texto', () => {
     expect(entender('llamar a Lucía esta tarde')).toEqual([
@@ -154,9 +158,31 @@ describe('lo que se repite', () => {
     ['regar todos los sábados a las 11', 'Regar', '2027-01-09', '11:00', 'semana'],
     ['regar cada mes', 'Regar', '2027-01-02', undefined, 'mes'],
     ['regar el 5 de cada mes', 'Regar', '2027-01-05', undefined, 'mes'],
+    ['regar todos los días 5', 'Regar', '2027-01-05', undefined, 'mes'],
+    ['regar cada mes el 5', 'Regar', '2027-01-05', undefined, 'mes'],
     ['regar cada semana el jueves', 'Regar', '2027-01-07', undefined, 'semana'],
   ])('%s', (frase, ...entendido) => {
     expect(entender(frase)).toEqual(entendido);
+  });
+});
+
+describe('varios días y hasta cuándo', () => {
+  it.each([
+    ['regar de lunes a viernes', '2027-01-04', { dias: [0, 1, 2, 3, 4] }],
+    ['regar de viernes a lunes', '2027-01-02', { dias: [0, 4, 5, 6] }],
+    ['regar los lunes y jueves', '2027-01-04', { dias: [0, 3] }],
+    ['regar cada martes, jueves y los sábados', '2027-01-02', { dias: [1, 3, 5] }],
+    ['regar cada semana hasta junio', '2027-01-02', { hasta: '2027-06-30' }],
+    ['regar cada día hasta el 15 de marzo', '2027-01-02', { hasta: '2027-03-15' }],
+    ['regar cada día hasta el 1 de enero', '2027-01-02', { hasta: '2028-01-01' }],
+    ['regar cada mes hasta finales de febrero de 2028', '2027-01-02', { hasta: '2028-02-29' }],
+    ['regar los lunes y jueves hasta mayo', '2027-01-04', { dias: [0, 3], hasta: '2027-05-31' }],
+  ])('%s', (frase, dia, pauta) => {
+    expect(entenderFrase(frase, SABADO)).toMatchObject({ texto: 'Regar', dia, pauta });
+  });
+
+  it('si hoy es uno de sus días pero la hora ya pasó, empieza el siguiente', () => {
+    expect(entenderFrase('regar los lunes y sábados a las 11', SABADO).dia).toBe('2027-01-04');
   });
 });
 
