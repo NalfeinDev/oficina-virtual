@@ -5,15 +5,16 @@ import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
-import { buscarRetratos } from '../pruebas/buscar-retratos';
+import { ConConsultas } from '../pruebas/con-consultas';
 import { simularVentanaEstrecha } from '../pruebas/ventana-estrecha';
-import { FRASES_DE_LOS_AGENTES } from './frases';
 import { PanelDeDepartamento } from './PanelDeDepartamento';
+
+const alApuntar = vi.fn<() => void>();
 
 function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
   const [elegido, setElegido] = useState<Departamento | undefined>(alEmpezar);
   return (
-    <>
+    <ConConsultas>
       <button type="button" onClick={() => setElegido('salud')}>
         Ir a salud
       </button>
@@ -22,23 +23,24 @@ function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
       </button>
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- hace de escena */}
       <div role="application" tabIndex={0} onPointerUp={() => setElegido('hogar')} />
-      <PanelDeDepartamento elegido={elegido} alCerrar={() => setElegido(undefined)} />
-    </>
+      <PanelDeDepartamento
+        elegido={elegido}
+        alApuntar={alApuntar}
+        alCerrar={() => setElegido(undefined)}
+      />
+    </ConConsultas>
   );
 }
 
 const buscarPanel = () => screen.queryByRole('dialog');
 
-it.each(DEPARTAMENTOS)('el de %s dice su nombre, su agente, su frase y que está en obras', (id) => {
+it.each(DEPARTAMENTOS)('el de %s dice su nombre, su agente y sus tareas', (id) => {
   render(<Oficina alEmpezar={id} />);
   const { nombre, avatar } = FICHAS_DE_DEPARTAMENTOS[id];
   const panel = screen.getByRole('dialog', { name: nombre });
 
   expect(panel).toHaveAccessibleDescription(`Con ${avatar}`);
-  expect(within(panel).getByText(`«${FRASES_DE_LOS_AGENTES[id]}»`)).toBeInTheDocument();
-  expect(within(panel).getByText('En obras.')).toBeInTheDocument();
-  expect(buscarRetratos(panel)).toEqual([avatar.toLowerCase()]);
-  expect(within(panel).getAllByRole('button')).toHaveLength(1);
+  expect(within(panel).getByRole('tab', { name: 'Hoy', selected: true })).toBeVisible();
 });
 
 it('sin departamento elegido no hay panel', () => {
@@ -179,7 +181,10 @@ describe('en el móvil, si el mensaje no cabe', () => {
 
     await usuaria.click(buscarTirador());
     expect(buscarTirador()).toHaveAttribute('aria-expanded', 'true');
+    await usuaria.click(screen.getByRole('button', { name: 'Apuntar' }));
+    expect(alApuntar).toHaveBeenCalledOnce();
     await usuaria.click(buscarTirador());
+    expect(screen.queryByRole('button', { name: 'Apuntar' })).toBeNull();
     expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
   });
 

@@ -71,6 +71,7 @@
   --animate-aclarar: aclarar 800ms ease-in-out both;
   --animate-agitar: agitar 360ms ease-in-out;
   --animate-desplegar: desplegar 180ms ease-out;
+  --animate-celebrar: celebrar 600ms ease-out;
   --animate-cursor: cursor 1s steps(1) infinite;
 
   @keyframes aparecer {
@@ -102,6 +103,20 @@
     from {
       grid-template-rows: 0fr;
       opacity: 0;
+    }
+  }
+
+  @keyframes celebrar {
+    30% {
+      transform: translateY(-0.5rem) rotate(-8deg);
+    }
+
+    60% {
+      transform: rotate(6deg);
+    }
+
+    80% {
+      transform: translateY(-0.25rem);
     }
   }
 
@@ -198,6 +213,15 @@
     --color-confirmado: #8fdcae;
     --color-filo: rgb(255 255 255 / 0.24);
   }
+}
+
+@utility sobre-color {
+  --color-tinta: #3b3129;
+  --color-tinta-suave: #51463c;
+  --color-principal: #5b41b8;
+  --color-principal-pulsado: #3d2985;
+  --color-principal-suave: #eee9fb;
+  color: var(--color-tinta);
 }
 
 @utility barra-fina {

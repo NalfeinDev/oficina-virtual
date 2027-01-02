@@ -1,0 +1,64 @@
+import type { Departamento } from '@oficina/contratos/departamentos/departamento';
+
+import { sumarDias } from '../../../compartido/fechas/dias';
+import type { Repeticion, Tarea } from '../tarea';
+import { crearTarea } from './cambios';
+
+interface Inventada {
+  de: Departamento;
+  texto: string;
+  en?: number;
+  hora?: string;
+  repeticion?: Repeticion;
+  hecha?: true;
+}
+
+const INVENTADAS: Inventada[] = [
+  {
+    de: 'hogar',
+    texto: 'Regar las plantas',
+    en: 0,
+    hora: '09:00',
+    repeticion: 'semana',
+    hecha: true,
+  },
+  { de: 'correo', texto: 'Contestar el correo de la biblioteca', en: 0, hecha: true },
+  { de: 'estudios', texto: 'Repasar los apuntes del tema 3', en: 0, hora: '12:30' },
+  { de: 'salud', texto: 'Dentista', en: 0, hora: '17:00' },
+  { de: 'mascota', texto: 'Paseo largo con Pluto', en: 0, hora: '19:30', repeticion: 'semana' },
+  { de: 'gastos', texto: 'Revisar el recibo del agua', en: 0 },
+  { de: 'hogar', texto: 'Llamar para la revisión de la caldera', en: -2 },
+  { de: 'coordinacion', texto: 'Elegir las tres cosas de la semana', en: -5, hecha: true },
+  { de: 'estudios', texto: 'Ordenar la bibliografía', en: -4, hecha: true },
+  { de: 'salud', texto: 'Clase de yoga', en: -4, hora: '18:00', hecha: true },
+  { de: 'creativos', texto: 'Boceto de la postal', en: -3, hecha: true },
+  { de: 'gestiones', texto: 'Mandar el formulario del padrón', en: -1, hecha: true },
+  {
+    de: 'gastos',
+    texto: 'Apuntar los gastos de la semana',
+    en: -1,
+    repeticion: 'semana',
+    hecha: true,
+  },
+  { de: 'creativos', texto: 'Escoger lana para la bufanda', en: 1, hora: '11:00' },
+  { de: 'estudios', texto: 'Entregar el borrador del trabajo', en: 3, hora: '23:00' },
+  { de: 'salud', texto: 'Recoger las gafas', en: 4, hora: '18:30' },
+  { de: 'mascota', texto: 'Comprar entradas para el museo', en: 4 },
+  { de: 'gestiones', texto: 'Renovar el carnet de la biblioteca', en: 6 },
+  { de: 'gastos', texto: 'Pagar el curso de cerámica', en: 9, repeticion: 'mes' },
+  { de: 'correo', texto: 'Limpiar la bandeja de entrada', en: 10 },
+  { de: 'coordinacion', texto: 'Preparar el mes que viene', en: 12 },
+  { de: 'hogar', texto: 'Cambiar las sábanas', en: 2, repeticion: 'semana' },
+  { de: 'creativos', texto: 'Hacer un álbum con las fotos del verano' },
+  { de: 'hogar', texto: 'Ordenar el armario del pasillo' },
+  { de: 'mascota', texto: 'Buscar una ruta de montaña fácil' },
+  { de: 'coordinacion', texto: 'Pensar en las vacaciones' },
+];
+
+export function crearTareasInventadas(hoy: string): Tarea[] {
+  return INVENTADAS.map(({ de, texto, en, hora, repeticion, hecha }) => {
+    const dia = en === undefined ? undefined : sumarDias(hoy, en);
+    const tarea = crearTarea({ texto, departamento: de, dia, hora, repeticion });
+    return { ...tarea, hechaEl: hecha && dia };
+  });
+}

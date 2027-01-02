@@ -1,0 +1,76 @@
+import { CalendarDays, Clock, Repeat } from 'lucide-react';
+import { useRef, useState } from 'react';
+
+import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
+import { redactarDiaCorto } from '../../../compartido/fechas/redactar-dia';
+import { Retrato } from '../../../compartido/ilustraciones/Retrato';
+import { type TareaNueva, TEXTOS_DE_LA_REPETICION } from '../tarea';
+import { ElegirAgente } from './ElegirAgente';
+import { ElegirDia } from './ElegirDia';
+import { ElegirHora } from './ElegirHora';
+import { ElegirRepeticion } from './ElegirRepeticion';
+import { Pieza } from './Pieza';
+import type { Correcciones } from './useApuntar';
+
+interface PropiedadesLoEntendido {
+  nueva: TareaNueva;
+  hoy: string;
+  alCorregir: (cambio: Correcciones) => void;
+}
+
+export function LoEntendido({ nueva, hoy, alCorregir }: PropiedadesLoEntendido) {
+  const { departamento, dia, hora, repeticion } = nueva;
+  const [abierta, setAbierta] = useState<string>();
+  const piezas = useRef<HTMLDivElement>(null);
+
+  const corregirYCerrar = (cambio: Correcciones) => {
+    alCorregir(cambio);
+    piezas.current?.querySelector<HTMLElement>('[aria-expanded="true"]')?.focus();
+    setAbierta(undefined);
+  };
+  const enlazar = (nombre: string) => ({
+    nombre,
+    estaAbierta: abierta === nombre,
+    alPulsar: () => setAbierta(abierta === nombre ? undefined : nombre),
+  });
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div ref={piezas} className="grid grid-cols-2 gap-2">
+        <Pieza
+          {...enlazar('Con')}
+          icono={<Retrato de={departamento} tamanio="minimo" />}
+          valor={FICHAS_DE_DEPARTAMENTOS[departamento].avatar}
+        />
+        <Pieza
+          {...enlazar('Día')}
+          icono={<CalendarDays aria-hidden className="size-5" />}
+          valor={dia && redactarDiaCorto(dia, hoy)}
+          siFalta="Algún día"
+        />
+        <Pieza
+          {...enlazar('Hora')}
+          icono={<Clock aria-hidden className="size-5" />}
+          valor={hora}
+          siFalta="Sin hora"
+        />
+        <Pieza
+          {...enlazar('Repetir')}
+          icono={<Repeat aria-hidden className="size-5" />}
+          valor={repeticion && TEXTOS_DE_LA_REPETICION[repeticion]}
+          siFalta="Una vez"
+        />
+      </div>
+      {abierta === 'Con' && <ElegirAgente elegido={departamento} alElegir={corregirYCerrar} />}
+      {abierta === 'Día' && (
+        <ElegirDia dia={dia} hoy={hoy} alElegir={corregirYCerrar} alEscribir={alCorregir} />
+      )}
+      {abierta === 'Hora' && (
+        <ElegirHora hora={hora} alElegir={corregirYCerrar} alEscribir={alCorregir} />
+      )}
+      {abierta === 'Repetir' && (
+        <ElegirRepeticion elegida={repeticion} alElegir={corregirYCerrar} />
+      )}
+    </div>
+  );
+}

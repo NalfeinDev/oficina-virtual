@@ -18,7 +18,7 @@ export function CabeceraDelPanel({ departamento, tirador }: PropiedadesCabeceraD
 
   return (
     <header
-      className="flex items-center relative shrink-0 gap-2 py-1 pr-1 pl-4 md:gap-4 md:py-4 md:pr-2 md:pl-6 transition-colors duration-300 motion-reduce:transition-none"
+      className="sobre-color flex items-center relative shrink-0 gap-2 pt-2 pb-1 pr-1 pl-4 md:gap-4 md:py-4 md:pr-2 md:pl-6 transition-colors duration-300 motion-reduce:transition-none"
       style={{ backgroundColor: pedirColorSuave(departamento) }}
     >
       <Retrato de={departamento} tamanio="cabecera" />
