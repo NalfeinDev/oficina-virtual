@@ -42,8 +42,8 @@ export function useCambiosDeTareas() {
     quitar: (id: string) => cambiar((tareas) => tareas.filter((tarea) => tarea.id !== id)),
     completar: (id: string) => cambiar((tareas) => completar(tareas, id, leerAhora().dia)),
     deshacer: (id: string) => cambiar((tareas) => deshacer(tareas, id)),
-    dejarPara: (id: string, dia: string | undefined) =>
-      cambiar((tareas) => dejarPara(tareas, id, dia, leerAhora())),
+    dejarPara: (ids: string[], dia: string | undefined) =>
+      cambiar((tareas) => dejarPara(tareas, ids, dia, leerAhora())),
   };
 }
 

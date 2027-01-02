@@ -4,7 +4,7 @@ export type Hueco = 'hoy' | 'todoHecho' | 'diaLibre' | 'proximas' | 'algunDia';
 
 export const FRASES_DE_LOS_AGENTES = {
   coordinacion: {
-    hoy: 'Respira. No hay que hacerlo todo hoy: elegimos lo primero y vamos.',
+    hoy: 'Hoy está en blanco. Respira y, si te apetece, elegimos una cosa.',
     todoHecho: 'Todo lo de hoy, hecho. Lo que queda de día es tuyo.',
     diaLibre: 'Ese día está en blanco. ¿Le ponemos algo bonito?',
     proximas: 'El calendario respira. Cuéntame qué viene y te lo coloco.',

@@ -4,10 +4,17 @@ import { usePrefiereMenosMovimiento } from '../../compartido/movimiento/usePrefi
 import type { Tarea } from './tarea';
 import { useCambiosDeTareas } from './tareas.consultas';
 
+export const MS_DEL_GESTO = 600;
+
 export function useMarcarTareas() {
   const { completar, deshacer } = useCambiosDeTareas();
   const prefiereMenosMovimiento = usePrefiereMenosMovimiento();
   const [celebrando, setCelebrando] = useState<string>();
+
+  const celebrar = (id: string) => {
+    setCelebrando(id);
+    setTimeout(() => setCelebrando((actual) => (actual === id ? undefined : actual)), MS_DEL_GESTO);
+  };
 
   return {
     celebrando,
@@ -17,9 +24,8 @@ export function useMarcarTareas() {
         deshacer(id);
         return;
       }
-      if (!prefiereMenosMovimiento) setCelebrando(id);
+      if (!prefiereMenosMovimiento) celebrar(id);
       completar(id);
     },
-    alAcabarElGesto: () => setCelebrando(undefined),
   };
 }

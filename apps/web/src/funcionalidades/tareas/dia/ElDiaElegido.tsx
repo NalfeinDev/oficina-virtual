@@ -1,0 +1,49 @@
+import { use } from 'react';
+
+import { ApuntarEnElPanel } from '../apuntar/ApuntarEnElPanel';
+import { ContextoDelPanel } from '../ContextoDelPanel';
+import { pedirElDia } from '../datos/repartir';
+import { ListaDeTareas } from '../lista/ListaDeTareas';
+import type { Tarea } from '../tarea';
+import { Vacio } from '../vacio/Vacio';
+import { Bloque } from './Bloque';
+import { LoHecho } from './LoHecho';
+import { LoQueSePaso } from './LoQueSePaso';
+import { LoSiguiente } from './LoSiguiente';
+
+export function ElDiaElegido({ tareas, dia }: { tareas: Tarea[]; dia: string }) {
+  const { departamento, hoy, celebrando } = use(ContextoDelPanel);
+  const { pendientes, pasadas, hechas, cuantasHechas } = pedirElDia(tareas, dia, hoy, celebrando);
+  const [siguiente, ...despues] = pendientes;
+  const estaVacio = !siguiente && pasadas.length === 0 && cuantasHechas === 0;
+
+  return (
+    <>
+      {dia >= hoy && <ApuntarEnElPanel departamento={departamento} dia={dia} />}
+      {siguiente && (
+        <Bloque titulo={dia === hoy ? 'Lo siguiente' : 'Lo primero'}>
+          <LoSiguiente key={siguiente.id} tarea={siguiente} />
+        </Bloque>
+      )}
+      {despues.length > 0 && (
+        <Bloque titulo="Después">
+          <ListaDeTareas tareas={despues} />
+        </Bloque>
+      )}
+      {pasadas.length > 0 && <LoQueSePaso tareas={pasadas} />}
+      {cuantasHechas > 0 && (
+        <LoHecho
+          key={dia}
+          tareas={hechas}
+          cuantas={cuantasHechas}
+          total={pendientes.length + hechas.length}
+          esDeHoy={dia === hoy}
+        />
+      )}
+      {estaVacio && dia > hoy && <Vacio hueco="diaLibre" />}
+      {estaVacio && dia < hoy && (
+        <p className="text-base leading-6">Ese día no dejaste nada apuntado.</p>
+      )}
+    </>
+  );
+}

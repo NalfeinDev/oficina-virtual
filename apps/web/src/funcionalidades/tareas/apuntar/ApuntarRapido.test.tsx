@@ -22,7 +22,7 @@ function Oficina() {
   return (
     <ConConsultas>
       <input aria-label="Otro campo" />
-      <ApuntarRapido estaAbierto={estaAbierto} hayPanel alAbrirOCerrar={setEstaAbierto} />
+      <ApuntarRapido estaAbierto={estaAbierto} hayPanel={false} alAbrirOCerrar={setEstaAbierto} />
       <PanelDeTareas departamento="coordinacion" alApuntar={() => setEstaAbierto(true)} />
     </ConConsultas>
   );
@@ -135,7 +135,7 @@ describe('al dar a Enter', () => {
     expect(screen.getByText('Apuntado con Kiro. Algún día.')).toBeVisible();
 
     await usuaria.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(screen.getByRole('checkbox', { name: 'Regar las plantas, con Vera' })).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Hecha: Regar las plantas/ })).toBeVisible();
   });
 
   it('se puede deshacer', async () => {
@@ -144,7 +144,7 @@ describe('al dar a Enter', () => {
     await usuaria.click(screen.getByRole('button', { name: 'Deshacer' }));
     await usuaria.click(screen.getByRole('button', { name: 'Cerrar' }));
 
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Hecha/ })).toBeNull();
   });
 
   it('si solo hay fecha, pide el texto sin borrar lo escrito', async () => {

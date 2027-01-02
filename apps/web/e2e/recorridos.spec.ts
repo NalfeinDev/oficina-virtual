@@ -109,7 +109,7 @@ prueba('un panel abierto por su dirección cabe y es accesible', async ({ page }
   const panel = buscarPanel(page);
   await expect(panel).toHaveAccessibleName('Salud y bienestar');
   await expect(panel).toHaveCSS('opacity', '1');
-  await expect(panel.getByRole('tab', { name: 'Hoy' })).toBeInViewport();
+  await expect(panel.getByRole('textbox', { name: 'Apunta algo para hoy' })).toBeInViewport();
   await expect(panel.getByRole('button', { name: 'Cerrar el panel' })).toBeInViewport();
   expect(await buscarFallosDeAccesibilidad(page)).toEqual([]);
   const seDesplaza = await page.evaluate(

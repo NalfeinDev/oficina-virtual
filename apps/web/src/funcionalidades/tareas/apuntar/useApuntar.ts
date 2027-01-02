@@ -11,7 +11,12 @@ const SIN_DIA = { dia: undefined, hora: undefined, repeticion: undefined };
 
 export type Correcciones = Partial<Cuando & { departamento: Departamento }>;
 
-export function useApuntar() {
+interface DondeSeApunta {
+  departamento?: Departamento;
+  dia?: string;
+}
+
+export function useApuntar({ departamento = 'coordinacion', dia }: DondeSeApunta = {}) {
   const ahora = useMomento();
   const { apuntar, quitar } = useCambiosDeTareas();
   const { aprendido, recordar } = useAprendido();
@@ -20,8 +25,9 @@ export function useApuntar() {
   const [faltaElTexto, setFaltaElTexto] = useState(false);
   const [ultima, setUltima] = useState<Tarea>();
 
-  const entendida = entenderFrase(frase, ahora);
-  const propuesto = proponerDepartamento(entendida.texto, aprendido);
+  const entendida = entenderFrase(frase, ahora, dia);
+  const porSusPalabras = proponerDepartamento(entendida.texto, aprendido);
+  const propuesto = porSusPalabras === 'coordinacion' ? departamento : porSusPalabras;
   const nueva = { ...entendida, departamento: propuesto, ...correcciones };
 
   const corregir = (cambio: Correcciones) => {
@@ -32,7 +38,7 @@ export function useApuntar() {
       ...correcciones,
       ...cambio,
       ...(quitaElDia && SIN_DIA),
-      ...(necesitaDia && !diaQueQueda && { dia: ahora.dia }),
+      ...(necesitaDia && !diaQueQueda && { dia: dia ?? ahora.dia }),
     });
   };
 

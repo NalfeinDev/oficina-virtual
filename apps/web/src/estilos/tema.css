@@ -216,6 +216,8 @@
 }
 
 @utility sobre-color {
+  --color-superficie: #fffdf9;
+  --color-confirmado: #1f6b42;
   --color-tinta: #3b3129;
   --color-tinta-suave: #51463c;
   --color-principal: #5b41b8;

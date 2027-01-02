@@ -27,12 +27,12 @@ export function deshacer(tareas: Tarea[], id: string): Tarea[] {
 
 export function dejarPara(
   tareas: Tarea[],
-  id: string,
+  ids: string[],
   dia: string | undefined,
   ahora: Momento,
 ): Tarea[] {
   return tareas.map((tarea) => {
-    if (tarea.id !== id) return tarea;
+    if (!ids.includes(tarea.id)) return tarea;
     const laHoraSirve = dia && (dia > ahora.dia || (tarea.hora ?? '') > ahora.hora);
     return { ...tarea, dia, hora: laHoraSirve ? tarea.hora : undefined };
   });

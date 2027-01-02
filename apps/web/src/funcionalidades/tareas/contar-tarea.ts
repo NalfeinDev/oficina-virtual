@@ -1,32 +1,43 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
-import { redactarParaCuando } from '../../compartido/fechas/redactar-dia';
 import { type Tarea, TEXTOS_DE_LA_REPETICION } from './tarea';
 
 const EN_DISCRETO: readonly Departamento[] = ['salud', 'gastos'];
+const NOMBRES_PROPIOS = ['Pluto', 'Mercadona', 'Netflix', 'Spotify', 'Bizum'];
+const EMPIEZA_EN_MAYUSCULA_SIN_SER_SIGLA = /^\p{Lu}(?!\p{Lu})/u;
 
-interface TareaContada {
-  texto: string;
-  detalle: string;
-  seHaPasado: boolean;
+export function nombrarTarea(tarea: Tarea, panel: Departamento): string {
+  if (!esDiscreta(tarea, panel)) return tarea.texto;
+  return tarea.hora ? 'Cita' : nombrarEnDiscreto(tarea);
 }
 
-export function contarTarea(tarea: Tarea, panel: Departamento, hoy: string): TareaContada {
-  const { departamento, texto, dia, hora, repeticion, hechaEl } = tarea;
-  const esDiscreta = departamento !== panel && EN_DISCRETO.includes(departamento);
-  const seHaPasado = !hechaEl && dia !== undefined && dia < hoy;
-  const detalles = seHaPasado
-    ? [`Lo dejaste para ${redactarParaCuando(dia, hoy)}`]
-    : [hora, !esDiscreta && repeticion && TEXTOS_DE_LA_REPETICION[repeticion]];
-
-  return {
-    texto: esDiscreta ? contarEnDiscreto(tarea) : texto,
-    detalle: detalles.filter(Boolean).join(' · '),
-    seHaPasado,
-  };
+export function nombrarAlEmpezar(tarea: Tarea, panel: Departamento): string {
+  return esDiscreta(tarea, panel) ? nombrarEnDiscreto(tarea) : tarea.texto;
 }
 
-function contarEnDiscreto({ hora, departamento }: Tarea): string {
-  return hora ? 'Cita' : `Algo con ${FICHAS_DE_DEPARTAMENTOS[departamento].avatar}`;
+export function nombrarEnUnaFrase(tarea: Tarea, panel: Departamento): string {
+  const nombre = nombrarAlEmpezar(tarea, panel);
+  if (NOMBRES_PROPIOS.some((propio) => nombre.startsWith(propio))) return nombre;
+  return nombre.replace(EMPIEZA_EN_MAYUSCULA_SIN_SER_SIGLA, (letra) => letra.toLowerCase());
+}
+
+export function detallarTarea(tarea: Tarea, panel: Departamento): string {
+  const { hora, repeticion } = tarea;
+  const cadaCuanto = repeticion && TEXTOS_DE_LA_REPETICION[repeticion];
+  return [hora, !esDiscreta(tarea, panel) && cadaCuanto].filter(Boolean).join(' · ');
+}
+
+export function leerEnVozAlta(tarea: Tarea, panel: Departamento): string {
+  const { avatar } = FICHAS_DE_DEPARTAMENTOS[tarea.departamento];
+  const partes = [nombrarTarea(tarea, panel), detallarTarea(tarea, panel), `con ${avatar}`];
+  return partes.filter(Boolean).join(', ');
+}
+
+function esDiscreta({ departamento }: Tarea, panel: Departamento): boolean {
+  return departamento !== panel && EN_DISCRETO.includes(departamento);
+}
+
+function nombrarEnDiscreto({ hora, departamento }: Tarea): string {
+  return `${hora ? 'La cita' : 'Algo'} con ${FICHAS_DE_DEPARTAMENTOS[departamento].avatar}`;
 }

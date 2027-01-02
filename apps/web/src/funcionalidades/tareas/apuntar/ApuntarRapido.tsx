@@ -1,4 +1,3 @@
-import { cn } from 'cn';
 import { X } from 'lucide-react';
 import { useRef } from 'react';
 
@@ -28,14 +27,9 @@ export function ApuntarRapido({ estaAbierto, hayPanel, alAbrirOCerrar }: Propied
 
   return (
     <>
-      <BotonDeApuntar
-        className={cn(
-          'fixed right-margen bottom-margen z-20 transition-[translate] duration-900 ease-camara motion-reduce:transition-none',
-          hayPanel &&
-            'max-lateral:-translate-y-[calc(var(--spacing-alto-panel)+1rem)] lateral:-translate-x-[calc(var(--spacing-ancho-panel)+1rem)]',
-        )}
-        alPulsar={abrir}
-      />
+      {!hayPanel && (
+        <BotonDeApuntar className="fixed right-margen bottom-margen z-20" alPulsar={abrir} />
+      )}
       <Dialog
         open={estaAbierto}
         onOpenChange={(abierto) => {

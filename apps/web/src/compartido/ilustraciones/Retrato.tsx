@@ -8,6 +8,7 @@ const VERSIONES = { 96: '96w', 192: '192w' };
 const TAMANIOS = {
   minimo: { clase: 'size-8', medida: '2rem' },
   pequenio: { clase: 'size-10', medida: '2.5rem' },
+  destacado: { clase: 'size-12', medida: '3rem' },
   mediano: { clase: 'size-16', medida: '4rem' },
   cabecera: { clase: 'size-10 md:size-16', medida: '(min-width: 768px) 4rem, 2.5rem' },
   grande: { clase: 'size-24', medida: '6rem' },

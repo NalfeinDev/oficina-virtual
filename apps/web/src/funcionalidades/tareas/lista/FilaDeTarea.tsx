@@ -1,55 +1,43 @@
 import { cn } from 'cn';
 import { use } from 'react';
 
-import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
 import { CuadroDeMarcar } from '../../../compartido/formularios/CuadroDeMarcar';
-import { Retrato } from '../../../compartido/ilustraciones/Retrato';
 import { ContextoDelPanel } from '../ContextoDelPanel';
-import { contarTarea } from '../contar-tarea';
+import { leerEnVozAlta, nombrarTarea } from '../contar-tarea';
 import type { Tarea } from '../tarea';
-import { DejarParaOtroDia } from './DejarParaOtroDia';
+import { CaraDelAgente } from './CaraDelAgente';
 
-export function FilaDeTarea({ tarea }: { tarea: Tarea }) {
-  const { departamento, hoy, celebrando, alMarcar, alAcabarElGesto } = use(ContextoDelPanel);
-  const { texto, detalle, seHaPasado } = contarTarea(tarea, departamento, hoy);
-  const { avatar } = FICHAS_DE_DEPARTAMENTOS[tarea.departamento];
+interface PropiedadesFilaDeTarea {
+  tarea: Tarea;
+  conHoras: boolean;
+}
+
+export function FilaDeTarea({ tarea, conHoras }: PropiedadesFilaDeTarea) {
+  const { departamento, alMarcar } = use(ContextoDelPanel);
   const estaHecha = tarea.hechaEl !== undefined;
 
   return (
     <li>
-      <label className="flex min-h-control cursor-pointer items-center gap-2 rounded-pequenio px-4 py-2 hover:bg-principal-suave">
+      <label className="-mx-2 flex min-h-toque cursor-pointer items-center gap-2 rounded-pequenio p-2 hover:bg-campo">
+        {conHoras && (
+          <span className="w-12 shrink-0 text-sm text-tinta-suave tabular-nums">{tarea.hora}</span>
+        )}
+        <span
+          className={cn(
+            'min-w-0 grow text-base leading-6 wrap-anywhere',
+            estaHecha && 'text-tinta-suave',
+          )}
+        >
+          {nombrarTarea(tarea, departamento)}
+        </span>
+        {departamento === 'coordinacion' && <CaraDelAgente tarea={tarea} tamanio="minimo" />}
         <CuadroDeMarcar
-          aria-label={[texto, detalle, `con ${avatar}`].filter(Boolean).join(', ')}
+          esRedondo
+          aria-label={leerEnVozAlta(tarea, departamento)}
           checked={estaHecha}
           onChange={() => alMarcar(tarea)}
         />
-        <span className="min-w-0 grow">
-          <span
-            className={cn(
-              'block text-base leading-6 wrap-anywhere',
-              estaHecha && 'text-tinta-suave',
-            )}
-          >
-            {texto}
-          </span>
-          {detalle && (
-            <span className="block text-detalle text-tinta-suave md:text-sm">{detalle}</span>
-          )}
-        </span>
-        {estaHecha && (
-          <span aria-hidden className="shrink-0 text-base font-medium text-principal">
-            Deshacer
-          </span>
-        )}
-        <span
-          data-celebra={celebrando === tarea.id || undefined}
-          className="shrink-0 data-celebra:animate-celebrar motion-reduce:data-celebra:animate-none"
-          onAnimationEnd={alAcabarElGesto}
-        >
-          <Retrato de={tarea.departamento} tamanio="pequenio" />
-        </span>
       </label>
-      {seHaPasado && <DejarParaOtroDia tarea={tarea} />}
     </li>
   );
 }

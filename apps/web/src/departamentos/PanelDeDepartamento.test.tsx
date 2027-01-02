@@ -2,11 +2,10 @@ import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departament
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
 import { ConConsultas } from '../pruebas/con-consultas';
-import { simularVentanaEstrecha } from '../pruebas/ventana-estrecha';
 import { PanelDeDepartamento } from './PanelDeDepartamento';
 
 const alApuntar = vi.fn<() => void>();
@@ -34,13 +33,15 @@ function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
 
 const buscarPanel = () => screen.queryByRole('dialog');
 
-it.each(DEPARTAMENTOS)('el de %s dice su nombre, su agente y sus tareas', (id) => {
+it.each(DEPARTAMENTOS)('el de %s dice su nombre, saluda con su agente y deja apuntar', (id) => {
   render(<Oficina alEmpezar={id} />);
   const { nombre, avatar } = FICHAS_DE_DEPARTAMENTOS[id];
   const panel = screen.getByRole('dialog', { name: nombre });
 
-  expect(panel).toHaveAccessibleDescription(`Con ${avatar}`);
-  expect(within(panel).getByRole('tab', { name: 'Hoy', selected: true })).toBeVisible();
+  expect(panel).toHaveAccessibleDescription(
+    id === 'coordinacion' ? /^Buen[ao]s \S+ \S/ : new RegExp(`soy ${avatar} `),
+  );
+  expect(within(panel).getByRole('textbox', { name: 'Apunta algo para hoy' })).toBeVisible();
 });
 
 it('sin departamento elegido no hay panel', () => {
@@ -134,90 +135,9 @@ it('si cambia el departamento con el foco ya dentro del panel, el foco no se mue
   expect(cerrar).toHaveFocus();
 });
 
-const LARGO = { scrollHeight: 400 };
-const buscarTirador = () => screen.getByRole('button', { name: 'Ver el panel entero' });
-
-async function abrirCon({ scrollHeight }: { scrollHeight: number }) {
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      constructor(private readonly avisar: () => void) {}
-      observe = () => this.avisar();
-      disconnect = () => {};
-    },
-  );
-  vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(scrollHeight);
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(200);
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(260);
-  HTMLElement.prototype.setPointerCapture = vi.fn<HTMLElement['setPointerCapture']>();
+it('el botón de apuntar va dentro, al pie', async () => {
   render(<Oficina alEmpezar="salud" />);
-  return screen.findByRole('dialog');
-}
-const arrastrar = (desde: number, hasta: number) => {
-  fireEvent.pointerDown(buscarTirador(), { clientY: desde, pointerId: 1 });
-  fireEvent.pointerMove(buscarTirador(), { clientY: hasta });
-};
-const soltar = (donde: number) => {
-  fireEvent.pointerUp(buscarTirador(), { clientY: donde });
-  fireEvent.click(buscarTirador());
-};
+  await userEvent.click(screen.getByRole('button', { name: 'Apuntar' }));
 
-describe('en el móvil, si el mensaje no cabe', () => {
-  beforeEach(simularVentanaEstrecha);
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
-  it('si cabe entero no hay tirador', async () => {
-    await abrirCon({ scrollHeight: 200 });
-
-    expect(screen.queryByRole('button', { name: 'Ver el panel entero' })).toBeNull();
-  });
-
-  it('se sube y se baja pulsando el tirador', async () => {
-    await abrirCon(LARGO);
-    const usuaria = userEvent.setup();
-
-    await usuaria.click(buscarTirador());
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'true');
-    await usuaria.click(screen.getByRole('button', { name: 'Apuntar' }));
-    expect(alApuntar).toHaveBeenCalledOnce();
-    await usuaria.click(buscarTirador());
-    expect(screen.queryByRole('button', { name: 'Apuntar' })).toBeNull();
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('sigue al dedo, y al soltarlo se queda arriba o abajo', async () => {
-    const panel = await abrirCon(LARGO);
-
-    arrastrar(500, 400);
-    expect(panel.style.maxHeight).toContain('360px');
-    soltar(400);
-    expect(panel.style.maxHeight).toBe('');
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'true');
-
-    arrastrar(100, 200);
-    soltar(200);
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('moverlo sin haberlo cogido no hace nada', async () => {
-    const panel = await abrirCon(LARGO);
-
-    fireEvent.pointerMove(buscarTirador(), { clientY: 100 });
-    fireEvent.pointerUp(buscarTirador(), { clientY: 100 });
-
-    expect(panel.style.maxHeight).toBe('');
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('al pasar a otro departamento vuelve a su altura', async () => {
-    await abrirCon(LARGO);
-    fireEvent.click(buscarTirador());
-
-    fireEvent.click(screen.getByRole('button', { name: 'Ir a gastos' }));
-
-    expect(buscarTirador()).toHaveAttribute('aria-expanded', 'false');
-  });
+  expect(alApuntar).toHaveBeenCalledOnce();
 });

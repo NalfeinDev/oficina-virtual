@@ -1,17 +1,18 @@
-import { Tabs } from '@base-ui/react/tabs';
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
-import type { ReactNode } from 'react';
+import { useState } from 'react';
 
-import { useMomento } from '../../compartido/fechas/useMomento';
+import { Button } from '../../compartido/interfaz/button';
 import { ContextoDelPanel } from './ContextoDelPanel';
-import { Hoy } from './hoy/Hoy';
+import { ElDiaElegido } from './dia/ElDiaElegido';
+import { Semana } from './dia/Semana';
 import { AlgunDia } from './lista/AlgunDia';
 import { Proximas } from './lista/Proximas';
-import { useTareas } from './tareas.consultas';
 import { useMarcarTareas } from './useMarcarTareas';
 import { useNoPerderElFoco } from './useNoPerderElFoco';
+import { useTareasDelPanel } from './useTareasDelPanel';
 
-const PESTANAS = ['Hoy', 'Próximas', 'Algún día'] as const;
+const CON_SEMANA: readonly Departamento[] = ['coordinacion', 'hogar'];
+const OTRAS_VISTAS = ['Próximas', 'Algún día'] as const;
 
 interface PropiedadesPanelDeTareas {
   departamento: Departamento;
@@ -19,49 +20,45 @@ interface PropiedadesPanelDeTareas {
 }
 
 export function PanelDeTareas({ departamento, alApuntar }: PropiedadesPanelDeTareas) {
-  const { dia: hoy } = useMomento();
-  const todas = useTareas();
+  const { tareas, hoy } = useTareasDelPanel(departamento);
   const marcado = useMarcarTareas();
   const contenedor = useNoPerderElFoco();
-  const esLaPortada = departamento === 'coordinacion';
-  const tareas = esLaPortada ? todas : todas.filter((una) => una.departamento === departamento);
+  const [otraVista, setOtraVista] = useState<(typeof OTRAS_VISTAS)[number]>();
+  const [otroDia, setOtroDia] = useState<string>();
+  const dia = otroDia ?? hoy;
+  const volver = () => setOtraVista(undefined);
+
   return (
     <ContextoDelPanel value={{ departamento, hoy, alApuntar, ...marcado }}>
-      <Tabs.Root defaultValue="Hoy" className="pb-4 outline-none md:px-2" {...contenedor}>
-        <Tabs.List aria-label="Tareas" className="grid grid-cols-3 px-2 pb-2 md:pt-2">
-          {PESTANAS.map((nombre) => (
-            <Tabs.Tab
-              key={nombre}
-              value={nombre}
-              className="min-h-toque cursor-pointer rounded-pequenio text-base font-medium text-tinta-suave outline-principal hover:bg-campo focus-visible:outline-3 focus-visible:-outline-offset-3 data-active:bg-principal-suave data-active:text-principal"
-            >
-              {nombre}
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
-        <Pestana nombre="Hoy">
-          <Hoy tareas={tareas} hoy={hoy} celebrando={marcado.celebrando} />
-        </Pestana>
-        <Pestana nombre="Próximas">
-          <Proximas tareas={tareas} hoy={hoy} />
-        </Pestana>
-        <Pestana nombre="Algún día">
-          <AlgunDia tareas={tareas} />
-        </Pestana>
-      </Tabs.Root>
+      <div className="flex flex-col gap-6 p-4 outline-none md:p-6" {...contenedor}>
+        {otraVista === 'Próximas' && <Proximas tareas={tareas} alVolver={volver} />}
+        {otraVista === 'Algún día' && <AlgunDia tareas={tareas} alVolver={volver} />}
+        {!otraVista && (
+          <>
+            {CON_SEMANA.includes(departamento) && (
+              <Semana
+                tareas={tareas}
+                hoy={hoy}
+                elegido={dia}
+                alElegir={(nuevo) => setOtroDia(nuevo === hoy ? undefined : nuevo)}
+              />
+            )}
+            <ElDiaElegido tareas={tareas} dia={dia} />
+            <nav aria-label="Más tareas" className="-mx-4 flex">
+              {OTRAS_VISTAS.map((vista) => (
+                <Button
+                  key={vista}
+                  variant="ligero"
+                  size="accion"
+                  onClick={() => setOtraVista(vista)}
+                >
+                  {vista}
+                </Button>
+              ))}
+            </nav>
+          </>
+        )}
+      </div>
     </ContextoDelPanel>
-  );
-}
-
-interface PropiedadesPestana {
-  nombre: (typeof PESTANAS)[number];
-  children: ReactNode;
-}
-
-function Pestana({ nombre, children }: PropiedadesPestana) {
-  return (
-    <Tabs.Panel value={nombre} tabIndex={-1} className="flex flex-col gap-8 pt-2 outline-none">
-      {children}
-    </Tabs.Panel>
   );
 }

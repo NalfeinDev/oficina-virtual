@@ -2,24 +2,26 @@ import type { Tarea } from '../tarea';
 
 const SIN_HORA = '~';
 
-interface LasDeHoy {
+export interface ElDia {
   pendientes: Tarea[];
+  pasadas: Tarea[];
   hechas: Tarea[];
   cuantasHechas: number;
 }
 
-export function pedirLasDeHoy(tareas: Tarea[], hoy: string, celebrando?: string): LasDeHoy {
-  const hechasHoy = tareas.filter(({ hechaEl }) => hechaEl === hoy);
+export function pedirElDia(tareas: Tarea[], dia: string, hoy: string, celebrando?: string): ElDia {
+  const hechasEseDia = tareas.filter(({ hechaEl }) => hechaEl === dia);
   const pendientes = tareas.filter(
-    ({ id, dia, hechaEl }) => (!hechaEl || id === celebrando) && dia && dia <= hoy,
+    (tarea) => dia >= hoy && tarea.dia === dia && sigueALaVista(tarea, celebrando),
+  );
+  const seQuedaron = tareas.filter(
+    (tarea) => !tarea.hechaEl && tarea.dia && tarea.dia < hoy && (dia === hoy || tarea.dia === dia),
   );
   return {
-    pendientes: [
-      ...ordenarPorHora(pendientes.filter(({ dia }) => dia === hoy)),
-      ...ordenarPorDia(pendientes.filter(({ dia }) => dia !== hoy)),
-    ],
-    hechas: ordenarPorHora(hechasHoy.filter((tarea) => !pendientes.includes(tarea))),
-    cuantasHechas: hechasHoy.length,
+    pendientes: ordenarPorHora(pendientes),
+    pasadas: ordenarPorDia(seQuedaron),
+    hechas: ordenarPorHora(hechasEseDia.filter((tarea) => !pendientes.includes(tarea))),
+    cuantasHechas: hechasEseDia.length,
   };
 }
 
@@ -27,12 +29,18 @@ export function pedirLasDelDia(tareas: Tarea[], dia: string): Tarea[] {
   return ordenarPorHora(tareas.filter((tarea) => (tarea.hechaEl ?? tarea.dia) === dia));
 }
 
-export function pedirLasProximas(tareas: Tarea[], hoy: string): Tarea[] {
-  return ordenarPorDia(tareas.filter(({ dia, hechaEl }) => !hechaEl && dia && dia > hoy));
+export function pedirLasProximas(tareas: Tarea[], hoy: string, celebrando?: string): Tarea[] {
+  return ordenarPorDia(
+    tareas.filter((tarea) => sigueALaVista(tarea, celebrando) && tarea.dia && tarea.dia > hoy),
+  );
 }
 
-export function pedirLasDeAlgunDia(tareas: Tarea[]): Tarea[] {
-  return tareas.filter(({ dia, hechaEl }) => !hechaEl && !dia);
+export function pedirLasDeAlgunDia(tareas: Tarea[], celebrando?: string): Tarea[] {
+  return tareas.filter((tarea) => sigueALaVista(tarea, celebrando) && !tarea.dia);
+}
+
+function sigueALaVista({ id, hechaEl }: Tarea, celebrando: string | undefined): boolean {
+  return !hechaEl || id === celebrando;
 }
 
 function ordenarPorHora(tareas: Tarea[]): Tarea[] {

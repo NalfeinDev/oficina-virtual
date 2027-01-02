@@ -179,3 +179,16 @@ describe('el texto', () => {
     expect(entender(frase)[0]).toBe(texto);
   });
 });
+
+describe('con un día ya elegido', () => {
+  it.each([
+    ['pan', '2027-01-05', '2027-01-05', undefined],
+    ['pan a las 10', '2027-01-05', '2027-01-05', '10:00'],
+    ['pan a las 9', '2027-01-02', '2027-01-02', '21:00'],
+    ['pan mañana a las 9', '2027-01-02', '2027-01-03', '09:00'],
+    ['pan el jueves', '2027-01-05', '2027-01-07', undefined],
+    ['pan algún día', '2027-01-05', undefined, undefined],
+  ])('«%s», con el %s elegido', (frase, elegido, dia, hora) => {
+    expect(entenderFrase(frase, SABADO, elegido)).toMatchObject({ texto: 'Pan', dia, hora });
+  });
+});

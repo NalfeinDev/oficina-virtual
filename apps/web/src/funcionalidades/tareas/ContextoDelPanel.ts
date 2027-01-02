@@ -8,7 +8,6 @@ interface DatosDelPanel {
   hoy: string;
   celebrando: string | undefined;
   alMarcar: (tarea: Tarea) => void;
-  alAcabarElGesto: () => void;
   alApuntar: () => void;
 }
 
@@ -17,6 +16,5 @@ export const ContextoDelPanel = createContext<DatosDelPanel>({
   hoy: '',
   celebrando: undefined,
   alMarcar: () => {},
-  alAcabarElGesto: () => {},
   alApuntar: () => {},
 });

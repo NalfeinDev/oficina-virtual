@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Tarea, TareaNueva } from '../tarea';
 import { completar, crearTarea, dejarPara, deshacer } from './cambios';
-import { pedirLasDeAlgunDia, pedirLasDeHoy, pedirLasDelDia, pedirLasProximas } from './repartir';
+import { pedirElDia, pedirLasDeAlgunDia, pedirLasDelDia, pedirLasProximas } from './repartir';
 import { calcularSiguiente } from './repetir';
 
 const HOY = '2027-01-02';
@@ -73,7 +73,7 @@ describe('dejar para otro día', () => {
   ])('para %s, de las %s queda %s', (dia, hora, queda) => {
     const [tarea, otra] = [crear({ dia: '2026-12-31', hora }), crear()];
 
-    expect(dejarPara([tarea, otra], tarea.id, dia, AHORA)).toEqual([
+    expect(dejarPara([tarea, otra], [tarea.id], dia, AHORA)).toEqual([
       { ...tarea, dia, hora: queda },
       otra,
     ]);
@@ -94,24 +94,34 @@ describe('el reparto', () => {
     { ...hecha, hechaEl: HOY },
   ];
 
-  it('en Hoy va lo de hoy por hora y, después, lo que se pasó', () => {
-    const { pendientes, hechas } = pedirLasDeHoy(tareas, HOY);
+  const pedir = (dia: string) => {
+    const { pendientes, pasadas, hechas, cuantasHechas } = pedirElDia(tareas, dia, HOY);
+    return [leerTextos(pendientes), leerTextos(pasadas), leerTextos(hechas), cuantasHechas];
+  };
 
-    expect(leerTextos(pendientes)).toEqual([
-      'a las 9',
-      'a las 17',
-      'sin hora',
-      'del martes',
-      'del jueves',
+  it('hoy va por hora, con lo que se pasó aparte', () => {
+    expect(pedir(HOY)).toEqual([
+      ['a las 9', 'a las 17', 'sin hora'],
+      ['del martes', 'del jueves'],
+      ['hecha hoy, de ayer'],
+      1,
     ]);
-    expect(leerTextos(hechas)).toEqual(['hecha hoy, de ayer']);
   });
 
-  it('la que se está celebrando sigue arriba, pero ya cuenta como hecha', () => {
-    const reciente = { ...crear({ texto: 'recién hecha' }), hechaEl: HOY };
-    const { pendientes, hechas, cuantasHechas } = pedirLasDeHoy([reciente], HOY, reciente.id);
+  it('otro día solo tiene lo suyo', () => {
+    expect(pedir('2026-12-31')).toEqual([[], ['del jueves'], [], 0]);
+    expect(pedir('2027-01-04')).toEqual([['el lunes'], [], [], 0]);
+  });
 
-    expect([pendientes, hechas, cuantasHechas]).toEqual([[reciente], [], 1]);
+  it('la que se está celebrando sigue en su sitio, pero ya cuenta como hecha', () => {
+    const reciente = { ...crear({ texto: 'recién hecha' }), hechaEl: HOY };
+
+    expect(pedirElDia([reciente], HOY, HOY, reciente.id)).toEqual({
+      pendientes: [reciente],
+      pasadas: [],
+      hechas: [],
+      cuantasHechas: 1,
+    });
   });
 
   it('cada cosa sale en su sitio', () => {

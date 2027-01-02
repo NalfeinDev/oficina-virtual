@@ -11,15 +11,18 @@ export interface FraseEntendida extends Cuando {
   texto: string;
 }
 
-export function entenderFrase(frase: string, ahora: Momento): FraseEntendida {
+export function entenderFrase(frase: string, ahora: Momento, diaElegido?: string): FraseEntendida {
   const lectura = crearLectura(frase);
-  const esParaHoy = lectura.contiene(/\bhoy\b/);
+  const diceHoy = lectura.contiene(/\bhoy\b/);
   const repetida = leerRepeticion(lectura, ahora.dia);
   const dicha = leerHora(lectura);
-  const hora = dicha && (esParaHoy ? dejarParaLuego(dicha, ahora.hora) : dicha.hora);
   const dicho = leerDiaDicho(lectura, ahora.dia) ?? repetida?.cuando;
+  const esParaHoy = diceHoy || (!dicho && diaElegido === ahora.dia);
+  const hora = dicha && (esParaHoy ? dejarParaLuego(dicha, ahora.hora) : dicha.hora);
   const sinDecirlo =
-    hora || repetida ? { dia: ahora.dia, diasSiYaHaPasado: HOY_O_MANANA } : undefined;
+    diaElegido || hora || repetida
+      ? { dia: diaElegido ?? ahora.dia, diasSiYaHaPasado: HOY_O_MANANA }
+      : undefined;
 
   return {
     texto: lectura.pedirElResto(),

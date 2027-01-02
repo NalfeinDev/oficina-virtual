@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { Button } from '../../../compartido/interfaz/button';
 
 interface PropiedadesBotonDeApuntar {
-  className: string;
+  className?: string;
   alPulsar: () => void;
 }
 

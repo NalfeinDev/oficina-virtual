@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
 import { PanelDeTareas } from '../funcionalidades/tareas/PanelDeTareas';
+import { ConConsultas } from '../pruebas/con-consultas';
 import { PanelDeDepartamento } from './PanelDeDepartamento';
 
 vi.mock(import('../funcionalidades/tareas/PanelDeTareas'));
@@ -14,7 +15,9 @@ it('si falla lo de dentro, lo cuenta Kiro y el panel se puede cerrar o reintenta
   });
   const alCerrar = vi.fn<() => void>();
   render(
-    <PanelDeDepartamento elegido="salud" alApuntar={vi.fn<() => void>()} alCerrar={alCerrar} />,
+    <ConConsultas>
+      <PanelDeDepartamento elegido="salud" alApuntar={vi.fn<() => void>()} alCerrar={alCerrar} />
+    </ConConsultas>,
   );
   const panel = screen.getByRole('dialog', { name: 'Salud y bienestar' });
   expect(within(panel).getByRole('alert')).toHaveTextContent('Kiro');

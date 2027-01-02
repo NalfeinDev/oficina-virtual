@@ -22,7 +22,7 @@ export function ListaDeDepartamentos({
   const IconoDelBoton = estaAbierta ? PanelLeftClose : PanelLeftOpen;
 
   return (
-    <div className="absolute top-margen left-margen z-10 max-h-[calc(100dvh-6rem)] w-72 overflow-y-auto rounded-base bg-superficie p-2 text-tinta shadow-superficie">
+    <div className="sobre-cristal dark:scheme-dark absolute top-margen left-margen z-10 max-h-[calc(100dvh-6rem)] w-72 overflow-y-auto rounded-base bg-superficie p-2 text-tinta shadow-superficie">
       <nav aria-label="Departamentos">
         <Button
           variant="suave"
