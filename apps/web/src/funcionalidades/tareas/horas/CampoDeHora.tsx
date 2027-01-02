@@ -2,7 +2,7 @@ import { Autocomplete } from '@base-ui/react/autocomplete';
 import { cn } from 'cn';
 import { useEffect, useRef, useState } from 'react';
 
-import { MEDIO_DIA, sumarMinutos } from '../../../compartido/fechas/horas';
+import { MEDIO_DIA, sumarMinutos } from '@oficina/contratos/comun/horas';
 import { FLOTA } from '../../../compartido/interfaz/flota';
 
 const HORA_AL_ABRIR = '09:00';

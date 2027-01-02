@@ -1,12 +1,15 @@
 import { type Departamento, DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http } from 'msw';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
+import { fallarCon } from '../pruebas/api-simulada';
 import { ConConsultas } from '../pruebas/con-consultas';
+import { servidorSimulado } from '../pruebas/servidor-simulado';
 import { PanelDeDepartamento } from './PanelDeDepartamento';
 
 function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
@@ -37,12 +40,12 @@ it.each(DEPARTAMENTOS)(
     const { nombre, avatar } = FICHAS_DE_DEPARTAMENTOS[id];
     const panel = screen.getByRole('dialog', { name: nombre });
 
-    expect(panel).toHaveAccessibleDescription(
-      id === 'coordinacion' ? /^Buen[ao]s \S+ \S/ : new RegExp(`soy ${avatar} `),
-    );
     expect(
       await within(panel).findByRole('textbox', { name: 'Apunta algo para hoy' }),
     ).toBeVisible();
+    expect(panel).toHaveAccessibleDescription(
+      id === 'coordinacion' ? /^Hola, soy Kiro/ : new RegExp(`soy ${avatar} `),
+    );
   },
 );
 
@@ -135,4 +138,14 @@ it('si cambia el departamento con el foco ya dentro del panel, el foco no se mue
 
   expect(buscarPanel()).toHaveAccessibleName('Gastos y ahorro');
   expect(cerrar).toHaveFocus();
+});
+
+it('si no cargan las tareas, queda su nombre y se dice', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  servidorSimulado.use(http.get('*/api/tareas', fallarCon('ERROR_INTERNO')));
+  render(<Oficina alEmpezar="salud" />);
+  const panel = screen.getByRole('dialog', { name: 'Salud y bienestar' });
+
+  expect(await within(panel).findByRole('alert')).toBeVisible();
+  expect(within(panel).getAllByText('Salud y bienestar')).toHaveLength(2);
 });

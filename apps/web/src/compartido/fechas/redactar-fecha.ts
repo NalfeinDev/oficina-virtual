@@ -1,4 +1,4 @@
-import { contarDiasEntre, leerDia } from './dias';
+import { contarDiasEntre, leerDia } from '@oficina/contratos/comun/dias';
 
 const ZONA = 'Europe/Madrid';
 const DIAS_QUE_SE_CUENTAN = 6;

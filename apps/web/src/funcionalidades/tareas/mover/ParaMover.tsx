@@ -10,7 +10,6 @@ import {
 
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import type { Cambio } from '../datos/corregir';
-import { leerLaSerie } from '../datos/repetidas';
 import type { Tarea } from '../tarea';
 import { useFicha } from '../useFicha';
 import { buscarDondePegarla } from './buscar-donde-pegarla';
@@ -45,8 +44,10 @@ export function ParaMover({ children }: { children: ReactNode }) {
   };
   const corregir = (tarea: Tarea, cambio: Cambio) => {
     const esLaRepeticion = 'repeticion' in cambio;
-    loHecho.cambiar(tarea, cambio, esLaRepeticion ? 'todas' : 'soloEsta');
-    if (esLaRepeticion) seguirEnLaFicha(leerLaSerie(tarea.id));
+    const id = loHecho.cambiar(tarea, cambio, esLaRepeticion ? 'todas' : 'soloEsta');
+    if (!esLaRepeticion || !id) return;
+    setVista((actual) => actual && { ...actual, id });
+    seguirEnLaFicha(id);
   };
   const elegirFoco = ({ current }: RefObject<Element | null>) =>
     current instanceof HTMLElement && current.isConnected ? current : zona.current;
@@ -90,7 +91,7 @@ export function ParaMover({ children }: { children: ReactNode }) {
         alElegirDato: (dato, { id }, desde) => {
           origen.current = desde;
           setAncla(desde.closest('[data-tarea]') ?? desde);
-          setVista({ que: dato, id: dato === 'repetir' ? leerLaSerie(id) : id });
+          setVista({ que: dato, id });
         },
         devolverElFoco: () => elegirFoco(origenDeLaFicha),
       }}

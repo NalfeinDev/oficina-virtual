@@ -1,5 +1,5 @@
-import { contarDiasEntre, type Momento, sumarDias } from '../../../compartido/fechas/dias';
-import { escribirHora, MINUTOS_DE_UN_DIA, pasarAMinutos } from '../../../compartido/fechas/horas';
+import { contarDiasEntre, type Momento, sumarDias } from '@oficina/contratos/comun/dias';
+import { escribirHora, MINUTOS_DE_UN_DIA, pasarAMinutos } from '@oficina/contratos/comun/horas';
 import { desplegarRepetidas, leerLaSerie } from '../datos/repetidas';
 import type { Tarea } from '../tarea';
 
@@ -21,7 +21,7 @@ interface Tramo {
 
 export function buscarChoque(tareas: Tarea[], id: string, ahora: Momento): Choque | undefined {
   const propia =
-    tareas.find((tarea) => tarea.id === id) ?? tareas.find((tarea) => tarea.id === leerLaSerie(id));
+    tareas.find((tarea) => tarea.id === id) ?? tareas.find((tarea) => sigueLaSerieDe(tarea, id));
   if (!propia?.dia || propia.dia < ahora.dia) return undefined;
   const hasta = sumarDias(propia.dia, propia.repeticion ? DIAS_QUE_SE_MIRAN : 0);
   const otras = listarTramos(
@@ -45,7 +45,7 @@ export function buscarChoqueDeSuDia(
   tarea: Tarea,
   ahora: Momento,
 ): Choque | undefined {
-  const lasDemas = tareas.filter(({ id }) => id !== leerLaSerie(tarea.id) && id !== tarea.id);
+  const lasDemas = tareas.filter((una) => una.id !== tarea.id && !sigueLaSerieDe(una, tarea.id));
   return buscarChoque([...lasDemas, { ...tarea, repeticion: undefined }], tarea.id, ahora);
 }
 
@@ -59,6 +59,10 @@ export function listarLasQueChocan(tareas: Tarea[], hoy: string): ReadonlySet<st
     }
   }
   return chocan;
+}
+
+function sigueLaSerieDe({ id, repeticion, hechaEl }: Tarea, otra: string): boolean {
+  return repeticion !== undefined && !hechaEl && leerLaSerie(id) === leerLaSerie(otra);
 }
 
 function buscarHueco(tramo: Tramo, otras: Tramo[], ahora: Momento): string | undefined {

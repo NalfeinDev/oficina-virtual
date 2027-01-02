@@ -1,8 +1,7 @@
+import { MAXIMO_DEL_TEXTO } from '@oficina/contratos/tareas/tarea';
 import type { Ref } from 'react';
 
 import { MarcoDelCampo } from '../../../compartido/formularios/MarcoDelCampo';
-
-const LARGO_MAXIMO = 200;
 
 interface PropiedadesLineaDeApuntar {
   ref: Ref<HTMLInputElement>;
@@ -32,7 +31,7 @@ export function LineaDeApuntar({
           {...campo}
           data-slot="linea-de-apuntar"
           placeholder={ejemplo}
-          maxLength={LARGO_MAXIMO}
+          maxLength={MAXIMO_DEL_TEXTO}
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="done"

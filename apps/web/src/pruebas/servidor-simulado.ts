@@ -1,3 +1,5 @@
 import { setupServer } from 'msw/node';
 
-export const servidorSimulado = setupServer();
+import { API_DE_TAREAS } from './tareas-simuladas';
+
+export const servidorSimulado = setupServer(...API_DE_TAREAS);

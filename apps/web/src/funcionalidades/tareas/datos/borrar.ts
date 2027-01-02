@@ -1,6 +1,9 @@
+import type { Tareas } from '@oficina/contratos/tareas/tarea';
+
 import type { Tarea } from '../tarea';
+import { quitar } from './guardadas';
 import type { Alcance } from './mover';
-import { abrirSerieDesde, calcularSiguienteVez, separarDeLaSerie } from './repetidas';
+import { abrirSerieDesde, olvidarLosBorrados } from './series';
 
 interface Borrado {
   tarea: Tarea;
@@ -8,15 +11,8 @@ interface Borrado {
   hoy: string;
 }
 
-export function borrar(tareas: Tarea[], { tarea, alcance, hoy }: Borrado): Tarea[] {
-  if (alcance === 'todas') {
-    const serie = abrirSerieDesde(tareas, tarea.id);
-    return serie.tareas.filter(({ id }) => id !== serie.id);
-  }
-  return separarDeLaSerie(tareas, tarea.id).flatMap((una) => {
-    if (una.id !== tarea.id) return [una];
-    const sigue = !una.hechaEl && una.dia;
-    const siguiente = sigue && calcularSiguienteVez(una, sigue > hoy ? sigue : hoy);
-    return siguiente ? [{ ...una, id: crypto.randomUUID(), dia: siguiente }] : [];
-  });
+export function borrar(guardadas: Tareas, { tarea, alcance, hoy }: Borrado): Tareas {
+  if (alcance === 'soloEsta') return quitar(guardadas, tarea.id);
+  const { guardadas: abiertas, serie } = abrirSerieDesde(guardadas, tarea.id, hoy);
+  return serie ? olvidarLosBorrados(quitar(abiertas, serie.id), serie.id) : guardadas;
 }

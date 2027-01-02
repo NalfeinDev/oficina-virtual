@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-import { sumarMeses } from '../../../compartido/fechas/dias';
+import { sumarMeses } from '@oficina/contratos/comun/dias';
 import { Button } from '../../../compartido/interfaz/button';
 
 interface PropiedadesPasarDeMes {

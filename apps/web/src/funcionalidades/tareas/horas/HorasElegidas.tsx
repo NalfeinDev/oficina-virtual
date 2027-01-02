@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { redactarDuracion, sumarMinutos } from '../../../compartido/fechas/horas';
+import { redactarDuracion, sumarMinutos } from '@oficina/contratos/comun/horas';
 import { Button } from '../../../compartido/interfaz/button';
 import { Opcion, Opciones } from '../apuntar/Opciones';
 import type { Correcciones } from '../datos/corregir';

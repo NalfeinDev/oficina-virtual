@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { useRef } from 'react';
 
-import { listarSemana, separarDia, sumarMeses } from '../../../compartido/fechas/dias';
+import { listarSemana, separarDia, sumarMeses } from '@oficina/contratos/comun/dias';
 import { redactarDiaDeLaSemana, redactarMes } from '../../../compartido/fechas/redactar-dia';
 import { pedirLasDelDia } from '../datos/repartir';
 import type { Tarea } from '../tarea';

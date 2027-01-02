@@ -2,7 +2,8 @@ import { use } from 'react';
 
 import { TextoConEnlaces } from '../../../compartido/enlaces/TextoConEnlaces';
 import { ContextoDeMover } from '../mover/ContextoDeMover';
-import { MAXIMO_DE_LA_DESCRIPCION, type Tarea } from '../tarea';
+import { MAXIMO_DE_LA_DESCRIPCION } from '@oficina/contratos/tareas/tarea';
+import type { Tarea } from '../tarea';
 import { CampoQueSeGuarda } from './CampoQueSeGuarda';
 
 interface PropiedadesDescripcion {

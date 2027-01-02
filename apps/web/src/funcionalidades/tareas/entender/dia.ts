@@ -5,7 +5,7 @@ import {
   separarDia,
   sumarDias,
   sumarMeses,
-} from '../../../compartido/fechas/dias';
+} from '@oficina/contratos/comun/dias';
 import type { Lectura } from './lectura';
 import {
   leerNombreDelDia,

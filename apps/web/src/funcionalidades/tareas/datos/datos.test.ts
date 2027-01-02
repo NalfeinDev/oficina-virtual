@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { guardar, verHasta } from '../../../pruebas/guardadas-de-prueba';
 import type { Tarea, TareaNueva } from '../tarea';
 import { completar, crearTarea, deshacer, pasarAHoy } from './cambios';
 import { estaEnMarcha } from './en-marcha';
 import { pedirElDia, pedirLasDeAlgunDia, pedirLasDelDia } from './repartir';
-import { calcularSiguiente } from './repetir';
+import { calcularSiguiente } from '@oficina/contratos/tareas/repetir';
 
 const HOY = '2027-01-02';
 const AHORA = { dia: HOY, hora: '12:00' };
@@ -37,37 +38,39 @@ describe('cuándo toca la siguiente', () => {
 });
 
 describe('completar', () => {
-  it('apunta el día y no toca las demás', () => {
+  it('apunta el día y la hora, y no toca las demás', () => {
     const [una, otra] = [crear(), crear()];
+    const cuando = { hechaEl: HOY, hechaALas: '12:00' };
 
-    expect(completar([una, otra], una.id, HOY)).toEqual([{ ...una, hechaEl: HOY }, otra]);
+    expect(completar(guardar(una, otra), una.id, cuando)).toEqual(
+      guardar({ ...una, ...cuando }, otra),
+    );
   });
 
-  it('si se repite crea la siguiente, solo una vez', () => {
-    const tarea = crear({
-      dia: '2026-12-31',
-      hora: '09:00',
-      duracion: undefined,
-      repeticion: 'semana',
-    });
-    const hechas = completar([tarea], tarea.id, HOY);
+  it('una ya hecha se queda como estaba, y una que no está no cambia nada', () => {
+    const guardadas = guardar({ ...crear(), id: 'hecha', hechaEl: '2027-01-01' });
 
-    expect(hechas).toHaveLength(2);
-    expect(hechas[1]).toMatchObject({ dia: '2027-01-07', hora: '09:00', hechaEl: undefined });
-    expect(completar(hechas, tarea.id, HOY)).toEqual(hechas);
+    expect(completar(guardadas, 'hecha', { hechaEl: HOY })).toEqual(guardadas);
+    expect(completar(guardadas, 'no está', { hechaEl: HOY })).toBe(guardadas);
   });
 
-  it('si se hace antes de tiempo, la siguiente no cae el mismo día', () => {
-    const tarea = crear({ dia: '2027-01-05', repeticion: 'semana' });
+  it('si se repite, queda la siguiente', () => {
+    const serie = crear({ dia: '2026-12-31', hora: '09:00', repeticion: 'semana' });
+    const hechas = completar(guardar(serie), `${serie.id}@2026-12-31`, { hechaEl: HOY });
 
-    expect(completar([tarea], tarea.id, HOY)[1]?.dia).toBe('2027-01-12');
+    expect(verHasta(hechas, '2027-01-10')).toMatchObject([
+      { dia: '2026-12-31', hechaEl: HOY },
+      { dia: '2027-01-07', hora: '09:00' },
+    ]);
   });
 
-  it('se deshace sin dejar repetida la siguiente', () => {
-    const tarea = crear({ repeticion: 'dia' });
-    const otra = crear();
+  it('se deshace sin dejar rastro', () => {
+    const [serie, otra] = [crear({ repeticion: 'dia' }), crear()];
+    const id = `${serie.id}@${HOY}`;
 
-    expect(deshacer(completar([tarea, otra], tarea.id, HOY), tarea.id)).toEqual([tarea, otra]);
+    expect(deshacer(completar(guardar(serie, otra), id, { hechaEl: HOY }), id)).toEqual(
+      guardar(serie, otra),
+    );
   });
 });
 
@@ -78,10 +81,9 @@ describe('pasar a hoy', () => {
   ])('de las %s queda %s', (hora, queda) => {
     const [tarea, otra] = [crear({ dia: '2026-12-31', hora }), crear()];
 
-    expect(pasarAHoy([tarea, otra], [tarea.id], AHORA)).toEqual([
-      { ...tarea, dia: HOY, hora: queda, estabaPara: '2026-12-31' },
-      otra,
-    ]);
+    expect(pasarAHoy(guardar(tarea, otra), [tarea.id], AHORA)).toEqual(
+      guardar({ ...tarea, dia: HOY, hora: queda, estabaPara: '2026-12-31' }, otra),
+    );
   });
 });
 

@@ -2,7 +2,7 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../compartido/departamentos/departamentos';
 import { enMayuscula } from '../../compartido/fechas/redactar-dia';
-import { ponerArticulo, redactarTramo, sumarMinutos } from '../../compartido/fechas/horas';
+import { ponerArticulo, redactarTramo, sumarMinutos } from '@oficina/contratos/comun/horas';
 import { abreviarRepeticion } from './repetir/redactar-repeticion';
 import type { Tarea } from './tarea';
 

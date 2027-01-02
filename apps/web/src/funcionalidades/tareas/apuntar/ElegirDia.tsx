@@ -1,4 +1,4 @@
-import { sumarDias } from '../../../compartido/fechas/dias';
+import { sumarDias } from '@oficina/contratos/comun/dias';
 import { MesPequenio } from '../mes/MesPequenio';
 import { Opciones } from './Opciones';
 

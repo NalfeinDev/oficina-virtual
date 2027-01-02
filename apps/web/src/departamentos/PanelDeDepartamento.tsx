@@ -1,11 +1,11 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
 import { ConEsqueleto } from '../compartido/esqueletos/ConEsqueleto';
-import { LimiteDeError } from '../compartido/errores/LimiteDeError';
 import { PantallaDeError } from '../compartido/errores/PantallaDeError';
 import { Sheet, SheetContent } from '../compartido/interfaz/sheet';
 import { PanelAparte } from '../funcionalidades/tareas/aparte';
 import { EsqueletoDelPanel } from '../funcionalidades/tareas/esqueletos/EsqueletoDelPanel';
+import { LimiteDeTareas } from '../funcionalidades/tareas/guardar/LimiteDeTareas';
 import { useHayFicha } from '../funcionalidades/tareas/useFicha';
 import { CabeceraDelPanel } from './CabeceraDelPanel';
 import { usePanelDeDepartamento } from './usePanelDeDepartamento';
@@ -44,15 +44,11 @@ export function PanelDeDepartamento({ elegido, alCerrar }: PropiedadesPanelDeDep
               key={departamento}
               className="barra-fina min-h-0 grow overflow-y-auto lateral:flex lateral:flex-col lateral:*:flex lateral:*:shrink-0 lateral:*:grow lateral:*:flex-col overscroll-contain transition-opacity duration-300 motion-reduce:transition-none starting:opacity-0"
             >
-              <LimiteDeError
-                renderAlternativa={(reintentar) => (
-                  <PantallaDeError fallo="despacho" alPulsar={reintentar} />
-                )}
-              >
+              <LimiteDeTareas renderAlternativa={(fallo) => <PantallaDeError {...fallo} />}>
                 <ConEsqueleto esqueleto={<EsqueletoDelPanel departamento={departamento} />}>
                   <PanelAparte departamento={departamento} />
                 </ConEsqueleto>
-              </LimiteDeError>
+              </LimiteDeTareas>
             </div>
           </>
         )}

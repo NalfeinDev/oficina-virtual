@@ -1,6 +1,6 @@
 import { type KeyboardEvent, useLayoutEffect, useRef } from 'react';
 
-import { leerDiaDeLaSemana, sumarDias, sumarMeses } from '../../../compartido/fechas/dias';
+import { leerDiaDeLaSemana, sumarDias, sumarMeses } from '@oficina/contratos/comun/dias';
 
 const ULTIMO_DE_LA_SEMANA = 6;
 

@@ -2,6 +2,9 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 
 export type Hueco = 'hoy' | 'todoHecho' | 'diaLibre' | 'algunDia';
 
+export const PARA_ESTRENAR =
+  '«Escríbelo como te salga, por ejemplo: dentista el martes a las 5. Yo le pongo el día y la hora.»';
+
 export const FRASES_DE_LOS_AGENTES = {
   coordinacion: {
     hoy: 'Hoy está en blanco. Respira y, si te apetece, elegimos una cosa.',

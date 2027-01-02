@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { leerMomento, type Momento } from './dias';
+import { leerMomento, type Momento } from '@oficina/contratos/comun/dias';
 
 const MS_ENTRE_MIRADAS = 20_000;
 const SEPARADOR = ' ';

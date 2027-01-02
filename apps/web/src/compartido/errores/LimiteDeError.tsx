@@ -6,7 +6,7 @@ import { TrozoSinTraer } from '../trozos/traer-trozo';
 interface PropiedadesLimiteDeError {
   children: ReactNode;
   className?: string;
-  renderAlternativa: (reintentar: () => void) => ReactNode;
+  renderAlternativa: (reintentar: () => void, error: unknown) => ReactNode;
 }
 
 interface EstadoLimiteDeError {
@@ -39,7 +39,7 @@ export class LimiteDeError extends Component<PropiedadesLimiteDeError, EstadoLim
     const { children, className, renderAlternativa } = this.props;
     return (
       <div ref={this.caja} tabIndex={-1} className={cn('outline-none', className)}>
-        {this.state.haFallado ? renderAlternativa(this.reintentar) : children}
+        {this.state.haFallado ? renderAlternativa(this.reintentar, this.state.error) : children}
       </div>
     );
   }

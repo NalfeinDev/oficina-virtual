@@ -1,3 +1,4 @@
+import { juntarId } from '@oficina/contratos/tareas/id-de-tarea';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,7 +24,8 @@ afterEach(() => {
 
 function abrir(datos: Partial<Tarea> = {}) {
   const tarea = crear('Regar', datos);
-  return pintarTareas([tarea], { direccion: `/?tarea=${tarea.id}` }).usuaria;
+  const id = datos.repeticion ? juntarId(tarea.id, HOY) : tarea.id;
+  return pintarTareas([tarea], { direccion: `/?tarea=${id}` }).usuaria;
 }
 
 const buscarFicha = () => within(screen.getByRole('region', { name: 'La tarea' }));

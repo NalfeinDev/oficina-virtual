@@ -1,4 +1,4 @@
-import { listarSemana } from '../../../compartido/fechas/dias';
+import { listarSemana } from '@oficina/contratos/comun/dias';
 import { pedirLasDelDia } from '../datos/repartir';
 import type { Tarea } from '../tarea';
 import { DiaDeLaSemana } from './DiaDeLaSemana';

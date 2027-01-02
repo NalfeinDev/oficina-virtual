@@ -1,4 +1,4 @@
-import { contarDiasEntre, separarDia } from './dias';
+import { contarDiasEntre, separarDia } from '@oficina/contratos/comun/dias';
 
 const DIAS_QUE_SE_NOMBRAN = 6;
 const DIAS_DE_UN_ANIO = 365;

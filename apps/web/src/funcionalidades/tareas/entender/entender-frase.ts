@@ -1,5 +1,5 @@
-import { type Momento, sumarDias } from '../../../compartido/fechas/dias';
-import { pasarAMinutos } from '../../../compartido/fechas/horas';
+import { type Momento, sumarDias } from '@oficina/contratos/comun/dias';
+import { pasarAMinutos } from '@oficina/contratos/comun/horas';
 import type { Cuando } from '../tarea';
 import { type DiaEntendido, leerDiaDicho } from './dia';
 import { type HoraEntendida, leerHora, pasarADeNoche } from './hora';

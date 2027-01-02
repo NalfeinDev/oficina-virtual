@@ -1,10 +1,18 @@
+import { listarSemana } from '@oficina/contratos/comun/dias';
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
+import { buscarDiaDesde, cambiarUnoDeSusDias } from '@oficina/contratos/tareas/repetir';
+import type { TareaGuardada, Tareas } from '@oficina/contratos/tareas/tarea';
 
-import { listarSemana } from '../../../compartido/fechas/dias';
-import type { Cuando, Tarea, TareaNueva } from '../tarea';
+import type { Cuando, TareaNueva } from '../tarea';
+import { buscarGuardada, poner } from './guardadas';
 import type { Alcance } from './mover';
-import { buscarDiaDesde, cambiarUnoDeSusDias } from './repetir';
-import { abrirSerieDesde, sacarDeLaSerie } from './repetidas';
+import {
+  abrirSerieDesde,
+  dejarDeRepetir,
+  empezarARepetir,
+  olvidarLosBorrados,
+  sacarSuDia,
+} from './series';
 
 export type Correcciones = Partial<Cuando & { departamento: Departamento }>;
 
@@ -51,19 +59,36 @@ interface Correccion {
   hoy: string;
 }
 
-export function corregirTarea(tareas: Tarea[], { id, cambio, alcance, hoy }: Correccion): Tarea[] {
-  const cambian =
-    alcance === 'soloEsta'
-      ? { tareas: sacarDeLaSerie(tareas, id, hoy), id }
-      : abrirSerieDesde(tareas, id);
-  return cambian.tareas.map((una) => {
-    if (una.id !== cambian.id) return una;
-    const corregida = { ...una, ...cambio, ...completarCorreccion(una, cambio, hoy) };
-    const { repeticion, repiteDesde, dia } = corregida;
-    const seRepiteDeOtraForma = repeticion !== una.repeticion;
-    return {
-      ...corregida,
-      repiteDesde: repeticion && (seRepiteDeOtraForma ? dia : (repiteDesde ?? dia)),
-    };
-  });
+export function corregirTarea(guardadas: Tareas, { id, cambio, alcance, hoy }: Correccion): Tareas {
+  const propia = buscarGuardada(guardadas, id);
+  const esDeUnaSerie = !propia || propia.repeticion !== undefined;
+  if (esDeUnaSerie && alcance === 'todas') return corregirLaSerie(guardadas, id, cambio, hoy);
+
+  const deAntes = sacarSuDia(guardadas, id);
+  if (!deAntes) return guardadas;
+  const corregida = ponerElCambio(deAntes, cambio, hoy);
+  return corregida.repeticion
+    ? empezarARepetir(guardadas, deAntes, corregida)
+    : poner(guardadas, corregida);
+}
+
+function corregirLaSerie(guardadas: Tareas, id: string, cambio: Cambio, hoy: string): Tareas {
+  const { guardadas: abiertas, serie } = abrirSerieDesde(guardadas, id, hoy);
+  if (!serie) return guardadas;
+  const corregida = ponerElCambio(serie, cambio, hoy);
+  if (!corregida.repeticion) {
+    return olvidarLosBorrados(poner(abiertas, dejarDeRepetir(corregida)), serie.id);
+  }
+  const empiezaDeOtraForma =
+    corregida.repeticion !== serie.repeticion ||
+    corregida.dia !== serie.dia ||
+    corregida.pauta?.porSemana !== serie.pauta?.porSemana;
+  return poner(
+    abiertas,
+    empiezaDeOtraForma ? { ...corregida, repiteDesde: corregida.dia } : corregida,
+  );
+}
+
+function ponerElCambio(tarea: TareaGuardada, cambio: Cambio, hoy: string): TareaGuardada {
+  return { ...tarea, ...cambio, ...completarCorreccion(tarea, cambio, hoy) };
 }

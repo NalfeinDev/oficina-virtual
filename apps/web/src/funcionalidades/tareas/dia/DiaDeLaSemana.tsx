@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
-import { leerDiaDeLaSemana, separarDia } from '../../../compartido/fechas/dias';
+import { leerDiaDeLaSemana, separarDia } from '@oficina/contratos/comun/dias';
 import { redactarFechaEntera } from '../../../compartido/fechas/redactar-dia';
 import { ILUMINADO, useCaer } from '../mover/useCaer';
 import type { Tarea } from '../tarea';
@@ -35,17 +35,22 @@ export function DiaDeLaSemana({
         type="button"
         aria-pressed={estaElegido}
         aria-current={dia === hoy ? 'date' : undefined}
-        aria-label={`${redactarFechaEntera(dia)}: ${nombres || 'nada'}`}
         onClick={alPulsar}
         className={cn(
-          'group flex w-full cursor-pointer flex-col items-center gap-1 rounded-pequenio border-2 border-transparent py-2 lateral:py-1 outline-principal transition-colors not-aria-pressed:hover:bg-campo-encima focus-visible:outline-3 focus-visible:outline-offset-2 aria-pressed:bg-principal aria-pressed:text-superficie aria-[current=date]:border-principal motion-reduce:transition-none',
+          'group relative flex w-full cursor-pointer flex-col items-center gap-1 rounded-pequenio border-2 border-transparent py-2 lateral:py-1 outline-principal transition-colors not-aria-pressed:hover:bg-campo-encima focus-visible:outline-3 focus-visible:outline-offset-2 aria-pressed:bg-principal aria-pressed:text-superficie aria-[current=date]:border-principal motion-reduce:transition-none',
           ILUMINADO,
         )}
       >
-        <span className="text-detalle text-tinta-suave group-aria-pressed:text-superficie md:text-sm">
+        <span className="sr-only">{`${redactarFechaEntera(dia)}: ${nombres || 'nada'}`}</span>
+        <span
+          aria-hidden
+          className="text-detalle text-tinta-suave group-aria-pressed:text-superficie md:text-sm"
+        >
           {INICIALES[leerDiaDeLaSemana(dia)]}
         </span>
-        <span className="text-base leading-6">{separarDia(dia).numero}</span>
+        <span aria-hidden className="text-base leading-6">
+          {separarDia(dia).numero}
+        </span>
         <Puntos tareas={tareas} />
       </button>
     </li>

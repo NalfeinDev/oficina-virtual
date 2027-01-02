@@ -33,6 +33,6 @@ export function useFicha() {
 
 export function useHayFicha(): boolean {
   const [parametros] = useSearchParams();
-  const tareas = useTareasSinEsperar() ?? [];
-  return buscarTarea(tareas, parametros.get(PARAMETRO_DE_LA_FICHA) ?? '') !== undefined;
+  const id = parametros.get(PARAMETRO_DE_LA_FICHA) ?? '';
+  return buscarTarea(useTareasSinEsperar(id !== ''), id) !== undefined;
 }

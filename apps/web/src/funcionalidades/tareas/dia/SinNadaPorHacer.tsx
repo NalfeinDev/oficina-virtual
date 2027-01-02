@@ -1,7 +1,8 @@
 import { use } from 'react';
 
 import { ContextoDelPanel } from '../ContextoDelPanel';
-import { FRASES_DE_LOS_AGENTES } from '../vacio/frases';
+import { useEstaSinEstrenar } from '../tareas.consultas';
+import { FRASES_DE_LOS_AGENTES, PARA_ESTRENAR } from '../vacio/frases';
 
 interface PropiedadesSinNadaPorHacer {
   dia: string;
@@ -11,8 +12,10 @@ interface PropiedadesSinNadaPorHacer {
 
 export function SinNadaPorHacer({ dia, quedaUna, hayHechas }: PropiedadesSinNadaPorHacer) {
   const { departamento, hoy } = use(ContextoDelPanel);
+  const estaSinEstrenar = useEstaSinEstrenar();
   const frases = FRASES_DE_LOS_AGENTES[departamento];
   const elegirFrase = () => {
+    if (estaSinEstrenar && departamento === 'coordinacion' && dia === hoy) return PARA_ESTRENAR;
     if (quedaUna) return dia === hoy ? 'Con esto, listo por hoy.' : 'Ese día, nada más.';
     if (dia === hoy) return `«${hayHechas ? frases.todoHecho : frases.hoy}»`;
     if (hayHechas) return 'Lo de ese día, todo hecho.';

@@ -309,6 +309,13 @@ describe('la pantalla de un acceso', () => {
     expect(salidas).toHaveLength(1);
   });
 
+  it('mientras se cierra lo dice', async () => {
+    simularEnvio('/salir', noResponder);
+    abrir(ESTE);
+    await pulsar('Cerrar sesión aquí');
+    expect(await screen.findByRole('button', { name: 'Cerrando…' })).toBeVisible();
+  });
+
   it('en el actual, si no se puede cerrar lo dice ahí mismo', async () => {
     simularEnvio('/salir', sinConexion);
     abrir(ESTE);

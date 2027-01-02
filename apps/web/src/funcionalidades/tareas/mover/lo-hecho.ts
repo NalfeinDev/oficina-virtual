@@ -4,11 +4,7 @@ import { redactarLaHora } from '../contar-tarea';
 import type { Cambio as Correccion, Correcciones } from '../datos/corregir';
 import { redactarCadaCuanto, redactarPasarTodas } from '../repetir/redactar-repeticion';
 import type { Tarea } from '../tarea';
-
-export interface Cambio {
-  antes: Tarea[];
-  despues: Tarea[];
-}
+import type { Cambio } from '../tareas.consultas';
 
 export interface Serie {
   frase: string;
@@ -58,7 +54,10 @@ export function redactarElCambio(tarea: Tarea, cambio: Correccion): string | und
   return 'hora' in cambio || 'duracion' in cambio ? redactarLaHora(tarea) : undefined;
 }
 
-export function buscarLaQueQueda({ antes, despues }: Cambio, id = ''): string | undefined {
+export function buscarLaQueQueda(
+  { antes, despues }: Pick<Cambio, 'antes' | 'despues'>,
+  id = '',
+): string | undefined {
   const esNueva = (tarea: Tarea) => !antes.some((una) => una.id === tarea.id);
   return (despues.find((tarea) => tarea.id === id) ?? despues.find(esNueva))?.id;
 }

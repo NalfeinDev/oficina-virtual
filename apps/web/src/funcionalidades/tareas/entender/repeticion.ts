@@ -4,9 +4,9 @@ import {
   juntarDia,
   separarDia,
   sumarDias,
-} from '../../../compartido/fechas/dias';
-import { buscarDiaDesde } from '../datos/repetir';
-import type { Repeticion } from '../tarea';
+} from '@oficina/contratos/comun/dias';
+import { buscarDiaDesde } from '@oficina/contratos/tareas/repetir';
+import type { Repeticion } from '@oficina/contratos/tareas/repeticion';
 import { buscarDiaDeLaSemana, buscarNumero, type DiaEntendido } from './dia';
 import type { Lectura } from './lectura';
 import {

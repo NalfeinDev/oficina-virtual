@@ -1,87 +1,68 @@
-import { sumarDias } from '../../../compartido/fechas/dias';
-import type { Tarea } from '../tarea';
-import { calcularSiguiente } from './repetir';
+import { sumarDias } from '@oficina/contratos/comun/dias';
+import { juntarId, separarId } from '@oficina/contratos/tareas/id-de-tarea';
+import type { TareaGuardada, Tareas } from '@oficina/contratos/tareas/tarea';
 
-const ENTRE_LA_SERIE_Y_SU_DIA = '@';
-const SU_DIA = /@.*$/;
+import type { Tarea } from '../tarea';
+import { buscarElDiaQueToca, calcularSiguienteVez } from './en-que-dia-toca';
+
+export function leerTareas({ tareas, diasBorrados }: Tareas, hoy: string): Tarea[] {
+  const series = new Map(tareas.filter(({ repeticion }) => repeticion).map((una) => [una.id, una]));
+  const deCadaSerie = Map.groupBy(tareas.filter(esDeUnaDe(series)), ({ id }) => leerLaSerie(id));
+  const borrados = Map.groupBy(diasBorrados, ({ id }) => leerLaSerie(id));
+
+  return tareas.flatMap((tarea) => {
+    if (esDeUnaDe(series)(tarea)) return [];
+    if (!tarea.repeticion) return [tarea];
+    const suyas = deCadaSerie.get(tarea.id) ?? [];
+    const sinDias = [...suyas, ...(borrados.get(tarea.id) ?? [])].flatMap(
+      ({ id }) => separarId(id).dia ?? [],
+    );
+    const serie = { ...tarea, sinDias };
+    const dia = buscarElDiaQueToca(serie, hoy);
+    return [
+      ...suyas.map((una) => (una.hechaEl ? ponerComoSeRepite(una, serie) : una)),
+      ...(dia ? [{ ...serie, id: juntarId(tarea.id, dia), dia }] : []),
+    ];
+  });
+}
 
 export function desplegarRepetidas(tareas: Tarea[], desde: string, hasta: string): Tarea[] {
   return tareas.flatMap((tarea) => [tarea, ...listarVeces(tarea, desde, hasta)]);
 }
 
 export function buscarTarea(tareas: Tarea[], id: string): Tarea | undefined {
-  const dia = id.split(ENTRE_LA_SERIE_Y_SU_DIA)[1];
   const suelta = tareas.find((tarea) => tarea.id === id);
-  if (suelta || !dia) return suelta;
-  const serie = tareas.filter((tarea) => tarea.id === leerLaSerie(id));
-  return desplegarRepetidas(serie, dia, dia).find((tarea) => tarea.id === id);
-}
-
-export function calcularSiguienteVez(tarea: Tarea, despuesDe: string): string | undefined {
-  const { repeticion, repiteDesde, sinDias, pauta } = tarea;
-  if (!repeticion || !repiteDesde) return undefined;
-  const siguiente = calcularSiguiente(repiteDesde, repeticion, despuesDe, pauta);
-  if (pauta?.hasta && siguiente > pauta.hasta) return undefined;
-  return sinDias.includes(siguiente) ? calcularSiguienteVez(tarea, siguiente) : siguiente;
-}
-
-export function separarDeLaSerie(tareas: Tarea[], id: string): Tarea[] {
-  const deLaSerie = leerLaSerie(id);
-  const dia = id.slice(deLaSerie.length + ENTRE_LA_SERIE_Y_SU_DIA.length);
-  if (!dia || tareas.some((tarea) => tarea.id === id)) return tareas;
-  return tareas.flatMap((tarea) =>
-    tarea.id === deLaSerie
-      ? [
-          { ...tarea, sinDias: [...tarea.sinDias, dia] },
-          { ...tarea, id, dia, repeticion: undefined, repiteDesde: undefined, vieneDe: undefined },
-        ]
-      : [tarea],
-  );
-}
-
-export function abrirSerieDesde(tareas: Tarea[], id: string): { tareas: Tarea[]; id: string } {
-  const [laSerie, dia] = id.split(ENTRE_LA_SERIE_Y_SU_DIA);
-  if (!dia || tareas.some((tarea) => tarea.id === id)) return { tareas, id };
-  const nuevo = crypto.randomUUID();
-  return {
-    id: nuevo,
-    tareas: tareas.flatMap((tarea) =>
-      tarea.id === laSerie
-        ? [
-            { ...tarea, pauta: { ...tarea.pauta, hasta: sumarDias(dia, -1) } },
-            { ...tarea, id: nuevo, dia, vieneDe: undefined, estabaPara: undefined },
-          ]
-        : [tarea],
-    ),
-  };
-}
-
-export function sacarDeLaSerie(tareas: Tarea[], id: string, hoy: string): Tarea[] {
-  return separarDeLaSerie(tareas, id).flatMap((una) => {
-    const siguiente =
-      una.id === id && !una.hechaEl && una.dia
-        ? calcularSiguienteVez(una, una.dia > hoy ? una.dia : hoy)
-        : undefined;
-    if (!siguiente) return [una];
-    return [
-      { ...una, repeticion: undefined, repiteDesde: undefined, vieneDe: undefined },
-      { ...una, id: crypto.randomUUID(), dia: siguiente, estabaPara: undefined },
-    ];
-  });
+  if (suelta) return suelta;
+  const { serie, dia } = separarId(id);
+  const laSerie = tareas.find((una) => esLaQueSigue(una) && leerLaSerie(una.id) === serie);
+  if (dia && !laSerie) return tareas.find((tarea) => tarea.id === serie);
+  if (!laSerie || !dia) return laSerie;
+  return desplegarRepetidas([laSerie], dia, dia).find((tarea) => tarea.id === id);
 }
 
 export function leerLaSerie(id: string): string {
-  return id.replace(SU_DIA, '');
+  return separarId(id).serie;
+}
+
+function esDeUnaDe(series: ReadonlyMap<string, TareaGuardada>) {
+  return ({ id }: TareaGuardada) => separarId(id).dia !== undefined && series.has(leerLaSerie(id));
+}
+
+function esLaQueSigue({ repeticion, hechaEl }: Tarea): boolean {
+  return repeticion !== undefined && !hechaEl;
+}
+
+function ponerComoSeRepite(hecha: TareaGuardada, { repeticion, pauta, repiteDesde }: Tarea): Tarea {
+  return { ...hecha, repeticion, pauta, repiteDesde };
 }
 
 function listarVeces(tarea: Tarea, desde: string, hasta: string): Tarea[] {
-  if (tarea.hechaEl || !tarea.dia) return [];
+  if (!esLaQueSigue(tarea) || !tarea.dia) return [];
   const vispera = sumarDias(desde, -1);
   const veces: Tarea[] = [];
   let dia = calcularSiguienteVez(tarea, tarea.dia > vispera ? tarea.dia : vispera);
   while (dia && dia <= hasta) {
-    const id = [tarea.id, dia].join(ENTRE_LA_SERIE_Y_SU_DIA);
-    veces.push({ ...tarea, id, dia, estabaPara: undefined });
+    veces.push({ ...tarea, id: juntarId(leerLaSerie(tarea.id), dia), dia });
     dia = calcularSiguienteVez(tarea, dia);
   }
   return veces;

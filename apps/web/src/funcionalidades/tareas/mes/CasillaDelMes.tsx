@@ -1,7 +1,7 @@
 import { cn } from 'cn';
 import { use } from 'react';
 
-import { separarDia } from '../../../compartido/fechas/dias';
+import { separarDia } from '@oficina/contratos/comun/dias';
 import { redactarFechaEntera } from '../../../compartido/fechas/redactar-dia';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarTarea } from '../contar-tarea';

@@ -10,7 +10,7 @@ import {
   MEDIO_DIA,
   ponerArticulo,
   sumarMinutos,
-} from '../../../compartido/fechas/horas';
+} from '@oficina/contratos/comun/horas';
 import { Opcion, Opciones } from '../apuntar/Opciones';
 import type { Correcciones } from '../datos/corregir';
 import { CampoDeHora } from './CampoDeHora';

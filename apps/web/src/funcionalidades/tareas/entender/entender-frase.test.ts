@@ -267,3 +267,20 @@ describe('de tal hora a tal hora', () => {
     expect(entenderFrase('clase de 10:00 a 11:00', SABADO)).toMatchObject({ dia: '2027-01-03' });
   });
 });
+
+it('de 9 a 9 son doce horas, no ninguna', () => {
+  expect(entenderFrase('taller mañana de 9 a 9', SABADO)).toMatchObject({
+    texto: 'Taller',
+    hora: '09:00',
+    duracion: 720,
+  });
+});
+
+it('las letras que al separarse ocupan más no descolocan el texto', () => {
+  expect(entender('llamar a 지은 mañana a las 17:00')).toEqual([
+    'Llamar a 지은',
+    '2027-01-03',
+    '17:00',
+    undefined,
+  ]);
+});

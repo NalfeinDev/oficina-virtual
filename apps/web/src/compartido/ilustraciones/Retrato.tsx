@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { Ilustracion } from './Ilustracion';
 import { nombrar, pedirFondoDelRetrato, type Quien } from './quien';
 
-const VERSIONES = { 96: '96w', 192: '192w' };
+const VERSIONES = { 96: '96w', 128: '128w', 192: '192w' };
 
 const TAMANIOS = {
   minimo: { clase: 'size-8', medida: '2rem' },

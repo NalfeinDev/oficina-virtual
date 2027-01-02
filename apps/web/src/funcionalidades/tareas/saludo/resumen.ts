@@ -3,6 +3,11 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
 import type { ElDia } from '../datos/repartir';
 
+export const BIENVENIDA = {
+  saludo: 'Hola, soy Kiro',
+  frase: 'Aquí empieza tu oficina. ¿Qué es lo primero que te ronda la cabeza?',
+} as const;
+
 const SALUDOS = [
   { hasta: '06:00', saludo: 'Buenas noches' },
   { hasta: '14:00', saludo: 'Buenos días' },

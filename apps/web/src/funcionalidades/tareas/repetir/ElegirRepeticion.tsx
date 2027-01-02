@@ -1,7 +1,8 @@
-import { leerDiaDeLaSemana } from '../../../compartido/fechas/dias';
+import { leerDiaDeLaSemana } from '@oficina/contratos/comun/dias';
 import { Desplegado } from '../../../compartido/movimiento/Desplegado';
 import type { Correcciones } from '../datos/corregir';
-import type { Cuando, Pauta, Repeticion } from '../tarea';
+import type { Pauta, Repeticion } from '@oficina/contratos/tareas/repeticion';
+import type { Cuando } from '../tarea';
 import { DiasDeLaSemana } from './DiasDeLaSemana';
 import { Hasta } from './Hasta';
 import { nombrarElDelMes, resumirRepeticion } from './redactar-repeticion';

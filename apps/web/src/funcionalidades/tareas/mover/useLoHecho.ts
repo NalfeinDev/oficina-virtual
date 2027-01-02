@@ -12,7 +12,7 @@ import type { Cambio as Correccion, Correcciones } from '../datos/corregir';
 import type { Alcance } from '../datos/mover';
 import { escribirCosas } from '../saludo/resumen';
 import type { Tarea } from '../tarea';
-import { useCambiosDeTareas, useTareas } from '../tareas.consultas';
+import { useCambiosDeTareas, useTareas, useUltimaMarca } from '../tareas.consultas';
 import {
   buscarLaQueQueda,
   contarLaSerie,
@@ -29,13 +29,14 @@ const YA_PASO = 'Ese día ya pasó';
 export function useLoHecho() {
   const { departamento, hoy, hora } = use(ContextoDelPanel);
   const tareas = useTareas();
+  const ultimaMarca = useUltimaMarca();
   const cambios = useCambiosDeTareas();
   const [ultimo, setUltimo] = useState<Hecho>();
   const [aceptada, setAceptada] = useState<Hecho>();
   const ahora = { dia: hoy, hora };
   const nombrar = (tarea: Tarea) => nombrarTarea(tarea, departamento);
 
-  const hecho = ultimo?.despues === tareas ? ultimo : undefined;
+  const hecho = ultimo?.marca === ultimaMarca ? ultimo : undefined;
   const tarea = tareas.find(({ id }) => id === hecho?.id);
   const choque =
     tarea && hecho !== aceptada && hecho?.titulo !== YA_PASO
@@ -77,9 +78,11 @@ export function useLoHecho() {
       const hacer = (cuales: Alcance) => cambios.corregir(cambiada.id, cambio, cuales);
       const conSerie = alcance === 'soloEsta' && seRepite(cambiada);
       const que = redactarElCambio({ ...cambiada, ...cambio }, cambio);
+      const hecha = hacer(alcance);
+      const id = buscarLaQueQueda(hecha, cambiada.id);
       anotar({
-        ...hacer(alcance),
-        id: cambiada.id,
+        ...hecha,
+        id,
         idDeAntes: cambiada.id,
         titulo: que
           ? `${nombrar(cambiada)}, ${que}`
@@ -95,6 +98,7 @@ export function useLoHecho() {
             }
           : undefined,
       });
+      return id;
     },
     duplicar: (original: Tarea) => {
       const { copia, ...cambio } = cambios.duplicar(original);
@@ -150,16 +154,17 @@ export function useLoHecho() {
         titulo: `${enMayuscula(escribirCosas(varias.length))}, a hoy`,
       });
     },
-    avisarDeQueYaPaso: ({ id }: Tarea) =>
-      anotar({ antes: tareas, despues: tareas, id, titulo: YA_PASO }),
+    avisarDeQueYaPaso: ({ id }: Tarea) => anotar({ ...cambios.sinCambiar(), id, titulo: YA_PASO }),
     dejarlaIgual: () => setAceptada(hecho),
     cambiarLaHora: (horas: Correcciones) => {
       if (!hecho || !tarea) return;
-      const { despues } = cambios.corregir(tarea.id, horas);
+      const { despues, deDespues, marca } = cambios.corregir(tarea.id, horas);
       const cambiada = { ...tarea, ...horas };
       setUltimo({
         ...hecho,
         despues,
+        deDespues,
+        marca,
         horas: { ...hecho.horas, ...horas },
         pideLaHora: false,
         titulo: [
@@ -170,16 +175,24 @@ export function useLoHecho() {
     },
     cambiarTodas: () => {
       if (!hecho?.serie) return undefined;
-      const { serie, antes, horas } = hecho;
-      cambios.restaurar(antes);
+      const { serie, horas } = hecho;
+      cambios.restaurar(hecho);
       const primero = serie.hacer();
       const id = buscarLaQueQueda(primero, hecho.idDeAntes);
-      const { despues } = id && horas ? cambios.corregir(id, horas) : primero;
-      setUltimo({ ...hecho, despues, id, serie: undefined, ...serie.alAcabar(id, despues) });
+      const { despues, deDespues, marca } = id && horas ? cambios.corregir(id, horas) : primero;
+      setUltimo({
+        ...hecho,
+        despues,
+        deDespues,
+        marca,
+        id,
+        serie: undefined,
+        ...serie.alAcabar(id, despues),
+      });
       return id;
     },
     deshacer: () => {
-      if (hecho) cambios.restaurar(hecho.antes);
+      if (hecho) cambios.restaurar(hecho);
       return hecho?.idDeAntes;
     },
     olvidar: () => setUltimo(undefined),

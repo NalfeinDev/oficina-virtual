@@ -6,7 +6,14 @@ import { completarCorreccion, type Correcciones } from '../datos/corregir';
 import { entenderFrase } from '../entender/entender-frase';
 import { aprender, proponerDepartamento } from '../proponer/proponer-departamento';
 import type { Tarea } from '../tarea';
-import { useAprendido, useCambiosDeTareas, useTareas } from '../tareas.consultas';
+import { useAprendido } from '../aprendido.consultas';
+import { buscarTarea, leerLaSerie } from '../datos/repetidas';
+import { useCambiosDeTareas, useTareas, useUltimaMarca } from '../tareas.consultas';
+
+interface Apuntada {
+  id: string;
+  marca: string;
+}
 
 interface DondeSeApunta {
   departamento?: Departamento;
@@ -26,8 +33,11 @@ export function useApuntar({
   const [descripcion, setDescripcion] = useState('');
   const [correcciones, setCorrecciones] = useState<Correcciones>({});
   const [faltaElTexto, setFaltaElTexto] = useState(false);
-  const [apuntada, setApuntada] = useState<Tarea>();
-  const ultima = useTareas().find((tarea) => tarea === apuntada);
+  const [apuntada, setApuntada] = useState<Apuntada>();
+  const ultimaMarca = useUltimaMarca();
+  const tareas = useTareas();
+  const sigueSiendoLoUltimo = apuntada?.marca === ultimaMarca;
+  const ultima = sigueSiendoLoUltimo ? buscarTarea(tareas, apuntada?.id ?? '') : undefined;
 
   const entendida = entenderFrase(frase, ahora, dia);
   const porSusPalabras = proponerDepartamento(entendida.texto, aprendido);
@@ -69,8 +79,8 @@ export function useApuntar({
       setFaltaElTexto(false);
     },
     cambiarLaHora: ({ id }: Tarea, hora: string) => {
-      const { despues } = corregirTarea(id, { hora });
-      setApuntada(despues.find((tarea) => tarea.id === id));
+      const { marca } = corregirTarea(id, { hora });
+      setApuntada({ id: leerLaSerie(id), marca });
     },
     deshacer: ({ id }: Tarea) => {
       quitar(id);

@@ -3,7 +3,7 @@ import {
   escribirHora,
   MINUTOS_DE_UN_DIA,
   MINUTOS_DE_UNA_HORA,
-} from '../../../compartido/fechas/horas';
+} from '@oficina/contratos/comun/horas';
 import type { Lectura } from './lectura';
 import { DEL_UNO_AL_DOCE, leerNumero, PARTES_DE_LA_HORA } from './numeros';
 

@@ -2,7 +2,7 @@ import { DEPARTAMENTOS } from '@oficina/contratos/departamentos/departamento';
 
 import { SobreLaOficina } from '../../../compartido/composicion/SobreLaOficina';
 import { Hueco } from '../../../compartido/esqueletos/Hueco';
-import { listarMes } from '../../../compartido/fechas/dias';
+import { listarMes } from '@oficina/contratos/comun/dias';
 import { useMomento } from '../../../compartido/fechas/useMomento';
 import { MarcoDelMes } from '../mes/MarcoDelMes';
 import { EsqueletoDelDia } from './EsqueletoDelDia';

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buscarRetratos } from '../../../pruebas/buscar-retratos';
 import { ConTareas, MEDIODIA } from '../../../pruebas/tareas-de-prueba';
+import { oficinaSimulada } from '../../../pruebas/tareas-simuladas';
 import { MS_DEL_AVISO } from '../mover/AvisoDeMover';
 import { ApuntarRapido } from './ApuntarRapido';
 import { PREGUNTA } from './barra';
@@ -294,6 +295,7 @@ describe('al dar a Enter', () => {
     await usuaria.type(buscarCampo(), 'lanas de colores');
 
     expect(leerPiezas()[0]).toBe('Vera');
+    await waitFor(() => expect(oficinaSimulada.aprendido).toMatchObject({ lana: 'hogar' }));
   });
 });
 

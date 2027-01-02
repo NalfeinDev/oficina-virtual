@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Pauta, Repeticion } from '../tarea';
+import type { Pauta, Repeticion } from '@oficina/contratos/tareas/repeticion';
 import {
   abreviarRepeticion,
   redactarCadaCuanto,

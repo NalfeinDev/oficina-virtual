@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { Momento } from '../../../compartido/fechas/dias';
+import type { Momento } from '@oficina/contratos/comun/dias';
 import { buscarChoque } from '../choques/choques';
 import type { Tarea } from '../tarea';
 import { useTareas } from '../tareas.consultas';

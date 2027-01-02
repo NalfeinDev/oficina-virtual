@@ -8,6 +8,7 @@ import { Retrato } from '../compartido/ilustraciones/Retrato';
 import { Button } from '../compartido/interfaz/button';
 import { SheetClose, SheetDescription, SheetTitle } from '../compartido/interfaz/sheet';
 import { EsqueletoDelSaludo } from '../funcionalidades/tareas/esqueletos/EsqueletoDelSaludo';
+import { LimiteDeTareas } from '../funcionalidades/tareas/guardar/LimiteDeTareas';
 import { Saludo } from '../funcionalidades/tareas/saludo/Saludo';
 
 export function CabeceraDelPanel({ departamento }: { departamento: Departamento }) {
@@ -19,9 +20,17 @@ export function CabeceraDelPanel({ departamento }: { departamento: Departamento 
       <Retrato de={departamento} tamanio="cabecera" />
       <SheetTitle className="sr-only">{FICHAS_DE_DEPARTAMENTOS[departamento].nombre}</SheetTitle>
       <SheetDescription render={<div />} className="min-w-0 grow">
-        <ConEsqueleto esqueleto={<EsqueletoDelSaludo />}>
-          <Saludo departamento={departamento} />
-        </ConEsqueleto>
+        <LimiteDeTareas
+          renderAlternativa={() => (
+            <span className="block text-lg leading-6 font-extrabold">
+              {FICHAS_DE_DEPARTAMENTOS[departamento].nombre}
+            </span>
+          )}
+        >
+          <ConEsqueleto esqueleto={<EsqueletoDelSaludo />}>
+            <Saludo departamento={departamento} />
+          </ConEsqueleto>
+        </LimiteDeTareas>
       </SheetDescription>
       <SheetClose render={<Button variant="suave" size="icono" aria-label="Cerrar el panel" />}>
         <X aria-hidden className="size-5" />

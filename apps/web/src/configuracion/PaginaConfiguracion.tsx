@@ -1,4 +1,5 @@
 import { MarcoDeAjustes } from '../compartido/composicion/MarcoDeAjustes';
+import { LoAprendido } from './aprendido/LoAprendido';
 import { Apariencia } from './apariencia/Apariencia';
 import { BotonDeSalir } from './BotonDeSalir';
 import { DesdeDondeHasEntrado } from './seguridad/accesos/DesdeDondeHasEntrado';
@@ -12,6 +13,7 @@ export function PaginaConfiguracion() {
       accion={<BotonDeSalir />}
     >
       <Apariencia />
+      <LoAprendido />
       <TuLlave />
       <DesdeDondeHasEntrado />
     </MarcoDeAjustes>

@@ -1,5 +1,5 @@
 import { redactarParaCuando } from '../../../compartido/fechas/redactar-dia';
-import { ponerArticulo } from '../../../compartido/fechas/horas';
+import { ponerArticulo } from '@oficina/contratos/comun/horas';
 import { Button } from '../../../compartido/interfaz/button';
 import { contarChoque } from '../contar-tarea';
 import type { Tarea } from '../tarea';

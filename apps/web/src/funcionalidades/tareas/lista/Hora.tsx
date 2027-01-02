@@ -1,4 +1,4 @@
-import { sumarMinutos } from '../../../compartido/fechas/horas';
+import { sumarMinutos } from '@oficina/contratos/comun/horas';
 import { BotonDeCuando } from '../mover/BotonDeCuando';
 import type { Tarea } from '../tarea';
 

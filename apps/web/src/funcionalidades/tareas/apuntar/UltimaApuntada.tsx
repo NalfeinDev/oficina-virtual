@@ -1,7 +1,7 @@
 import { type RefObject, useRef } from 'react';
 
-import type { Momento } from '../../../compartido/fechas/dias';
-import { ponerArticulo } from '../../../compartido/fechas/horas';
+import type { Momento } from '@oficina/contratos/comun/dias';
+import { ponerArticulo } from '@oficina/contratos/comun/horas';
 import { Button } from '../../../compartido/interfaz/button';
 import { preguntarPorElChoque } from '../contar-tarea';
 import { medirALoAnchoDelPanel } from '../mover/buscar-donde-pegarla';

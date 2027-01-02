@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { SobreLaOficina } from '../../../compartido/composicion/SobreLaOficina';
-import { buscarUltimoDia, listarMes } from '../../../compartido/fechas/dias';
+import { buscarUltimoDia, listarMes } from '@oficina/contratos/comun/dias';
 import { useMomento } from '../../../compartido/fechas/useMomento';
 import { listarLasQueChocan } from '../choques/choques';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { desplegarRepetidas } from '../datos/repetidas';
+import { usePedirLosDias } from '../guardar/guardadas.consultas';
 import { ParaMover } from '../mover/ParaMover';
 import { useTareas } from '../tareas.consultas';
 import { useMarcarTareas } from '../useMarcarTareas';
@@ -31,6 +32,7 @@ export function PaginaDelMes() {
   const esElDeTodos = desde === 'coordinacion';
   const dias = listarMes(dia);
   const ultimo = buscarUltimoDia(dias);
+  usePedirLosDias(dias[0] ?? dia, ultimo, hoy);
   const elegir = (nuevo: string) => setParametros({ desde, dia: nuevo }, { replace: true });
   const aLaVista = desplegarRepetidas(
     esElDeTodos && agentes.length > 0

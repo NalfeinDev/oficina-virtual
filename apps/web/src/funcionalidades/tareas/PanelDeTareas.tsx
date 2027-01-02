@@ -2,7 +2,7 @@ import type { Departamento } from '@oficina/contratos/departamentos/departamento
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 
-import { buscarUltimoDia, listarSemana } from '../../compartido/fechas/dias';
+import { buscarUltimoDia, listarSemana } from '@oficina/contratos/comun/dias';
 import { enfocarLaLinea } from './apuntar/enfocar-la-linea';
 import { useTeclaDeApuntar } from './apuntar/useTeclaDeApuntar';
 import { tieneSemana } from './con-semana';

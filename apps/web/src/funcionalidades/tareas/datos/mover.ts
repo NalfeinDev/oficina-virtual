@@ -1,7 +1,17 @@
-import { contarDiasEntre, sumarDias } from '../../../compartido/fechas/dias';
+import { contarDiasEntre, sumarDias } from '@oficina/contratos/comun/dias';
+import { buscarDiaDesde, cambiarUnoDeSusDias } from '@oficina/contratos/tareas/repetir';
+import type { TareaGuardada, Tareas } from '@oficina/contratos/tareas/tarea';
+
 import type { Tarea } from '../tarea';
-import { buscarDiaDesde, cambiarUnoDeSusDias } from './repetir';
-import { abrirSerieDesde, calcularSiguienteVez, sacarDeLaSerie } from './repetidas';
+import { calcularSiguienteVez } from './en-que-dia-toca';
+import { poner } from './guardadas';
+import {
+  abrirSerieDesde,
+  cambiarUna,
+  correrLosBorrados,
+  dejarDeRepetir,
+  olvidarLosBorrados,
+} from './series';
 
 export type Alcance = 'soloEsta' | 'todas';
 
@@ -12,38 +22,37 @@ export interface Movimiento {
   hoy: string;
 }
 
-export function mover(tareas: Tarea[], { tarea, dia, alcance, hoy }: Movimiento): Tarea[] {
-  if (alcance === 'todas') {
-    const serie = abrirSerieDesde(tareas, tarea.id);
-    return moverTodas(serie.tareas, { ...tarea, id: serie.id }, dia, hoy);
+export function mover(guardadas: Tareas, { tarea, dia, alcance, hoy }: Movimiento): Tareas {
+  if (alcance === 'soloEsta') {
+    return cambiarUna(guardadas, tarea.id, (una) => cambiarDeDia(una, dia));
   }
-  return sacarDeLaSerie(tareas, tarea.id, hoy).map((una) =>
-    una.id === tarea.id ? cambiarDeDia(una, dia) : una,
-  );
+  const { guardadas: abiertas, serie } = abrirSerieDesde(guardadas, tarea.id, hoy);
+  if (!serie?.dia) return guardadas;
+  if (!dia) {
+    return olvidarLosBorrados(
+      poner(abiertas, { ...dejarDeRepetir(serie), dia: undefined }),
+      serie.id,
+    );
+  }
+  const movida = poner(abiertas, moverLaSerie(serie, serie.dia, dia, hoy));
+  return correrLosBorrados(movida, serie.id, contarDiasEntre(serie.dia, dia));
 }
 
-export function cambiarDeDia(tarea: Tarea, dia: string | undefined): Tarea {
+export function cambiarDeDia(tarea: TareaGuardada, dia: string | undefined): TareaGuardada {
   const primero = tarea.estabaPara ?? tarea.dia;
   return { ...tarea, dia, estabaPara: primero === dia ? undefined : primero };
 }
 
-function moverTodas(
-  tareas: Tarea[],
-  { id, dia: estabaEn }: Tarea,
-  dia: string | undefined,
+function moverLaSerie(
+  serie: TareaGuardada,
+  estabaEn: string,
+  dia: string,
   hoy: string,
-): Tarea[] {
-  return tareas.map((una) => {
-    if (una.id !== id) return una;
-    const conOtroNombre = { ...una, id: crypto.randomUUID() };
-    if (!dia) return { ...conOtroNombre, dia };
-    const corrida = una.dia && estabaEn ? sumarDias(una.dia, contarDiasEntre(estabaEn, dia)) : dia;
-    const pauta = cambiarUnoDeSusDias(una.pauta, estabaEn, dia);
-    const porSusDias = pauta?.dias ? buscarDiaDesde(una.dia ?? dia, pauta.dias) : corrida;
-    const primera = porSusDias < corrida ? porSusDias : corrida;
-    const movida = { ...conOtroNombre, dia: primera, repiteDesde: primera, sinDias: [], pauta };
-    return primera < hoy
-      ? { ...movida, dia: calcularSiguienteVez(movida, sumarDias(hoy, -1)) }
-      : movida;
-  });
+): TareaGuardada {
+  const pauta = cambiarUnoDeSusDias(serie.pauta, estabaEn, dia);
+  const porSusDias = pauta?.dias ? buscarDiaDesde(estabaEn, pauta.dias) : dia;
+  const primera = porSusDias < dia ? porSusDias : dia;
+  const movida = { ...serie, dia: primera, repiteDesde: primera, pauta };
+  if (primera >= hoy) return movida;
+  return { ...movida, dia: calcularSiguienteVez(movida, sumarDias(hoy, -1)) ?? primera };
 }

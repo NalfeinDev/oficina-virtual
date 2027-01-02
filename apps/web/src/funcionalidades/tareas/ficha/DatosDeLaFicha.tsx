@@ -2,7 +2,7 @@ import { Blend, CalendarDays, Clock, Repeat } from 'lucide-react';
 import { use } from 'react';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
-import { redactarDuracion } from '../../../compartido/fechas/horas';
+import { redactarDuracion } from '@oficina/contratos/comun/horas';
 import {
   enMayuscula,
   redactarCuantoFalta,

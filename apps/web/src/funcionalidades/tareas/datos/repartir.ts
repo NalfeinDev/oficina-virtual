@@ -1,4 +1,4 @@
-import type { Momento } from '../../../compartido/fechas/dias';
+import type { Momento } from '@oficina/contratos/comun/dias';
 import type { Tarea } from '../tarea';
 import { estaEnMarcha } from './en-marcha';
 

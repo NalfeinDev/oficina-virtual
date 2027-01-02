@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { ponerArticulo } from '../../../compartido/fechas/horas';
+import { ponerArticulo } from '@oficina/contratos/comun/horas';
 import { Button } from '../../../compartido/interfaz/button';
 import { preguntarPorElChoque } from '../contar-tarea';
 import { ElegirHoras } from '../horas/ElegirHoras';

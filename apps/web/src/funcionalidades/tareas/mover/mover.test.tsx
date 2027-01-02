@@ -19,6 +19,7 @@ beforeEach(() => {
   simularPreferenciaDeMovimiento(true);
 });
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 

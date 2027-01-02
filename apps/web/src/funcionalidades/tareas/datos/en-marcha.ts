@@ -1,5 +1,5 @@
-import { type Momento, sumarDias } from '../../../compartido/fechas/dias';
-import { MINUTOS_DE_UN_DIA, pasarAMinutos } from '../../../compartido/fechas/horas';
+import { type Momento, sumarDias } from '@oficina/contratos/comun/dias';
+import { MINUTOS_DE_UN_DIA, pasarAMinutos } from '@oficina/contratos/comun/horas';
 import type { Tarea } from '../tarea';
 
 export function estaEnMarcha({ dia, hora, duracion, hechaEl }: Tarea, ahora: Momento): boolean {

@@ -1,4 +1,4 @@
-import { MEDIO_DIA, sumarMinutos } from '../../../compartido/fechas/horas';
+import { MEDIO_DIA, sumarMinutos } from '@oficina/contratos/comun/horas';
 import { Opcion, Opciones } from '../apuntar/Opciones';
 
 interface PropiedadesMananaOTarde {

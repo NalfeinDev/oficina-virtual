@@ -1,54 +1,60 @@
 import { expect, it } from 'vitest';
 
+import { buscarLaDel, guardar, verDias } from '../../../pruebas/guardadas-de-prueba';
+import { crear, HOY } from '../../../pruebas/tareas-de-prueba';
 import { borrar } from './borrar';
-import { completar, crearTarea } from './cambios';
-import { buscarTarea, desplegarRepetidas } from './repetidas';
+import { completar } from './cambios';
+import { buscarTarea, leerTareas } from './repetidas';
 
-const HOY = '2027-01-02';
-const crear = (repeticion?: 'semana') =>
-  crearTarea({
-    texto: 'Regar',
-    departamento: 'hogar',
-    dia: HOY,
-    hora: undefined,
-    duracion: undefined,
-    repeticion,
-  });
-const listarDias = (tareas: ReturnType<typeof crear>[]) =>
-  desplegarRepetidas(tareas, HOY, '2027-01-20').map(({ dia }) => dia);
+const FIN = '2027-01-20';
+const crearSerie = () => crear('Regar', { repeticion: 'semana' });
 
 it('una suelta desaparece, y las demás se quedan', () => {
-  const [una, otra] = [crear(), crear()];
-  expect(borrar([una, otra], { tarea: una, alcance: 'soloEsta', hoy: HOY })).toEqual([otra]);
-});
-
-it('de una serie, la primera deja paso a la siguiente', () => {
-  const serie = crear('semana');
-  const quedan = borrar([serie], { tarea: serie, alcance: 'soloEsta', hoy: HOY });
-  expect(listarDias(quedan)).toEqual(['2027-01-09', '2027-01-16']);
-});
-
-it('de una serie, también se puede quitar una de las que vienen, o todas', () => {
-  const serie = crear('semana');
-  const tarea = buscarTarea([serie], `${serie.id}@2027-01-09`) ?? serie;
-  expect(tarea.dia).toBe('2027-01-09');
-  expect(listarDias(borrar([serie], { tarea, alcance: 'soloEsta', hoy: HOY }))).toEqual([
-    HOY,
-    '2027-01-16',
-  ]);
-  expect(listarDias(borrar([serie], { tarea, alcance: 'todas', hoy: HOY }))).toEqual([HOY]);
-});
-
-it('una hecha se borra sin tocar las que vienen', () => {
-  const serie = crear('semana');
-  const [hecha = serie, ...siguientes] = completar([serie], serie.id, HOY);
-  expect(borrar([hecha, ...siguientes], { tarea: hecha, alcance: 'soloEsta', hoy: HOY })).toEqual(
-    siguientes,
+  const [una, otra] = [crear('Regar'), crear('Barrer')];
+  expect(borrar(guardar(una, otra), { tarea: una, alcance: 'soloEsta', hoy: HOY })).toEqual(
+    guardar(otra),
   );
 });
 
+it.each([
+  [HOY, 'soloEsta', ['2027-01-09', '2027-01-16']],
+  ['2027-01-09', 'soloEsta', [HOY, '2027-01-16']],
+  ['2027-01-09', 'todas', [HOY]],
+  [HOY, 'todas', []],
+] as const)('de una serie, la del %s, %s', (dia, alcance, quedan) => {
+  const guardadas = guardar(crearSerie());
+  const tarea = buscarLaDel(guardadas, dia);
+  expect(verDias(borrar(guardadas, { tarea, alcance, hoy: HOY }), FIN)).toEqual(quedan);
+});
+
+it('«todas» no toca las pasadas ni las hechas', () => {
+  const serie = { ...crearSerie(), dia: '2026-12-26', repiteDesde: '2026-12-26' };
+  const guardadas = completar(guardar(serie), `${serie.id}@2026-12-26`, { hechaEl: '2026-12-26' });
+  const tarea = buscarLaDel(guardadas, HOY);
+  const quedan = borrar(guardadas, { tarea, alcance: 'todas', hoy: HOY });
+  expect(verDias(quedan, FIN)).toEqual(['2026-12-26']);
+  expect(leerTareas(quedan, HOY)).toMatchObject([{ hechaEl: '2026-12-26', texto: 'Regar' }]);
+});
+
+it('una hecha se borra sin tocar las que vienen', () => {
+  const serie = crearSerie();
+  const hechas = completar(guardar(serie), `${serie.id}@${HOY}`, { hechaEl: HOY });
+  const tarea = buscarLaDel(hechas, HOY);
+  expect(verDias(borrar(hechas, { tarea, alcance: 'soloEsta', hoy: HOY }), FIN)).toEqual([
+    '2027-01-09',
+    '2027-01-16',
+  ]);
+});
+
+it('borrar todas las de una que ya no está no hace nada', () => {
+  const guardadas = guardar(crear('Barrer'));
+  expect(borrar(guardadas, { tarea: crearSerie(), alcance: 'todas', hoy: HOY })).toBe(guardadas);
+});
+
 it('no se encuentra lo que no está', () => {
-  const serie = crear('semana');
-  expect(buscarTarea([serie], 'otra')).toBeUndefined();
-  expect(buscarTarea([serie], `${serie.id}@2027-01-10`)).toBeUndefined();
+  const serie = crearSerie();
+  const tareas = leerTareas(guardar(serie), HOY);
+  expect(buscarTarea(tareas, 'otra')).toBeUndefined();
+  expect(buscarTarea(tareas, `${serie.id}@2027-01-10`)).toBeUndefined();
+  expect(buscarTarea(tareas, serie.id)?.dia).toBe(HOY);
 });

@@ -1,11 +1,12 @@
-import { leerDiaDeLaSemana, separarDia } from '../../../compartido/fechas/dias';
+import { leerDiaDeLaSemana, separarDia } from '@oficina/contratos/comun/dias';
 import {
   enMayuscula,
   redactarDiaDeLaSemana,
   redactarDiaYMes,
 } from '../../../compartido/fechas/redactar-dia';
-import { leerOrdenEnElMes } from '../datos/repetir';
-import { type Pauta, type Repeticion, TEXTOS_DE_LA_REPETICION } from '../tarea';
+import { leerOrdenEnElMes } from '@oficina/contratos/tareas/repetir';
+import type { Pauta, Repeticion } from '@oficina/contratos/tareas/repeticion';
+import { TEXTOS_DE_LA_REPETICION } from '../tarea';
 
 export const INICIALES = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 export const NOMBRES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados', 'domingos'];

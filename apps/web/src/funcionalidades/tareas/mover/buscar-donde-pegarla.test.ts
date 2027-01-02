@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
 import { crear } from '../../../pruebas/tareas-de-prueba';
+import { SIN_TAREAS } from '../datos/guardadas';
 import { buscarDondePegarla } from './buscar-donde-pegarla';
 
 const TAREA = crear('Regar');
@@ -37,7 +38,15 @@ it('si la tarea no se ve, junto a su día; y fuera de un panel, con su ancho', (
 });
 
 it('si ya no está, donde estaba; y si no, en la zona', () => {
-  const hecho = { antes: [], despues: [], clave: '', idDeAntes: 'otra' };
+  const hecho = {
+    antes: [],
+    despues: [],
+    deAntes: SIN_TAREAS,
+    deDespues: SIN_TAREAS,
+    marca: '',
+    clave: '',
+    idDeAntes: 'otra',
+  };
   const zona = montar(
     '<main data-caja="1 2 3 4"><p data-tarea="otra" data-caja="5 6 7 8"></p></main>',
   );

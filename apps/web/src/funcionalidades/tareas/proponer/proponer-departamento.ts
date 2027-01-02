@@ -48,12 +48,12 @@ export function aprender(
   texto: string,
   departamento: Departamento,
   aprendido: Aprendido,
-): Aprendido {
+): Record<string, Departamento> {
   const raices = sacarRaices(texto);
   const pistas = buscarPistas(raices, aprendido).map(({ clave }) => clave);
   const conSentido = raices.filter((raiz) => !VERBOS.has(raiz));
   const claves = [pistas, conSentido, raices].find((lista) => lista.length > 0) ?? [];
-  return { ...aprendido, ...Object.fromEntries(claves.map((clave) => [clave, departamento])) };
+  return Object.fromEntries(claves.map((clave) => [clave, departamento]));
 }
 
 function buscarPistas(raices: string[], aprendido: Aprendido): Pista[] {

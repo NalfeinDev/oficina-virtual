@@ -1,97 +1,97 @@
-import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import type { Tareas } from '@oficina/contratos/tareas/tarea';
+import { useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 
-import { leerMomento } from '../../compartido/fechas/dias';
+import { leerMomento } from '@oficina/contratos/comun/dias';
+import { useMomento } from '../../compartido/fechas/useMomento';
 import { borrar } from './datos/borrar';
 import { completar, crearTarea, deshacer, duplicar, pasarAHoy } from './datos/cambios';
-import { type Cambio, corregirTarea } from './datos/corregir';
+import { type Cambio as Correccion, corregirTarea } from './datos/corregir';
+import { compararGuardadas, poner, quitar } from './datos/guardadas';
 import { type Alcance, type Movimiento, mover } from './datos/mover';
-import { crearTareasInventadas } from './datos/inventadas';
-import type { Aprendido } from './proponer/proponer-departamento';
+import { leerLaSerie, leerTareas } from './datos/repetidas';
+import { GUARDADAS, leerGuardadas, useGuardadas } from './guardar/guardadas.consultas';
+import { SIN_CONFIRMAR } from './guardar/sin-confirmar';
+import { useGuardar } from './guardar/useGuardar';
 import type { Tarea, TareaNueva } from './tarea';
 
-const SOLO_EN_MEMORIA = {
-  staleTime: Infinity,
-  gcTime: Infinity,
-  structuralSharing: false,
-} as const;
-
-const CLAVES = { todas: ['tareas', 'todas'], aprendido: ['tareas', 'aprendido'] } as const;
-
-const leerAhora = () => leerMomento(new Date());
-const empezarSinSaberNada = (): Aprendido => ({});
-const inventar = () => crearTareasInventadas(leerAhora().dia);
-
-const TODAS = queryOptions<Tarea[]>({
-  ...SOLO_EN_MEMORIA,
-  queryKey: CLAVES.todas,
-  queryFn: inventar,
-  initialData: inventar,
-});
-
-export function useTareas(): Tarea[] {
-  return useSuspenseQuery(TODAS).data;
+export interface Cambio {
+  antes: Tarea[];
+  despues: Tarea[];
+  deAntes: Tareas;
+  deDespues: Tareas;
+  marca: string;
 }
 
-export function useTareasSinEsperar(): Tarea[] | undefined {
-  return useQuery(TODAS).data;
+const leerAhora = () => leerMomento(new Date());
+
+export function useTareas(): Tarea[] {
+  const { dia: hoy } = useMomento();
+  return leerTareas(useGuardadas(), hoy);
+}
+
+export function useTareasSinEsperar(hacenFalta: boolean): Tarea[] {
+  const { dia: hoy } = useMomento();
+  const { data } = useQuery({ ...GUARDADAS, enabled: hacenFalta });
+  return data ? leerTareas(data, hoy) : [];
+}
+
+export function useEstaSinEstrenar(): boolean {
+  const { tareas, diasBorrados } = useGuardadas();
+  return tareas.length + diasBorrados.length === 0;
+}
+
+export function useUltimaMarca(): string | undefined {
+  return useSuspenseQuery(SIN_CONFIRMAR).data.ultimaMarca;
 }
 
 export function useCambiosDeTareas() {
-  const clienteDeConsultas = useQueryClient();
-  useTareas();
+  const cliente = useQueryClient();
+  const guardar = useGuardar();
+  useGuardadas();
 
-  const cambiar = (hacer: (tareas: Tarea[]) => Tarea[]) =>
-    clienteDeConsultas.setQueryData<Tarea[]>(CLAVES.todas, (tareas) => tareas && hacer(tareas));
-
-  const cambiarConVuelta = (hacer: (tareas: Tarea[]) => Tarea[]) => {
-    const antes = clienteDeConsultas.getQueryData<Tarea[]>(CLAVES.todas) ?? [];
-    const despues = hacer(antes);
-    cambiar(() => despues);
-    return { antes, despues };
+  const cambiar = (hacer: (guardadas: Tareas) => Tareas): Cambio => {
+    const { dia: hoy } = leerAhora();
+    const deAntes = leerGuardadas(cliente);
+    const deDespues = hacer(deAntes);
+    return {
+      antes: leerTareas(deAntes, hoy),
+      despues: leerTareas(deDespues, hoy),
+      deAntes,
+      deDespues,
+      marca: guardar(compararGuardadas(deAntes, deDespues)),
+    };
   };
 
   return {
     apuntar: (nueva: TareaNueva) => {
       const tarea = crearTarea(nueva);
-      cambiar((tareas) => [...tareas, tarea]);
-      return tarea;
+      const { marca } = cambiar((guardadas) => poner(guardadas, tarea));
+      return { id: tarea.id, marca };
     },
-    quitar: (id: string) => cambiar((tareas) => tareas.filter((tarea) => tarea.id !== id)),
+    quitar: (id: string) => cambiar((guardadas) => quitar(guardadas, leerLaSerie(id))),
     completar: (id: string) => {
       const { dia, hora } = leerAhora();
-      cambiar((tareas) => completar(tareas, id, dia, dia, hora));
+      cambiar((guardadas) => completar(guardadas, id, { hechaEl: dia, hechaALas: hora }));
     },
-    deshacer: (id: string) => cambiar((tareas) => deshacer(tareas, id)),
-    corregir: (id: string, cambio: Cambio, alcance: Alcance = 'todas') =>
-      cambiarConVuelta((tareas) =>
-        corregirTarea(tareas, { id, cambio, alcance, hoy: leerAhora().dia }),
+    deshacer: (id: string) => cambiar((guardadas) => deshacer(guardadas, id)),
+    corregir: (id: string, cambio: Correccion, alcance: Alcance = 'todas') =>
+      cambiar((guardadas) =>
+        corregirTarea(guardadas, { id, cambio, alcance, hoy: leerAhora().dia }),
       ),
-    mover: (movimiento: Movimiento) => cambiarConVuelta((tareas) => mover(tareas, movimiento)),
+    mover: (movimiento: Movimiento) => cambiar((guardadas) => mover(guardadas, movimiento)),
     borrar: (borrado: Parameters<typeof borrar>[1]) =>
-      cambiarConVuelta((tareas) => borrar(tareas, borrado)),
+      cambiar((guardadas) => borrar(guardadas, borrado)),
     duplicar: (original: Tarea) => {
       const copia = duplicar(original);
-      return { copia, ...cambiarConVuelta((tareas) => [...tareas, copia]) };
+      return { copia, ...cambiar((guardadas) => poner(guardadas, copia)) };
     },
-    restaurar: (antes: Tarea[]) => cambiar(() => antes),
-    pasarAHoy: (ids: string[]) => cambiarConVuelta((tareas) => pasarAHoy(tareas, ids, leerAhora())),
-    darPorHecha: ({ id, dia }: Tarea) =>
-      cambiarConVuelta((tareas) => completar(tareas, id, leerAhora().dia, dia)),
-  };
-}
-
-export function useAprendido() {
-  const clienteDeConsultas = useQueryClient();
-  const { data: aprendido } = useQuery<Aprendido>({
-    ...SOLO_EN_MEMORIA,
-    queryKey: CLAVES.aprendido,
-    queryFn: empezarSinSaberNada,
-    initialData: empezarSinSaberNada,
-  });
-
-  return {
-    aprendido,
-    recordar: (nuevo: Aprendido) =>
-      clienteDeConsultas.setQueryData<Aprendido>(CLAVES.aprendido, nuevo),
+    pasarAHoy: (ids: string[]) => cambiar((guardadas) => pasarAHoy(guardadas, ids, leerAhora())),
+    darPorHecha: ({ id, dia = leerAhora().dia }: Tarea) =>
+      cambiar((guardadas) => completar(guardadas, id, { hechaEl: dia })),
+    restaurar: ({ deAntes, deDespues }: Cambio) => guardar(compararGuardadas(deDespues, deAntes)),
+    sinCambiar: () => {
+      const cambio = cambiar((guardadas) => guardadas);
+      return { ...cambio, despues: cambio.antes };
+    },
   };
 }

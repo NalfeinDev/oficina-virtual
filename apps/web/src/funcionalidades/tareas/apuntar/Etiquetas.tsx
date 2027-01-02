@@ -1,7 +1,7 @@
 import { Repeat } from 'lucide-react';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
-import { redactarTramo } from '../../../compartido/fechas/horas';
+import { redactarTramo } from '@oficina/contratos/comun/horas';
 import { redactarDiaCorto } from '../../../compartido/fechas/redactar-dia';
 import { Retrato } from '../../../compartido/ilustraciones/Retrato';
 import { Button } from '../../../compartido/interfaz/button';

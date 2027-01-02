@@ -1,5 +1,10 @@
 import { ConEsqueleto } from '../../compartido/esqueletos/ConEsqueleto';
+import { PaginaDeError } from '../../compartido/errores/PaginaDeError';
 import { cargarAparte } from '../../compartido/trozos/cargar-aparte';
+import type { QueryClient } from '@tanstack/react-query';
+import { GUARDADAS } from './guardar/guardadas.consultas';
+import { AvisoDeGuardado } from './guardar/AvisoDeGuardado';
+import { LimiteDeTareas } from './guardar/LimiteDeTareas';
 import { EsqueletoDelMes } from './esqueletos/EsqueletoDelMes';
 
 export const PanelAparte = cargarAparte(
@@ -14,13 +19,17 @@ const MesAparte = cargarAparte(async () => (await import('./mes/PaginaDelMes')).
 
 export function PaginaDelMesConEsqueleto() {
   return (
-    <ConEsqueleto esqueleto={<EsqueletoDelMes />}>
-      <MesAparte />
-    </ConEsqueleto>
+    <LimiteDeTareas renderAlternativa={(fallo) => <PaginaDeError {...fallo} />}>
+      <ConEsqueleto esqueleto={<EsqueletoDelMes />}>
+        <MesAparte />
+      </ConEsqueleto>
+      <AvisoDeGuardado />
+    </LimiteDeTareas>
   );
 }
 
-export async function adelantarLasTareas(): Promise<void> {
+export async function adelantarLasTareas(cliente: QueryClient): Promise<void> {
+  await cliente.prefetchQuery(GUARDADAS);
   await PanelAparte.adelantar();
   await BarraAparte.adelantar();
   await import('./mover/motor');

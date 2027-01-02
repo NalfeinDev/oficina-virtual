@@ -12,10 +12,6 @@ export function Dialog(props: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root {...props} />;
 }
 
-export function DialogClose(props: DialogPrimitive.Close.Props) {
-  return <DialogPrimitive.Close {...props} />;
-}
-
 interface PropiedadesDialogContent extends DialogPrimitive.Popup.Props {
   forma?: keyof typeof FORMAS;
 }
@@ -38,8 +34,4 @@ export function DialogContent({ className, forma = 'centro', ...props }: Propied
       />
     </DialogPrimitive.Portal>
   );
-}
-
-export function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
-  return <DialogPrimitive.Title className={cn('text-2xl font-extrabold', className)} {...props} />;
 }

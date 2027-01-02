@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 
-import { listarMes } from '../../../compartido/fechas/dias';
+import { listarMes } from '@oficina/contratos/comun/dias';
 import { EsqueletoDelMes } from './EsqueletoDelMes';
 import { EsqueletoDelPanel } from './EsqueletoDelPanel';
 

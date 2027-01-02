@@ -6,6 +6,7 @@ import { simularPreferenciaDeMovimiento } from './movimiento-de-prueba';
 import { ObservadorQuieto } from './observador-quieto';
 import { simularRelojDeFotogramas } from './reloj-de-prueba';
 import { servidorSimulado } from './servidor-simulado';
+import { vaciarOficinaSimulada } from './tareas-simuladas';
 import { simularVentanaDeOrdenador } from './ventana-estrecha';
 
 Object.assign(Element.prototype, { scrollIntoView: () => {}, scrollBy: () => {} });
@@ -31,5 +32,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   servidorSimulado.resetHandlers();
+  vaciarOficinaSimulada();
 });
 afterAll(() => servidorSimulado.close());

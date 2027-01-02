@@ -7,9 +7,12 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { crearClienteDeConsultas } from '../compartido/api/cliente-de-consultas';
 import { crearTarea } from '../funcionalidades/tareas/datos/cambios';
+import { AvisoDeGuardado } from '../funcionalidades/tareas/guardar/AvisoDeGuardado';
+import { GUARDADAS } from '../funcionalidades/tareas/guardar/guardadas.consultas';
 import { PaginaDelMes } from '../funcionalidades/tareas/mes/PaginaDelMes';
 import { PanelDeTareas } from '../funcionalidades/tareas/PanelDeTareas';
 import type { Tarea } from '../funcionalidades/tareas/tarea';
+import { oficinaSimulada } from './tareas-simuladas';
 
 export const HOY = '2027-01-02';
 export const MEDIODIA = new Date(`${HOY}T11:00:00Z`);
@@ -24,6 +27,7 @@ export const crear = (texto: string, datos: Partial<Tarea> = {}): Tarea => ({
     repeticion: undefined,
     ...datos,
   }),
+  version: 1,
   ...datos,
 });
 
@@ -35,7 +39,8 @@ interface PropiedadesConTareas {
 export function ConTareas({ tareas = [], children }: PropiedadesConTareas) {
   const [cliente] = useState(() => {
     const nuevo = crearClienteDeConsultas();
-    nuevo.setQueryData(['tareas', 'todas'], tareas);
+    oficinaSimulada.guardadas = { tareas, diasBorrados: [] };
+    nuevo.setQueryData(GUARDADAS.queryKey, oficinaSimulada.guardadas);
     return nuevo;
   });
   return <QueryClientProvider client={cliente}>{children}</QueryClientProvider>;
@@ -60,6 +65,7 @@ export function pintarTareas(
   render(
     <ConTareas tareas={tareas}>
       <RouterProvider router={router} />
+      <AvisoDeGuardado />
     </ConTareas>,
   );
   return { usuaria: userEvent.setup(), router };

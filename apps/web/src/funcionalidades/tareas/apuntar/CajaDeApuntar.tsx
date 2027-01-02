@@ -3,7 +3,7 @@ import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { TextoQueCrece } from '../ficha/TextoQueCrece';
-import { MAXIMO_DE_LA_DESCRIPCION } from '../tarea';
+import { MAXIMO_DE_LA_DESCRIPCION } from '@oficina/contratos/tareas/tarea';
 import { Etiquetas } from './Etiquetas';
 import { LineaDeApuntar } from './LineaDeApuntar';
 import { type DatoQueSeCorrige, SelectorDeDato } from './SelectorDeDato';

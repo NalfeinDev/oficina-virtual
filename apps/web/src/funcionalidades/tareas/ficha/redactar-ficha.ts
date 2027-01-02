@@ -3,8 +3,8 @@ import {
   redactarFechaPasada,
   redactarParaCuando,
 } from '../../../compartido/fechas/redactar-dia';
-import { contarDiasEntre } from '../../../compartido/fechas/dias';
-import { calcularSiguienteVez } from '../datos/repetidas';
+import { contarDiasEntre } from '@oficina/contratos/comun/dias';
+import { calcularSiguienteVez } from '../datos/en-que-dia-toca';
 import type { Tarea } from '../tarea';
 
 export function contarLaProximaVez(tarea: Tarea, hoy: string): string | undefined {
