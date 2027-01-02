@@ -12,9 +12,11 @@ import {
   generarCliente,
   leerDirecciones,
 } from './migraciones.ts';
+import { estaAlDia } from './cliente-al-dia.ts';
 import { leerMotorInstalado } from './motor-instalado.ts';
 import { prepararMotor } from './motor.ts';
 
+vi.mock(import('./cliente-al-dia.ts'));
 vi.mock(import('./motor.ts'));
 vi.mock(import('./motor-instalado.ts'));
 vi.mock(import('../ejecutar.ts'), () => ({
@@ -109,4 +111,12 @@ it('sin puerto usa el de siempre, y sin contraseña lo explica', () => {
 
   expect(leerDirecciones('/no-existe', contrasena).BD_URL_MIGRACIONES).toContain(':5433/');
   expect(() => leerDirecciones('/no-existe', {})).toThrow('Falta BD_CONTRASENA_MIGRACIONES');
+});
+
+it('si el cliente ya está al día no lo toca, por si hay pruebas usándolo', async () => {
+  vi.mocked(estaAlDia).mockReturnValueOnce(true);
+
+  await generarCliente();
+
+  expect(ejecutar).not.toHaveBeenCalled();
 });

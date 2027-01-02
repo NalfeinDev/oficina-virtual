@@ -10,7 +10,7 @@ type PartesMedidas = ReturnType<typeof crearPartesMedidas>;
 export const prepararYCompilar = (): Parte[] => [
   { nombre: 'Comentarios', ejecutar: comprobarComentarios },
   parteDePnpm(PREPARACION, ['preparar']),
-  parteDePnpm(COMPILACION, ['-r', 'compilar'], [PREPARACION]),
+  parteDePnpm(COMPILACION, ['-r', 'compilar:pruebas'], [PREPARACION]),
   parteDePnpm('Lint, formato y límites', ['revisar'], [PREPARACION]),
   parteDePnpm('Tipos', ['-r', '--workspace-concurrency=1', 'tipos'], [PREPARACION]),
 ];

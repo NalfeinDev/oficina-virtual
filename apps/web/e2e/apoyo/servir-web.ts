@@ -16,5 +16,6 @@ const claveYCertificado = execFileSync(
 );
 
 await preview({
+  build: { outDir: 'dist-pruebas' },
   preview: { port: PUERTO_WEB, https: { key: claveYCertificado, cert: claveYCertificado } },
 });

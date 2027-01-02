@@ -6,7 +6,7 @@ import type { Comentario } from './tipos.ts';
 
 const NO_SE_REVISAN = [
   /(^|\/)pnpm-lock\.yaml$/,
-  /(^|\/)(node_modules|dist|dist-desarrollo|coverage|generated)\//,
+  /(^|\/)(node_modules|dist|dist-desarrollo|dist-pruebas|coverage|generated)\//,
   /(^|\/)prisma\/migrations\//,
 ];
 

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "compilar": "nest build",
+    "compilar:pruebas": "nest build --path tsconfig.pruebas.json",
     "compilar:desarrollo": "tsc -p tsconfig.desarrollo.json",
     "compilar:vigilar": "tsc -p tsconfig.desarrollo.json --watch --preserveWatchOutput",
     "arrancar": "node --env-file-if-exists=../../.env dist/main.js",

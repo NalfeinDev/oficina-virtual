@@ -8,6 +8,7 @@ import { leerDelCarril } from './carriles.js';
 import { DIRECCION_LOCAL, PUERTO_API, PUERTO_CORREO, URL_API, URL_WEB } from './puertos.js';
 
 export const CARPETA_API = fileURLToPath(new URL('../../../api/', import.meta.url));
+export const COMPILADA = 'dist-pruebas';
 const URL_ESTADO = `${URL_API}/servicio/estado`;
 
 export const leerEntornoDeLaApi = () => ({
@@ -27,7 +28,7 @@ export class ApiDePruebas {
 
   async arrancar(): Promise<void> {
     if (this.#proceso) return;
-    const proceso = spawn(process.execPath, ['dist/main.js'], {
+    const proceso = spawn(process.execPath, [`${COMPILADA}/main.js`], {
       cwd: CARPETA_API,
       env: { ...process.env, ...leerEntornoDeLaApi() },
       stdio: ['ignore', 'ignore', 'inherit'],

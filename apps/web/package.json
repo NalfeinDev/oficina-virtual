@@ -8,6 +8,7 @@
   },
   "scripts": {
     "compilar": "vite build",
+    "compilar:pruebas": "vite build --outDir dist-pruebas",
     "medir": "vite build --mode medir --outDir dist-medir && vite preview --mode medir --outDir dist-medir --port 5174 --open '/?fps'",
     "arrancar:vigilar": "vite",
     "tipos": "tsc -b",
