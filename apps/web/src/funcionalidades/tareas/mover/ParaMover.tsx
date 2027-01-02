@@ -30,14 +30,11 @@ export function ParaMover({ children }: { children: ReactNode }) {
       setVista({ que: 'pregunta', tarea, hacer });
       return;
     }
-    setVista(undefined);
     hacer('soloEsta');
   };
   const pedirQueSeMueva = (tarea: Tarea, dia: string | undefined) => {
-    if (tarea.dia === dia) {
-      setVista(undefined);
-      return;
-    }
+    setVista(undefined);
+    if (tarea.dia === dia) return;
     preguntarSiSeRepite(tarea, (alcance) => loHecho.mover(tarea, dia, alcance));
   };
   const devolverElFoco = () =>
@@ -58,7 +55,7 @@ export function ParaMover({ children }: { children: ReactNode }) {
           setAncla(sobre);
           if (cogida.current) pedirQueSeMueva(cogida.current, dia);
         },
-        alCambiarDia: (tarea, desde) => abrir({ que: 'dia', tarea }, desde),
+        alCambiarDia: ({ id }, desde) => abrir({ que: 'dia', id }, desde),
         alPasarAHoy: loHecho.pasarAHoy,
         alDarPorHecha: loHecho.darPorHecha,
         alAbrirFicha: ({ id }, desde) => abrir({ que: 'ficha', id }, desde),
@@ -72,9 +69,13 @@ export function ParaMover({ children }: { children: ReactNode }) {
         origen={ancla}
         alVer={setVista}
         alMover={pedirQueSeMueva}
-        alBorrar={(tarea) =>
-          preguntarSiSeRepite(tarea, (alcance) => loHecho.borrar(tarea, alcance))
+        alCambiar={(tarea, cambio) =>
+          preguntarSiSeRepite(tarea, (alcance) => loHecho.cambiar(tarea, cambio, alcance))
         }
+        alBorrar={(tarea) => {
+          cerrar();
+          preguntarSiSeRepite(tarea, (alcance) => loHecho.borrar(tarea, alcance));
+        }}
         alCerrar={cerrar}
         devolverElFoco={devolverElFoco}
       />

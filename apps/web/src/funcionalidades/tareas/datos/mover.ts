@@ -1,6 +1,6 @@
 import { contarDiasEntre, sumarDias } from '../../../compartido/fechas/dias';
 import type { Tarea } from '../tarea';
-import { calcularSiguienteVez, leerLaSerie, separarDeLaSerie } from './repetidas';
+import { calcularSiguienteVez, leerLaSerie, sacarDeLaSerie } from './repetidas';
 
 export type Alcance = 'soloEsta' | 'todas';
 
@@ -13,17 +13,9 @@ export interface Movimiento {
 
 export function mover(tareas: Tarea[], { tarea, dia, alcance, hoy }: Movimiento): Tarea[] {
   if (alcance === 'todas') return moverTodas(tareas, tarea, dia, hoy);
-  return separarDeLaSerie(tareas, tarea.id).flatMap((una) => {
-    if (una.id !== tarea.id) return [una];
-    const suelta = { ...una, dia, repeticion: undefined, repiteDesde: undefined };
-    const siguiente = una.dia && calcularSiguienteVez(una, una.dia > hoy ? una.dia : hoy);
-    return siguiente
-      ? [
-          { ...suelta, vieneDe: undefined },
-          { ...una, id: crypto.randomUUID(), dia: siguiente },
-        ]
-      : [suelta];
-  });
+  return sacarDeLaSerie(tareas, tarea.id, hoy).map((una) =>
+    una.id === tarea.id ? { ...una, dia } : una,
+  );
 }
 
 function moverTodas(

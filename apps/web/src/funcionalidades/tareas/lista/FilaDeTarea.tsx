@@ -8,16 +8,10 @@ import { NombreQueAbre } from '../ficha/NombreQueAbre';
 import { LEVANTADA, useCoger } from '../mover/useCoger';
 import type { Tarea } from '../tarea';
 import { CaraDelAgente } from './CaraDelAgente';
-import { CaraOCambiarDia } from './CaraOCambiarDia';
 import { Hora } from './Hora';
 import { PrimeraNota } from './PrimeraNota';
 
-interface PropiedadesFilaDeTarea {
-  tarea: Tarea;
-  conHora: boolean;
-}
-
-export function FilaDeTarea({ tarea, conHora }: PropiedadesFilaDeTarea) {
+export function FilaDeTarea({ tarea }: { tarea: Tarea }) {
   const { departamento, alMarcar } = use(ContextoDelPanel);
   const cogida = useCoger<HTMLLIElement>(tarea);
   const estaHecha = tarea.hechaEl !== undefined;
@@ -30,7 +24,7 @@ export function FilaDeTarea({ tarea, conHora }: PropiedadesFilaDeTarea) {
         LEVANTADA,
       )}
     >
-      {conHora && <Hora tarea={tarea} />}
+      <Hora tarea={tarea} />
       <span className="min-w-0 grow">
         <NombreQueAbre
           tarea={tarea}
@@ -38,9 +32,7 @@ export function FilaDeTarea({ tarea, conHora }: PropiedadesFilaDeTarea) {
         />
         <PrimeraNota tarea={tarea} />
       </span>
-      <CaraOCambiarDia tarea={tarea}>
-        {departamento === 'coordinacion' && <CaraDelAgente tarea={tarea} tamanio="minimo" />}
-      </CaraOCambiarDia>
+      {departamento === 'coordinacion' && <CaraDelAgente tarea={tarea} tamanio="minimo" />}
       <span className="relative z-10">
         <CuadroDeMarcar
           esRedondo

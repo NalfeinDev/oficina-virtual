@@ -90,7 +90,7 @@ describe('la ficha', () => {
   it('se añade la hora de fin y se cambia el resto ahí mismo', async () => {
     const usuaria = await abrir(crear('Regar', { hora: '17:00' }));
     const ficha = buscarFicha();
-    await usuaria.click(ficha.getByRole('button', { name: 'Añadir hora de fin' }));
+    await usuaria.click(ficha.getByRole('button', { name: 'Hora: 17:00' }));
     await usuaria.type(ficha.getByRole('combobox', { name: 'Fin' }), '18{Enter}');
     expect(ficha.getByRole('button', { name: 'Hora: 17:00 a 18:00' })).toBeVisible();
 

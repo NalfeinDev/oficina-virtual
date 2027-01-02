@@ -1,6 +1,6 @@
 import { use, useState } from 'react';
 
-import { ponerArticulo } from '../../../compartido/fechas/horas';
+import { ponerArticulo, redactarTramo } from '../../../compartido/fechas/horas';
 import {
   enMayuscula,
   redactarAlDia,
@@ -9,6 +9,7 @@ import {
 import { buscarChoque } from '../choques/choques';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import { nombrarAlEmpezar, nombrarTarea } from '../contar-tarea';
+import type { Correcciones } from '../datos/corregir';
 import type { Alcance } from '../datos/mover';
 import { escribirCosas } from '../saludo/resumen';
 import type { Tarea } from '../tarea';
@@ -47,6 +48,15 @@ export function useLoHecho() {
         aviso: `${nombrar(movida)}, ${redactarAlDia(dia, hoy)}`,
       });
     },
+    cambiar: (cambiada: Tarea, cambio: Correcciones, alcance: Alcance) => {
+      const correccion = corregir(cambiada.id, cambio, alcance);
+      const despues = { ...cambiada, ...cambio };
+      setUltimo({
+        ...correccion,
+        idQuePuedeChocar: cambiada.id,
+        aviso: `${nombrar(cambiada)}, ${redactarLaHora(despues)}`,
+      });
+    },
     borrar: (borrada: Tarea, alcance: Alcance) =>
       setUltimo({
         ...borrar({ tarea: borrada, alcance, hoy }),
@@ -83,6 +93,11 @@ export function useLoHecho() {
     deshacer: () => hecho && restaurar(hecho.antes),
     olvidar: () => setUltimo(undefined),
   };
+}
+
+function redactarLaHora({ hora, duracion }: Tarea): string {
+  if (!hora) return 'sin hora';
+  return duracion ? `de ${redactarTramo(hora, duracion)}` : `a ${ponerArticulo(hora)}`;
 }
 
 function buscarLaMovida({ antes, despues }: Cambio, id: string): string | undefined {

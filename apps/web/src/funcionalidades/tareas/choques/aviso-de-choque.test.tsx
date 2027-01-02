@@ -58,7 +58,7 @@ const pulsar = (usuaria: ReturnType<typeof pintar>, nombre: string | RegExp) =>
 
 async function pasarAManana() {
   const usuaria = pintar([crear('Regar'), CITA]);
-  await pulsar(usuaria, 'Cambiar día: Regar');
+  await pulsar(usuaria, 'Cambiar día y hora: Regar');
   await pulsar(usuaria, 'Mañana');
   expect(screen.getByText(FRASE)).toBeVisible();
   return usuaria;
@@ -98,7 +98,7 @@ it('al apuntar, guarda y avisa ahí mismo', async () => {
 it('si lo recién apuntado se cambia de día, el choque sale una sola vez', async () => {
   const usuaria = pintar([CITA]);
   await usuaria.type(screen.getByRole('textbox'), 'regar de 17:30 a 18:30{Enter}');
-  await pulsar(usuaria, 'Cambiar día: Regar');
+  await pulsar(usuaria, 'Cambiar día y hora: Regar');
   await pulsar(usuaria, 'Mañana');
 
   expect(screen.getAllByText(FRASE)).toHaveLength(1);

@@ -82,8 +82,6 @@ describe('se corrige con un toque', () => {
     ['Con', 'Leo, Gastos y ahorro', ['Leo', 'Mar 5 ene', '17:00', 'Una vez']],
     ['Día', 'Mañana', ['Emma', 'Mañana', '17:00', 'Una vez']],
     ['Día', 'Algún día', ['Emma', 'Algún día', 'Sin hora', 'Una vez']],
-    ['Hora', 'Mejor a las 05:00', ['Emma', 'Mar 5 ene', '05:00', 'Una vez']],
-    ['Hora', 'Sin hora', ['Emma', 'Mar 5 ene', 'Sin hora', 'Una vez']],
     ['Repetir', 'Cada semana', ['Emma', 'Mar 5 ene', '17:00', 'Cada semana']],
   ])('%s → %s', async (pieza, opcion, quedan) => {
     await corregir(pieza, opcion);
@@ -110,9 +108,7 @@ describe('se corrige con un toque', () => {
   it('el fin se elige de la lista, con su duración, y se mueve con el inicio', async () => {
     const usuaria = await abrirYEscribir('dentista mañana a las 5');
     await usuaria.click(buscarPieza('Hora'));
-    await usuaria.click(screen.getByRole('button', { name: 'Añadir hora de fin' }));
     const fin = screen.getByRole('combobox', { name: 'Fin' });
-    expect(fin).toHaveFocus();
     await usuaria.click(fin);
     await usuaria.click(screen.getByRole('option', { name: '18:00 (1 h)' }));
     expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 17:00 a 18:00');
@@ -123,8 +119,13 @@ describe('se corrige con un toque', () => {
     await usuaria.tab();
     expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 19:00 a 20:00');
 
-    await usuaria.click(screen.getByRole('button', { name: 'Sin hora de fin' }));
+    await usuaria.click(screen.getByRole('button', { name: '1 h' }));
     expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 19:00');
+    await usuaria.click(screen.getByRole('button', { name: '30 min' }));
+    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 19:00 a 19:30');
+    await usuaria.click(screen.getByRole('button', { name: 'Sin hora' }));
+    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: Sin hora');
+    expect(fin).toBeDisabled();
   });
 
   it.each([
@@ -140,6 +141,34 @@ describe('se corrige con un toque', () => {
 
     expect(screen.getByText(error)).toBeVisible();
     expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 17:00 a 18:00');
+  });
+
+  it.each([
+    ['De la mañana', '05:00'],
+    ['De la tarde', '17:00'],
+  ])('si escribe una hora de madrugada, pregunta: %s', async (respuesta, hora) => {
+    const usuaria = await abrirYEscribir('dentista mañana a las 10');
+    await usuaria.click(buscarPieza('Hora'));
+    const inicio = screen.getByRole('combobox', { name: 'Inicio' });
+    await usuaria.clear(inicio);
+    await usuaria.type(inicio, '5{Enter}');
+    expect(screen.getByText('¿De la mañana o de la tarde?')).toBeVisible();
+    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 10:00');
+
+    await usuaria.click(screen.getByRole('button', { name: respuesta }));
+    expect(buscarPieza('Hora')).toHaveAccessibleName(`Hora: ${hora}`);
+    expect(screen.queryByText('¿De la mañana o de la tarde?')).toBeNull();
+  });
+
+  it('al vaciar el inicio, se queda sin hora; con Esc, como estaba', async () => {
+    const usuaria = await abrirYEscribir('dentista mañana a las 10');
+    await usuaria.click(buscarPieza('Hora'));
+    const inicio = screen.getByRole('combobox', { name: 'Inicio' });
+    await usuaria.type(inicio, '{Backspace}{Escape}{Escape}');
+    expect(inicio).toHaveValue('10:00');
+    await usuaria.clear(inicio);
+    await usuaria.tab();
+    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: Sin hora');
   });
 
   it('al vaciar el fin, se quita', async () => {

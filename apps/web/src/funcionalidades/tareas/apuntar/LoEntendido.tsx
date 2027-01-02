@@ -5,7 +5,6 @@ import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/depar
 import { redactarTramo } from '../../../compartido/fechas/horas';
 import { redactarDiaCorto } from '../../../compartido/fechas/redactar-dia';
 import { Retrato } from '../../../compartido/ilustraciones/Retrato';
-import { Button } from '../../../compartido/interfaz/button';
 import { type TareaNueva, TEXTOS_DE_LA_REPETICION } from '../tarea';
 import { ElegirAgente } from './ElegirAgente';
 import { ElegirDia } from './ElegirDia';
@@ -24,7 +23,6 @@ interface PropiedadesLoEntendido {
 export function LoEntendido({ nueva, hoy, alCorregir, alPulsarElDia }: PropiedadesLoEntendido) {
   const { departamento, dia, hora, duracion, repeticion } = nueva;
   const [abierta, setAbierta] = useState<string>();
-  const [pideElFin, setPideElFin] = useState(false);
   const piezas = useRef<HTMLDivElement>(null);
 
   const corregirYCerrar = (cambio: Correcciones) => {
@@ -35,10 +33,7 @@ export function LoEntendido({ nueva, hoy, alCorregir, alPulsarElDia }: Propiedad
   const enlazar = (nombre: string) => ({
     nombre,
     estaAbierta: abierta === nombre,
-    alPulsar: () => {
-      setPideElFin(false);
-      setAbierta(abierta === nombre ? undefined : nombre);
-    },
+    alPulsar: () => setAbierta(abierta === nombre ? undefined : nombre),
   });
 
   return (
@@ -69,31 +64,16 @@ export function LoEntendido({ nueva, hoy, alCorregir, alPulsarElDia }: Propiedad
           siFalta="Una vez"
         />
       </div>
-      {alPulsarElDia && hora && duracion === undefined && abierta !== 'Hora' && (
-        <Button
-          variant="ligero"
-          size="accion"
-          className="-mt-2 -ml-4 self-start"
-          onClick={() => {
-            setPideElFin(true);
-            setAbierta('Hora');
-          }}
-        >
-          Añadir hora de fin
-        </Button>
-      )}
       {abierta === 'Con' && <ElegirAgente elegido={departamento} alElegir={corregirYCerrar} />}
-      {abierta === 'Día' && <ElegirDia dia={dia} hoy={hoy} alElegir={corregirYCerrar} />}
-      {abierta === 'Hora' && (
-        <ElegirHoras
-          hora={hora}
-          duracion={duracion}
-          empiezaPorElFin={pideElFin}
-          ofreceLaOtra={!alPulsarElDia}
-          alElegir={alCorregir}
-          alTerminar={corregirYCerrar}
+      {abierta === 'Día' && (
+        <ElegirDia
+          actual={nueva}
+          hoy={hoy}
+          alElegirDia={(elegido) => corregirYCerrar({ dia: elegido })}
+          alElegirHoras={alCorregir}
         />
       )}
+      {abierta === 'Hora' && <ElegirHoras hora={hora} duracion={duracion} alElegir={alCorregir} />}
       {abierta === 'Repetir' && (
         <ElegirRepeticion elegida={repeticion} alElegir={corregirYCerrar} />
       )}

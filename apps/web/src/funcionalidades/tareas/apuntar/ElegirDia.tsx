@@ -1,15 +1,19 @@
 import { pedirElLunesQueViene, sumarDias } from '../../../compartido/fechas/dias';
 import type { Correcciones } from '../datos/corregir';
+import { ElegirHoras } from '../horas/ElegirHoras';
 import { MesPequenio } from '../mes/MesPequenio';
+import type { Cuando } from '../tarea';
 import { Opcion, Opciones } from './Opciones';
 
 interface PropiedadesElegirDia {
-  dia: string | undefined;
+  actual: Cuando;
   hoy: string;
-  alElegir: (cambio: Correcciones) => void;
+  alElegirDia: (dia: string | undefined) => void;
+  alElegirHoras: (cambio: Correcciones) => void;
 }
 
-export function ElegirDia({ dia, hoy, alElegir }: PropiedadesElegirDia) {
+export function ElegirDia({ actual, hoy, alElegirDia, alElegirHoras }: PropiedadesElegirDia) {
+  const { dia, hora, duracion } = actual;
   const accesos = [
     ['Hoy', hoy],
     ['Mañana', sumarDias(hoy, 1)],
@@ -24,18 +28,20 @@ export function ElegirDia({ dia, hoy, alElegir }: PropiedadesElegirDia) {
             key={nombre}
             estaElegida={dia === opcion}
             className="grow px-2"
-            alPulsar={() => alElegir({ dia: opcion })}
+            alPulsar={() => alElegirDia(opcion)}
           >
             {nombre}
           </Opcion>
         ))}
       </Opciones>
-      <MesPequenio elegido={dia} hoy={hoy} alElegir={(nuevo) => alElegir({ dia: nuevo })} />
+      <MesPequenio elegido={dia} hoy={hoy} alElegir={alElegirDia} />
       <Opciones etiqueta="Sin día">
-        <Opcion estaElegida={!dia} alPulsar={() => alElegir({ dia: undefined })}>
+        <Opcion estaElegida={!dia} alPulsar={() => alElegirDia(undefined)}>
           Algún día
         </Opcion>
       </Opciones>
+      <hr className="my-2 border-borde-campo/30" />
+      <ElegirHoras hora={hora} duracion={duracion} alElegir={alElegirHoras} />
     </div>
   );
 }

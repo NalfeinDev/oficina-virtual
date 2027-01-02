@@ -1,10 +1,7 @@
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import { useState } from 'react';
 
-import { leerHoraEscrita } from '../../../compartido/fechas/horas';
-
 const HORA_AL_ABRIR = '09:00';
-const ESCRIBELA_ASI = 'Escríbela así: 17:30.';
 
 export interface OpcionDeHora {
   hora: string;
@@ -13,115 +10,95 @@ export interface OpcionDeHora {
 
 interface PropiedadesCampoDeHora {
   etiqueta: string;
-  detalle?: string | undefined;
   hora: string | undefined;
   opciones: OpcionDeHora[];
-  empiezaConFoco?: boolean;
-  revisar?: (hora: string) => string | undefined;
-  alElegir: (hora: string | undefined) => void;
+  estaMal: boolean;
+  sePuede?: boolean;
+  alElegir: (hora: string) => void;
+  alEscribir: (texto: string) => boolean;
 }
 
 export function CampoDeHora({
   etiqueta,
-  detalle,
   hora = '',
   opciones,
-  empiezaConFoco = false,
-  revisar,
+  estaMal,
+  sePuede = true,
   alElegir,
+  alEscribir,
 }: PropiedadesCampoDeHora) {
   const [escrito, setEscrito] = useState<string>();
-  const [error, setError] = useState<string>();
   const [estaAbierta, setEstaAbierta] = useState(false);
-  const texto = escrito ?? hora;
-
-  const confirmar = (nuevo: string) => {
-    const leida = leerHoraEscrita(nuevo);
-    const fallo = nuevo.trim() && (leida ? revisar?.(leida) : ESCRIBELA_ASI);
-    setError(fallo || undefined);
-    if (fallo) return;
-    setEscrito(undefined);
-    if ((leida ?? '') !== hora) alElegir(leida);
+  const confirmar = () => {
+    if (escrito === undefined) return;
+    if (escrito.trim() === hora || alEscribir(escrito.trim())) setEscrito(undefined);
   };
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <Autocomplete.Root
-        items={opciones}
-        itemToStringValue={(opcion: OpcionDeHora) => opcion.hora}
-        filter={escrito === undefined ? null : empiezaPor}
-        openOnInputClick
-        open={estaAbierta}
-        onOpenChange={setEstaAbierta}
-        value={texto}
-        onValueChange={(nuevo, { reason }) => {
-          if (reason === 'item-press') confirmar(nuevo);
-          else setEscrito(nuevo);
+    <Autocomplete.Root
+      items={opciones}
+      itemToStringValue={(opcion: OpcionDeHora) => opcion.hora}
+      filter={escrito === undefined ? null : empiezaPor}
+      disabled={!sePuede}
+      openOnInputClick
+      open={estaAbierta}
+      onOpenChange={setEstaAbierta}
+      value={escrito ?? hora}
+      onValueChange={(nuevo, { reason }) => {
+        if (reason !== 'item-press') {
+          setEscrito(nuevo);
+          return;
+        }
+        setEscrito(undefined);
+        alElegir(nuevo);
+      }}
+    >
+      <Autocomplete.Input
+        aria-label={etiqueta}
+        inputMode="numeric"
+        placeholder="–"
+        aria-invalid={estaMal}
+        className="h-11 w-16 rounded-pequenio border border-borde-campo bg-campo text-center text-base tabular-nums outline-principal placeholder:text-tinta-suave focus-visible:border-principal focus-visible:outline-3 focus-visible:-outline-offset-3 disabled:opacity-60 aria-invalid:border-peligro"
+        onBlur={confirmar}
+        onKeyDown={(evento) => {
+          if (evento.key === 'Escape' && !estaAbierta) {
+            evento.preventBaseUIHandler();
+            if (escrito !== undefined) evento.stopPropagation();
+            setEscrito(undefined);
+          }
+          if (evento.key !== 'Enter' || evento.defaultPrevented) return;
+          evento.preventDefault();
+          confirmar();
         }}
-      >
-        <label className="flex flex-col gap-2 text-base leading-6 font-bold">
-          <span>
-            {etiqueta}
-            {detalle && (
-              <span aria-hidden className="pl-2 text-sm font-normal text-tinta-suave">
-                {detalle}
-              </span>
-            )}
-          </span>
-          <Autocomplete.Input
-            inputMode="numeric"
-            placeholder="17:30"
-            aria-invalid={error !== undefined}
-            ref={empiezaConFoco ? enfocar : undefined}
-            className="min-h-toque w-full rounded-medio border border-borde-campo bg-campo px-4 text-base font-normal outline-principal placeholder:text-tinta-suave focus-visible:border-principal focus-visible:outline-3 focus-visible:-outline-offset-3 aria-invalid:border-peligro"
-            onBlur={() => escrito !== undefined && confirmar(escrito)}
-            onKeyDown={(evento) => {
-              if (evento.key === 'Escape' && !estaAbierta) {
-                evento.preventBaseUIHandler();
-                setEscrito(undefined);
-              }
-              if (evento.key !== 'Enter' || evento.defaultPrevented) return;
-              evento.preventDefault();
-              confirmar(texto);
-            }}
-          />
-        </label>
-        <Autocomplete.Portal>
-          <Autocomplete.Positioner sideOffset={4} className="z-50 outline-none">
-            <Autocomplete.Popup
-              data-slot="globo"
-              className="sobre-cristal barra-fina max-h-56 min-w-(--anchor-width) overflow-y-auto overscroll-contain rounded-medio bg-superficie p-1 text-base text-tinta shadow-superficie data-empty:hidden dark:scheme-dark"
-            >
-              <Autocomplete.List>
-                {(opcion: OpcionDeHora) => (
-                  <Autocomplete.Item
-                    key={opcion.hora}
-                    value={opcion}
-                    ref={opcion.hora === (hora || HORA_AL_ABRIR) ? dejarALaVista : undefined}
-                    className="flex min-h-11 cursor-pointer items-center rounded-pequenio px-4 whitespace-nowrap data-highlighted:bg-principal-suave"
-                  >
-                    {opcion.texto}
-                  </Autocomplete.Item>
-                )}
-              </Autocomplete.List>
-            </Autocomplete.Popup>
-          </Autocomplete.Positioner>
-        </Autocomplete.Portal>
-      </Autocomplete.Root>
-      <p role="alert" className="text-sm text-peligro empty:hidden">
-        {error}
-      </p>
-    </div>
+      />
+      <Autocomplete.Portal>
+        <Autocomplete.Positioner sideOffset={4} align="start" className="z-50 outline-none">
+          <Autocomplete.Popup
+            data-slot="globo"
+            className="sobre-cristal barra-fina max-h-48 min-w-(--anchor-width) overflow-y-auto overscroll-contain rounded-pequenio bg-superficie p-1 text-base text-tinta shadow-superficie data-empty:hidden dark:border dark:border-filo dark:scheme-dark"
+          >
+            <Autocomplete.List>
+              {(opcion: OpcionDeHora) => (
+                <Autocomplete.Item
+                  key={opcion.hora}
+                  value={opcion}
+                  ref={opcion.hora === (hora || HORA_AL_ABRIR) ? dejarALaVista : undefined}
+                  className="flex min-h-11 cursor-pointer items-center rounded-minimo px-2 whitespace-nowrap tabular-nums data-highlighted:bg-principal-suave"
+                >
+                  {opcion.texto}
+                </Autocomplete.Item>
+              )}
+            </Autocomplete.List>
+          </Autocomplete.Popup>
+        </Autocomplete.Positioner>
+      </Autocomplete.Portal>
+    </Autocomplete.Root>
   );
 }
 
 function empiezaPor({ hora }: OpcionDeHora, escrito: string): boolean {
   const buscado = escrito.replaceAll(/\D/g, '');
   return [hora, hora.replace(/^0/, '')].some((una) => una.replace(':', '').startsWith(buscado));
-}
-
-function enfocar(campo: HTMLInputElement | null) {
-  campo?.focus();
 }
 
 function dejarALaVista(opcion: HTMLElement | null) {

@@ -2,97 +2,123 @@ import { useState } from 'react';
 
 import {
   contarMinutosHasta,
+  esDeMadrugada,
+  leerElFin,
+  leerHoraEscrita,
   listarFines,
   listarHoras,
-  MINUTOS_DE_UN_DIA,
+  MEDIO_DIA,
   ponerArticulo,
   redactarDuracion,
   sumarMinutos,
 } from '../../../compartido/fechas/horas';
 import { Button } from '../../../compartido/interfaz/button';
+import { Opcion, Opciones } from '../apuntar/Opciones';
 import type { Correcciones } from '../datos/corregir';
 import { CampoDeHora } from './CampoDeHora';
+import { MananaOTarde } from './MananaOTarde';
 
-const MEDIO_DIA = MINUTOS_DE_UN_DIA / 2;
+const ESCRIBELA_ASI = 'Escríbela así: 17:30.';
+const DURACIONES = [30, 60, 120];
 const INICIOS = listarHoras().map((hora) => ({ hora, texto: hora }));
 
 interface PropiedadesElegirHoras {
   hora: string | undefined;
   duracion: number | undefined;
-  empiezaPorElFin?: boolean;
-  ofreceLaOtra?: boolean;
   alElegir: (cambio: Correcciones) => void;
-  alTerminar: (cambio: Correcciones) => void;
 }
 
-export function ElegirHoras({
-  hora,
-  duracion,
-  empiezaPorElFin = false,
-  ofreceLaOtra = false,
-  alElegir,
-  alTerminar,
-}: PropiedadesElegirHoras) {
-  const laOtra = hora && sumarMinutos(hora, MEDIO_DIA);
-  const [pideElFin, setPideElFin] = useState(empiezaPorElFin);
+export function ElegirHoras({ hora, duracion, alElegir }: PropiedadesElegirHoras) {
+  const [enDuda, setEnDuda] = useState<string>();
+  const [fallo, setFallo] = useState<{ campo: 'inicio' | 'fin'; texto: string }>();
+  const elegir = (cambio: Correcciones) => {
+    setEnDuda(undefined);
+    setFallo(undefined);
+    alElegir(cambio);
+    return true;
+  };
+  const fallar = (campo: 'inicio' | 'fin', texto: string) => {
+    setFallo({ campo, texto });
+    return false;
+  };
+
+  const escribirElInicio = (texto: string) => {
+    if (!texto) return elegir({ hora: undefined });
+    const leida = leerHoraEscrita(texto);
+    if (!leida) return fallar('inicio', ESCRIBELA_ASI);
+    if (!esDeMadrugada(leida)) return elegir({ hora: leida });
+    setFallo(undefined);
+    setEnDuda(leida);
+    return true;
+  };
+  const escribirElFin = (inicio: string, texto: string) => {
+    if (!texto) return elegir({ duracion: undefined });
+    const leida = leerElFin(inicio, texto);
+    if (!leida) return fallar('fin', ESCRIBELA_ASI);
+    const nueva = contarMinutosHasta(inicio, leida);
+    const cabe = nueva > 0 && nueva <= MEDIO_DIA;
+    return cabe
+      ? elegir({ duracion: nueva })
+      : fallar('fin', `Tiene que ser después de ${ponerArticulo(inicio)}.`);
+  };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 items-start gap-2">
+    <fieldset aria-label="Hora" className="flex flex-col gap-2">
+      <div className="flex items-center gap-2">
         <CampoDeHora
           etiqueta="Inicio"
-          hora={hora}
+          hora={enDuda ?? hora}
           opciones={INICIOS}
-          alElegir={(nueva) => alElegir({ hora: nueva })}
+          estaMal={fallo?.campo === 'inicio'}
+          alElegir={(nueva) => elegir({ hora: nueva })}
+          alEscribir={escribirElInicio}
         />
-        {hora && (duracion !== undefined || pideElFin) && (
-          <CampoDeHora
-            etiqueta="Fin"
-            detalle={duracion === undefined ? undefined : redactarDuracion(duracion)}
-            hora={duracion === undefined ? undefined : sumarMinutos(hora, duracion)}
-            opciones={listarFines(hora, MEDIO_DIA).map((fin) => ({
-              hora: fin,
-              texto: `${fin} (${redactarDuracion(contarMinutosHasta(hora, fin))})`,
-            }))}
-            empiezaConFoco={pideElFin}
-            revisar={(fin) => revisarElFin(hora, fin)}
-            alElegir={(fin) => {
-              setPideElFin(false);
-              alElegir({ duracion: fin ? contarMinutosHasta(hora, fin) : undefined });
-            }}
-          />
-        )}
-      </div>
-      {hora && laOtra && (
-        <div className="-mx-4 flex flex-wrap">
-          {(duracion !== undefined || !pideElFin) && (
-            <Button
-              variant="ligero"
-              size="accion"
-              onClick={() => {
-                if (duracion === undefined) setPideElFin(true);
-                else alElegir({ duracion: undefined });
-              }}
-            >
-              {duracion === undefined ? 'Añadir hora de fin' : 'Sin hora de fin'}
-            </Button>
-          )}
-          {ofreceLaOtra && (
-            <Button variant="ligero" size="accion" onClick={() => alTerminar({ hora: laOtra })}>
-              Mejor a {ponerArticulo(laOtra)}
-            </Button>
-          )}
-          <Button variant="ligero" size="accion" onClick={() => alTerminar({ hora: undefined })}>
+        a
+        <CampoDeHora
+          etiqueta="Fin"
+          hora={hora && duracion ? sumarMinutos(hora, duracion) : undefined}
+          sePuede={hora !== undefined && enDuda === undefined}
+          opciones={hora ? listarLosFines(hora) : []}
+          estaMal={fallo?.campo === 'fin'}
+          alElegir={(fin) => hora && elegir({ duracion: contarMinutosHasta(hora, fin) })}
+          alEscribir={(texto) => hora !== undefined && escribirElFin(hora, texto)}
+        />
+        {duracion && <span className="text-sm text-tinta-suave">{redactarDuracion(duracion)}</span>}
+        {hora && !enDuda && (
+          <Button
+            variant="ligero"
+            size="enLista"
+            className="-mr-2 ml-auto"
+            onClick={() => elegir({ hora: undefined })}
+          >
             Sin hora
           </Button>
-        </div>
+        )}
+      </div>
+      <p role="alert" className="text-sm text-peligro empty:hidden">
+        {fallo?.texto}
+      </p>
+      {enDuda && <MananaOTarde hora={enDuda} alElegir={(nueva) => elegir({ hora: nueva })} />}
+      {hora && !enDuda && (
+        <Opciones etiqueta="Cuánto dura">
+          {DURACIONES.map((opcion) => (
+            <Opcion
+              key={opcion}
+              estaElegida={duracion === opcion}
+              alPulsar={() => elegir({ duracion: duracion === opcion ? undefined : opcion })}
+            >
+              {redactarDuracion(opcion)}
+            </Opcion>
+          ))}
+        </Opciones>
       )}
-    </div>
+    </fieldset>
   );
 }
 
-function revisarElFin(hora: string, fin: string): string | undefined {
-  const duracion = contarMinutosHasta(hora, fin);
-  if (duracion > 0 && duracion <= MEDIO_DIA) return undefined;
-  return `Tiene que ser después de ${ponerArticulo(hora)}.`;
+function listarLosFines(hora: string) {
+  return listarFines(hora, MEDIO_DIA).map((fin) => ({
+    hora: fin,
+    texto: `${fin} (${redactarDuracion(contarMinutosHasta(hora, fin))})`,
+  }));
 }

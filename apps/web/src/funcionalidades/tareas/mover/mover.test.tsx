@@ -69,7 +69,7 @@ function buscarArrastrable(texto: string, donde: HTMLElement = document.body) {
 }
 
 async function abrir(usuaria: ReturnType<typeof pintar>, texto: string) {
-  await usuaria.click(screen.getByRole('button', { name: `Cambiar día: ${texto}` }));
+  await usuaria.click(screen.getByRole('button', { name: `Cambiar día y hora: ${texto}` }));
   return within(screen.getByRole('dialog', { name: 'Cambiar día' }));
 }
 
@@ -212,7 +212,7 @@ describe('cambiar día sin arrastrar', () => {
     await usuaria.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Cambiar día: Regar' })).toHaveFocus(),
+      expect(screen.getByRole('button', { name: 'Cambiar día y hora: Regar' })).toHaveFocus(),
     );
   });
 
@@ -228,9 +228,41 @@ describe('cambiar día sin arrastrar', () => {
   });
 });
 
+describe('la hora, en el mismo globo', () => {
+  it.each([
+    ['1 h', 'Regar, de 17:00 a 18:00', '17:00 a 18:00'],
+    ['Sin hora', 'Regar, sin hora', 'Sin hora'],
+  ])('%s se guarda sin cerrarlo, y se deshace', async (opcion, aviso, queda) => {
+    const usuaria = pintar('/', [crear('Regar', { hora: '17:00' })]);
+    const globo = await abrir(usuaria, 'Regar');
+    await usuaria.click(globo.getByRole('button', { name: opcion }));
+    expect(screen.getByText(aviso)).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Cambiar día' })).toBeVisible();
+    expect(screen.getByText(queda, { selector: '[title]' })).toBeVisible();
+
+    await usuaria.click(screen.getByRole('button', { name: 'Deshacer', hidden: true }));
+    expect(screen.getByText('17:00', { selector: '[title]' })).toBeVisible();
+  });
+
+  it('si se repite, pregunta', async () => {
+    const usuaria = pintar('/', [crear('Regar', { hora: '17:00', repeticion: 'semana' })]);
+    await usuaria.click((await abrir(usuaria, 'Regar')).getByRole('button', { name: '1 h' }));
+    await usuaria.click(screen.getByRole('button', { name: 'Todas' }));
+    expect(screen.getByText('Regar, de 17:00 a 18:00')).toBeVisible();
+    expect(screen.getByText(/Cada semana/)).toBeVisible();
+  });
+
+  it('el guion de una sin hora también lo abre', async () => {
+    const usuaria = pintar('/', [crear('Regar', { hora: '17:00' }), crear('Barrer')]);
+    const globo = await abrir(usuaria, 'Barrer');
+    await usuaria.type(globo.getByRole('combobox', { name: 'Inicio' }), '18{Enter}');
+    expect(screen.getByText('Barrer, a las 18:00')).toBeVisible();
+  });
+});
+
 it('el aviso se va solo, pero espera mientras se mira', async () => {
   const usuaria = pintar('/', [crear('Regar'), crear('Barrer')]);
-  await usuaria.click(screen.getByRole('button', { name: 'Cambiar día: Barrer' }));
+  await usuaria.click(screen.getByRole('button', { name: 'Cambiar día y hora: Barrer' }));
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   fireEvent.click(screen.getByRole('button', { name: 'Algún día', hidden: false }));
   const deshacer = screen.getByRole('button', { name: 'Deshacer', hidden: true });

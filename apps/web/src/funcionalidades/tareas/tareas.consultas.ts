@@ -3,8 +3,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { leerMomento } from '../../compartido/fechas/dias';
 import { borrar } from './datos/borrar';
 import { completar, crearTarea, deshacer, pasarAHoy } from './datos/cambios';
-import { corregirTarea } from './datos/corregir';
-import { type Movimiento, mover } from './datos/mover';
+import { type Cambio, corregirTarea } from './datos/corregir';
+import { type Alcance, type Movimiento, mover } from './datos/mover';
 import { crearTareasInventadas } from './datos/inventadas';
 import type { Aprendido } from './proponer/proponer-departamento';
 import type { Tarea, TareaNueva } from './tarea';
@@ -53,8 +53,10 @@ export function useCambiosDeTareas() {
     quitar: (id: string) => cambiar((tareas) => tareas.filter((tarea) => tarea.id !== id)),
     completar: (id: string) => cambiar((tareas) => completar(tareas, id, leerAhora().dia)),
     deshacer: (id: string) => cambiar((tareas) => deshacer(tareas, id)),
-    corregir: (id: string, cambio: Parameters<typeof corregirTarea>[2]) =>
-      cambiarConVuelta((tareas) => corregirTarea(tareas, id, cambio, leerAhora().dia)),
+    corregir: (id: string, cambio: Cambio, alcance: Alcance = 'todas') =>
+      cambiarConVuelta((tareas) =>
+        corregirTarea(tareas, { id, cambio, alcance, hoy: leerAhora().dia }),
+      ),
     mover: (movimiento: Movimiento) => cambiarConVuelta((tareas) => mover(tareas, movimiento)),
     borrar: (borrado: Parameters<typeof borrar>[1]) =>
       cambiarConVuelta((tareas) => borrar(tareas, borrado)),

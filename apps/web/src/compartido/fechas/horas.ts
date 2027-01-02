@@ -1,5 +1,6 @@
 export const MINUTOS_DE_UNA_HORA = 60;
 export const MINUTOS_DE_UN_DIA = 24 * MINUTOS_DE_UNA_HORA;
+export const MEDIO_DIA = MINUTOS_DE_UN_DIA / 2;
 const MINUTOS_ENTRE_OPCIONES = 15;
 const HORA_ESCRITA = /^(?<horas>\d{1,2})\s*[:.h]?\s*(?<minutos>\d{2})?\s*h?$/i;
 
@@ -25,6 +26,18 @@ export function leerHoraEscrita(texto: string): string | undefined {
   const { horas, minutos = '00' } = HORA_ESCRITA.exec(texto.trim())?.groups ?? {};
   if (!horas || Number(horas) >= 24 || Number(minutos) >= MINUTOS_DE_UNA_HORA) return undefined;
   return `${horas.padStart(2, '0')}:${minutos}`;
+}
+
+export function leerElFin(inicio: string, texto: string): string | undefined {
+  const leida = leerHoraEscrita(texto);
+  if (!leida || pasarAMinutos(leida) >= MEDIO_DIA) return leida;
+  const porLaTarde = sumarMinutos(leida, MEDIO_DIA);
+  const esAntes = contarMinutosHasta(inicio, porLaTarde) < contarMinutosHasta(inicio, leida);
+  return esAntes || leida === inicio ? porLaTarde : leida;
+}
+
+export function esDeMadrugada(hora: string): boolean {
+  return hora >= '01:00' && hora < '07:00';
 }
 
 export function listarHoras(): string[] {

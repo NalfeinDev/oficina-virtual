@@ -1,7 +1,8 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
 import type { Cuando, Tarea, TareaNueva } from '../tarea';
-import { leerLaSerie } from './repetidas';
+import type { Alcance } from './mover';
+import { leerLaSerie, sacarDeLaSerie } from './repetidas';
 
 export type Correcciones = Partial<Cuando & { departamento: Departamento }>;
 
@@ -21,14 +22,19 @@ export function completarCorreccion(
   };
 }
 
-export function corregirTarea(
-  tareas: Tarea[],
-  id: string,
-  cambio: Partial<TareaNueva & { notas: string }>,
-  hoy: string,
-): Tarea[] {
-  const laQueCambia = tareas.some((una) => una.id === id) ? id : leerLaSerie(id);
-  return tareas.map((una) => {
+export type Cambio = Partial<TareaNueva & { notas: string }>;
+
+interface Correccion {
+  id: string;
+  cambio: Cambio;
+  alcance: Alcance;
+  hoy: string;
+}
+
+export function corregirTarea(tareas: Tarea[], { id, cambio, alcance, hoy }: Correccion): Tarea[] {
+  const quedan = alcance === 'soloEsta' ? sacarDeLaSerie(tareas, id, hoy) : tareas;
+  const laQueCambia = quedan.some((una) => una.id === id) ? id : leerLaSerie(id);
+  return quedan.map((una) => {
     if (una.id !== laQueCambia) return una;
     const corregida = { ...una, ...cambio, ...completarCorreccion(una, cambio, hoy) };
     const { repeticion, repiteDesde, dia } = corregida;

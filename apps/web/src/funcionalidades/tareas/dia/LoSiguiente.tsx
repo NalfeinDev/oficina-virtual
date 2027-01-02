@@ -4,21 +4,22 @@ import { use } from 'react';
 
 import { pedirColorSuave } from '../../../compartido/departamentos/colores';
 import { ContextoDelPanel } from '../ContextoDelPanel';
-import { contarHastaCuando, detallarTarea, leerEnVozAlta } from '../contar-tarea';
+import { contarCadaCuanto, contarHastaCuando, contarLaHora, leerEnVozAlta } from '../contar-tarea';
 import { estaEnMarcha } from '../datos/en-marcha';
 import { CaraDelAgente } from '../lista/CaraDelAgente';
-import { CaraOCambiarDia } from '../lista/CaraOCambiarDia';
 import { PrimeraNota } from '../lista/PrimeraNota';
 import { NombreQueAbre } from '../ficha/NombreQueAbre';
+import { BotonDeCuando } from '../mover/BotonDeCuando';
 import { LEVANTADA, useCoger } from '../mover/useCoger';
 import type { Tarea } from '../tarea';
 
 export function LoSiguiente({ tarea }: { tarea: Tarea }) {
   const { departamento, hoy, hora, alMarcar } = use(ContextoDelPanel);
   const cogida = useCoger<HTMLDivElement>(tarea);
-  const detalle = estaEnMarcha(tarea, { dia: hoy, hora })
+  const cuando = estaEnMarcha(tarea, { dia: hoy, hora })
     ? contarHastaCuando(tarea)
-    : detallarTarea(tarea, departamento);
+    : contarLaHora(tarea);
+  const cadaCuanto = contarCadaCuanto(tarea, departamento);
 
   return (
     <div
@@ -29,12 +30,15 @@ export function LoSiguiente({ tarea }: { tarea: Tarea }) {
       )}
       style={{ backgroundColor: pedirColorSuave(tarea.departamento) }}
     >
-      <CaraOCambiarDia tarea={tarea}>
-        <CaraDelAgente tarea={tarea} tamanio="destacado" />
-      </CaraOCambiarDia>
+      <CaraDelAgente tarea={tarea} tamanio="destacado" />
       <div className="min-w-0 grow">
         <NombreQueAbre tarea={tarea} className="text-lg font-extrabold after:rounded-base" />
-        {detalle && <p className="text-base leading-6">{detalle}</p>}
+        <p className="text-base leading-6">
+          <BotonDeCuando tarea={tarea} className="-ml-1 px-1">
+            {cuando}
+          </BotonDeCuando>
+          {cadaCuanto && `· ${cadaCuanto}`}
+        </p>
         <PrimeraNota tarea={tarea} />
       </div>
       <button

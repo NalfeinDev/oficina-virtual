@@ -38,6 +38,20 @@ export function separarDeLaSerie(tareas: Tarea[], id: string): Tarea[] {
   );
 }
 
+export function sacarDeLaSerie(tareas: Tarea[], id: string, hoy: string): Tarea[] {
+  return separarDeLaSerie(tareas, id).flatMap((una) => {
+    const siguiente =
+      una.id === id && !una.hechaEl && una.dia
+        ? calcularSiguienteVez(una, una.dia > hoy ? una.dia : hoy)
+        : undefined;
+    if (!siguiente) return [una];
+    return [
+      { ...una, repeticion: undefined, repiteDesde: undefined, vieneDe: undefined },
+      { ...una, id: crypto.randomUUID(), dia: siguiente },
+    ];
+  });
+}
+
 export function leerLaSerie(id: string): string {
   return id.replace(SU_DIA, '');
 }

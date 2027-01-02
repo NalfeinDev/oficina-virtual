@@ -24,11 +24,13 @@ export function nombrarEnUnaFrase(tarea: Tarea, panel: Departamento): string {
   return nombre.replace(EMPIEZA_EN_MAYUSCULA_SIN_SER_SIGLA, (letra) => letra.toLowerCase());
 }
 
-export function detallarTarea(tarea: Tarea, panel: Departamento): string {
-  const { hora, duracion, repeticion } = tarea;
-  const cadaCuanto = repeticion && TEXTOS_DE_LA_REPETICION[repeticion];
-  const cuando = hora && redactarTramo(hora, duracion);
-  return [cuando, !esDiscreta(tarea, panel) && cadaCuanto].filter(Boolean).join(' · ');
+export function contarLaHora({ hora, duracion }: Tarea): string {
+  return hora ? redactarTramo(hora, duracion) : 'Sin hora';
+}
+
+export function contarCadaCuanto(tarea: Tarea, panel: Departamento): string | undefined {
+  if (!tarea.repeticion || esDiscreta(tarea, panel)) return undefined;
+  return TEXTOS_DE_LA_REPETICION[tarea.repeticion];
 }
 
 export function pedirLaPrimeraNota(tarea: Tarea): string | undefined {
@@ -51,8 +53,9 @@ export function contarChoque(con: Tarea, otroDia?: string): string {
 
 export function leerEnVozAlta(tarea: Tarea, panel: Departamento): string {
   const { avatar } = FICHAS_DE_DEPARTAMENTOS[tarea.departamento];
-  const partes = [nombrarTarea(tarea, panel), detallarTarea(tarea, panel), `con ${avatar}`];
-  return partes.filter(Boolean).join(', ');
+  const detalle = [tarea.hora && contarLaHora(tarea), contarCadaCuanto(tarea, panel)];
+  const partes = [nombrarTarea(tarea, panel), detalle.filter(Boolean).join(' · ')];
+  return [...partes, `con ${avatar}`].filter(Boolean).join(', ');
 }
 
 function esDiscreta({ departamento }: Tarea, panel: Departamento): boolean {

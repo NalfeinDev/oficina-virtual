@@ -1,9 +1,15 @@
 import { sumarMinutos } from '../../../compartido/fechas/horas';
+import { BotonDeCuando } from '../mover/BotonDeCuando';
 import type { Tarea } from '../tarea';
 
-export function Hora({ tarea: { hora, duracion } }: { tarea: Tarea }) {
+export function Hora({ tarea }: { tarea: Tarea }) {
+  const { hora, duracion } = tarea;
+
   return (
-    <span className="flex w-10 shrink-0 flex-col tabular-nums">
+    <BotonDeCuando
+      tarea={tarea}
+      className="-ml-1 flex min-h-8 w-12 shrink-0 flex-col justify-center px-1 tabular-nums"
+    >
       {hora ? (
         <span className="text-sm leading-5">{hora}</span>
       ) : (
@@ -20,6 +26,6 @@ export function Hora({ tarea: { hora, duracion } }: { tarea: Tarea }) {
           {sumarMinutos(hora, duracion)}
         </span>
       )}
-    </span>
+    </BotonDeCuando>
   );
 }

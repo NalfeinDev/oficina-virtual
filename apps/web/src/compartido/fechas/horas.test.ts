@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   contarMinutosHasta,
+  esDeMadrugada,
   escribirHora,
+  leerElFin,
   leerHoraEscrita,
   listarFines,
   listarHoras,
@@ -67,4 +69,26 @@ it('el tramo y el artículo', () => {
     '17:00',
   ]);
   expect([ponerArticulo('01:15'), ponerArticulo('13:00')]).toEqual(['la 01:15', 'las 13:00']);
+});
+
+it.each([
+  ['17:00', '6', '18:00'],
+  ['17:00', '5:30', '17:30'],
+  ['22:00', '1', '01:00'],
+  ['09:00', '1', '13:00'],
+  ['09:00', '11', '11:00'],
+  ['05:00', '5', '17:00'],
+  ['17:00', '18:15', '18:15'],
+  ['17:00', 'luego', undefined],
+])('si empieza a las %s, un fin «%s» es %s', (inicio, escrito, fin) => {
+  expect(leerElFin(inicio, escrito)).toBe(fin);
+});
+
+it('de madrugada es de la 1 a las 7', () => {
+  expect(['00:30', '01:00', '06:45', '07:00'].map((hora) => esDeMadrugada(hora))).toEqual([
+    false,
+    true,
+    true,
+    false,
+  ]);
 });

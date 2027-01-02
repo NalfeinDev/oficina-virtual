@@ -1,4 +1,5 @@
 import { Globo } from '../../../compartido/interfaz/globo';
+import type { Correcciones } from '../datos/corregir';
 import type { Alcance } from '../datos/mover';
 import { buscarTarea } from '../datos/repetidas';
 import { FichaDeTarea } from '../ficha/FichaDeTarea';
@@ -15,7 +16,7 @@ const ETIQUETAS = {
 
 export type Vista =
   | { que: 'ficha'; id: string }
-  | { que: 'dia'; tarea: Tarea }
+  | { que: 'dia'; id: string }
   | { que: 'pregunta'; tarea: Tarea; hacer: (alcance: Alcance) => void };
 
 interface PropiedadesGloboDeTarea {
@@ -23,6 +24,7 @@ interface PropiedadesGloboDeTarea {
   origen: Element | null;
   alVer: (vista: Vista) => void;
   alMover: (tarea: Tarea, dia: string | undefined) => void;
+  alCambiar: (tarea: Tarea, cambio: Correcciones) => void;
   alBorrar: (tarea: Tarea) => void;
   alCerrar: () => void;
   devolverElFoco: () => HTMLElement | null;
@@ -33,33 +35,37 @@ export function GloboDeTarea({
   origen,
   alVer,
   alMover,
+  alCambiar,
   alBorrar,
   alCerrar,
   devolverElFoco,
 }: PropiedadesGloboDeTarea) {
   const tareas = useTareas();
-  const deLaFicha = vista?.que === 'ficha' ? buscarTarea(tareas, vista.id) : undefined;
-  const estaAbierto = vista !== undefined && (vista.que !== 'ficha' || deLaFicha !== undefined);
+  const tarea = vista && (vista.que === 'pregunta' ? vista.tarea : buscarTarea(tareas, vista.id));
 
   return (
     <Globo
       etiqueta={ETIQUETAS[vista?.que ?? 'ficha']}
-      estaAbierto={estaAbierto}
+      estaAbierto={tarea !== undefined}
       origen={origen}
       alCerrar={alCerrar}
       devolverElFoco={devolverElFoco}
     >
-      {deLaFicha && (
+      {vista?.que === 'ficha' && tarea && (
         <FichaDeTarea
-          key={deLaFicha.id}
-          tarea={deLaFicha}
-          alCambiarDia={() => alVer({ que: 'dia', tarea: deLaFicha })}
-          alBorrar={() => alBorrar(deLaFicha)}
+          key={tarea.id}
+          tarea={tarea}
+          alCambiarDia={() => alVer({ que: 'dia', id: tarea.id })}
+          alBorrar={() => alBorrar(tarea)}
           alCerrar={alCerrar}
         />
       )}
-      {vista?.que === 'dia' && (
-        <CambiarDia tarea={vista.tarea} alElegir={(dia) => alMover(vista.tarea, dia)} />
+      {vista?.que === 'dia' && tarea && (
+        <CambiarDia
+          tarea={tarea}
+          alElegirDia={(dia) => alMover(tarea, dia)}
+          alElegirHoras={(cambio) => alCambiar(tarea, cambio)}
+        />
       )}
       {vista?.que === 'pregunta' && (
         <SoloEstaOTodas
