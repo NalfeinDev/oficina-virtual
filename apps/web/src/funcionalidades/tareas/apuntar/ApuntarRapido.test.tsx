@@ -32,6 +32,7 @@ function Oficina() {
 }
 
 const buscarCampo = () => screen.getByRole('textbox', { name: 'Qué hay que hacer y cuándo' });
+const buscarGlobo = () => within(screen.getByRole('dialog', { name: 'Apuntar' }));
 const buscarPieza = (nombre: string) =>
   screen.getByRole('button', { name: new RegExp(`^${nombre}: `) });
 const leerPiezas = () =>
@@ -72,7 +73,7 @@ describe('mientras escribe', () => {
 async function corregir(pieza: string, opcion: string) {
   const usuaria = await abrirYEscribir('dentista el martes a las 5');
   await usuaria.click(buscarPieza(pieza));
-  await usuaria.click(screen.getByRole('button', { name: opcion }));
+  await usuaria.click(buscarGlobo().getByRole('button', { name: opcion }));
   expect(buscarPieza(pieza)).toHaveFocus();
   expect(buscarPieza(pieza)).toHaveAttribute('aria-expanded', 'false');
 }
@@ -101,7 +102,7 @@ describe('se corrige con un toque', () => {
     expect(leerPiezas()).toEqual(['Emma', 'Lun 1 feb', '18:15', 'Una vez']);
 
     await usuaria.click(buscarPieza('Día'));
-    await usuaria.click(screen.getByRole('button', { name: 'Algún día' }));
+    await usuaria.click(buscarGlobo().getByRole('button', { name: 'Algún día' }));
     expect(leerPiezas()).toEqual(['Emma', 'Algún día', 'Sin hora', 'Una vez']);
   });
 
@@ -249,6 +250,46 @@ describe('al dar a Enter', () => {
 
 const buscarDialogo = () => screen.queryByRole('dialog');
 
+const buscarDescripcion = () => screen.getByRole('textbox', { name: 'Descripción' });
+
+describe('la descripción', () => {
+  it('es opcional, salta de línea con Enter y se guarda con la tarea', async () => {
+    const usuaria = await abrirYEscribir('regar las plantas hoy');
+    expect(buscarDescripcion()).toHaveAttribute('maxlength', '500');
+    await usuaria.type(buscarDescripcion(), 'Poca agua{Enter}y sol');
+    expect(buscarDescripcion()).toHaveValue('Poca agua\ny sol');
+
+    await usuaria.type(buscarCampo(), '{Enter}');
+    expect(buscarDescripcion()).toHaveValue('');
+    await usuaria.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.getByText('Poca agua')).toBeVisible();
+  });
+
+  it('también se puede apuntar con el botón', async () => {
+    const usuaria = await abrirYEscribir('regar las plantas hoy');
+    await usuaria.click(buscarGlobo().getByRole('button', { name: 'Apuntar' }));
+    expect(screen.getByText('Apuntado con Vera. Hoy.')).toBeVisible();
+  });
+});
+
+it('el ejemplo se distingue de algo escrito', async () => {
+  await abrirYEscribir();
+  expect(buscarCampo()).toHaveAttribute('placeholder', 'Por ejemplo: dentista mañana a las 5');
+});
+
+it('se cierra con Esc o volviendo a pulsar el botón, sin perder lo escrito', async () => {
+  const usuaria = await abrirYEscribir('regar');
+  await usuaria.keyboard('{Escape}');
+  await waitFor(() => expect(buscarDialogo()).toBeNull());
+  const boton = screen.getByRole('button', { name: 'Apuntar' });
+  await waitFor(() => expect(boton).toHaveFocus());
+
+  await usuaria.click(boton);
+  expect(buscarCampo()).toHaveValue('regar');
+  await usuaria.click(boton);
+  await waitFor(() => expect(buscarDialogo()).toBeNull());
+});
+
 describe('la tecla N', () => {
   it('abre desde cualquier sitio, sin escribir la letra', async () => {
     render(<Oficina />);
@@ -257,7 +298,7 @@ describe('la tecla N', () => {
     await waitFor(() => expect(buscarCampo()).toHaveFocus());
     expect(buscarCampo()).toHaveValue('');
     await userEvent.keyboard('n');
-    expect(within(screen.getByRole('dialog')).getByRole('textbox')).toHaveValue('n');
+    expect(buscarCampo()).toHaveValue('n');
   });
 
   it('no hace nada mientras se escribe ni con Control', async () => {

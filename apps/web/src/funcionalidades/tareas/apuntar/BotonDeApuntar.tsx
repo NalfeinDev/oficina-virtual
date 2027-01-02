@@ -1,16 +1,19 @@
 import { cn } from 'cn';
 import { Plus } from 'lucide-react';
+import type { Ref } from 'react';
 
 import { Button } from '../../../compartido/interfaz/button';
 
 interface PropiedadesBotonDeApuntar {
+  ref?: Ref<HTMLButtonElement>;
   className?: string;
   alPulsar: () => void;
 }
 
-export function BotonDeApuntar({ className, alPulsar }: PropiedadesBotonDeApuntar) {
+export function BotonDeApuntar({ ref, className, alPulsar }: PropiedadesBotonDeApuntar) {
   return (
     <Button
+      ref={ref}
       size="icono"
       aria-label="Apuntar"
       aria-keyshortcuts="n"

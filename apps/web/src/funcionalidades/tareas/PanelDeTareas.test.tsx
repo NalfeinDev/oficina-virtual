@@ -326,7 +326,7 @@ describe('apuntar en el panel', () => {
 
     await usuaria.type(campo, 'regar a las 10');
     expect(screen.getByRole('button', { name: 'Día: Mañana' })).toBeVisible();
-    await usuaria.click(screen.getByRole('button', { name: 'Apuntarlo' }));
+    await usuaria.click(screen.getByRole('button', { name: 'Apuntar' }));
 
     expect(buscarBloque('Lo primero')).toHaveTextContent('Regar');
     expect(leerSiguiente()).toBe('Regar, 10:00, con Vera');
@@ -335,6 +335,30 @@ describe('apuntar en el panel', () => {
 
     await usuaria.click(screen.getByRole('button', { name: 'Deshacer' }));
     expect(buscarSiguiente()).toBeNull();
+  });
+
+  it('en reposo solo está la línea; lo demás sale al empezar a escribir', async () => {
+    const usuaria = pintar([]);
+    const campo = screen.getByRole('textbox');
+    expect(campo).toHaveAttribute('placeholder', 'Por ejemplo: dentista a las 5');
+    expect(screen.queryByRole('button', { name: 'Apuntar' })).toBeNull();
+
+    await usuaria.type(campo, 'r');
+    expect(screen.getByRole('textbox', { name: 'Descripción' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Apuntar' })).toBeVisible();
+
+    await usuaria.clear(campo);
+    expect(screen.queryByRole('textbox', { name: 'Descripción' })).toBeNull();
+  });
+
+  it('las etiquetas abren su globo, y al elegir el foco vuelve', async () => {
+    const usuaria = pintar([]);
+    await usuaria.type(screen.getByRole('textbox'), 'regar');
+    await usuaria.click(screen.getByRole('button', { name: 'Repetir: Una vez' }));
+    const globo = within(screen.getByRole('dialog', { name: 'Repetir' }));
+    await usuaria.click(globo.getByRole('button', { name: 'Cada semana' }));
+    const etiqueta = screen.getByRole('button', { name: 'Repetir: Cada semana' });
+    await waitFor(() => expect(etiqueta).toHaveFocus());
   });
 
   it('el aviso de la última se va al escribir otra', async () => {
@@ -351,8 +375,9 @@ describe('apuntar en el panel', () => {
     await usuaria.type(screen.getByRole('textbox'), 'pensar en lo de Ana');
     expect(screen.getByRole('button', { name: 'Con: Nora' })).toBeVisible();
 
-    await usuaria.clear(screen.getByRole('textbox'));
-    await usuaria.type(screen.getByRole('textbox'), 'dentista');
+    const campo = screen.getByRole('textbox', { name: /^Apunta algo/ });
+    await usuaria.clear(campo);
+    await usuaria.type(campo, 'dentista');
     expect(screen.getByRole('button', { name: 'Con: Emma' })).toBeVisible();
   });
 });

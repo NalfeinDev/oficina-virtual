@@ -3,33 +3,37 @@ import { Suspense, useState } from 'react';
 import { cargarAparte } from '../../../compartido/trozos/cargar-aparte';
 import { BotonDeApuntar } from './BotonDeApuntar';
 import { useTeclaDeApuntar } from './useTeclaDeApuntar';
-import type { PropiedadesVentanaDeApuntar } from './VentanaDeApuntar';
 
-const VentanaDeApuntar = cargarAparte(
-  async () => (await import('./VentanaDeApuntar')).VentanaDeApuntar,
-);
+const GloboDeApuntar = cargarAparte(async () => (await import('./GloboDeApuntar')).GloboDeApuntar);
 
-interface PropiedadesApuntarRapido extends PropiedadesVentanaDeApuntar {
+interface PropiedadesApuntarRapido {
+  estaAbierto: boolean;
   hayPanel: boolean;
+  alAbrirOCerrar: (estaAbierto: boolean) => void;
 }
 
-export function ApuntarRapido({ hayPanel, ...ventana }: PropiedadesApuntarRapido) {
+export function ApuntarRapido({ estaAbierto, hayPanel, alAbrirOCerrar }: PropiedadesApuntarRapido) {
+  const [boton, setBoton] = useState<HTMLElement | null>(null);
   const [seHaAbierto, setSeHaAbierto] = useState(false);
-  const abrir = () => ventana.alAbrirOCerrar(true);
-  useTeclaDeApuntar(abrir);
-  if (ventana.estaAbierto && !seHaAbierto) setSeHaAbierto(true);
+  useTeclaDeApuntar(() => alAbrirOCerrar(true));
+  if (estaAbierto && !seHaAbierto) setSeHaAbierto(true);
 
   return (
     <>
       {!hayPanel && (
         <BotonDeApuntar
+          ref={setBoton}
           className="sobre-cristal fixed right-margen bottom-margen z-20"
-          alPulsar={abrir}
+          alPulsar={() => alAbrirOCerrar(!estaAbierto)}
         />
       )}
       {seHaAbierto && (
         <Suspense>
-          <VentanaDeApuntar {...ventana} />
+          <GloboDeApuntar
+            estaAbierto={estaAbierto}
+            origen={boton}
+            alCerrar={() => alAbrirOCerrar(false)}
+          />
         </Suspense>
       )}
     </>

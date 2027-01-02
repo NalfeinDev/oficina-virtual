@@ -1,55 +1,62 @@
-import type { RefObject } from 'react';
+import { X } from 'lucide-react';
+import { useRef } from 'react';
 
 import { Button } from '../../../compartido/interfaz/button';
-import { CampoDeApuntar } from './CampoDeApuntar';
-import { LoEntendido } from './LoEntendido';
+import { LineaDeApuntar } from './LineaDeApuntar';
+import { LoQueSeApunta } from './LoQueSeApunta';
 import { UltimaApuntada } from './UltimaApuntada';
 import type { useApuntar } from './useApuntar';
 
-interface PropiedadesFormularioDeApuntar extends ReturnType<typeof useApuntar> {
-  campo: RefObject<HTMLInputElement | null>;
+interface PropiedadesFormularioDeApuntar {
+  apuntado: ReturnType<typeof useApuntar>;
+  alCerrar: () => void;
 }
 
-export function FormularioDeApuntar({
-  campo,
-  ahora,
-  hoy,
-  frase,
-  nueva,
-  ultima,
-  faltaElTexto,
-  corregir,
-  guardar,
-  escribir,
-  deshacer,
-  cambiarLaHora,
-}: PropiedadesFormularioDeApuntar) {
+export function FormularioDeApuntar({ apuntado, alCerrar }: PropiedadesFormularioDeApuntar) {
+  const campo = useRef<HTMLInputElement>(null);
+
   return (
     <form
       noValidate
       className="flex flex-col gap-4"
       onSubmit={(evento) => {
         evento.preventDefault();
-        guardar();
+        apuntado.guardar();
         campo.current?.focus();
       }}
     >
-      <CampoDeApuntar
-        ref={campo}
-        etiqueta="Qué hay que hacer y cuándo"
-        placeholder="dentista el martes a las 5"
-        value={frase}
-        faltaElTexto={faltaElTexto}
-        alEscribir={escribir}
+      <LoQueSeApunta
+        apuntado={apuntado}
+        linea={
+          <div className="flex items-start">
+            <div className="min-w-0 grow">
+              <LineaDeApuntar
+                ref={campo}
+                etiqueta="Qué hay que hacer y cuándo"
+                ejemplo="dentista mañana a las 5"
+                value={apuntado.frase}
+                faltaElTexto={apuntado.faltaElTexto}
+                alEscribir={apuntado.escribir}
+              />
+            </div>
+            <Button
+              variant="suave"
+              size="icono"
+              className="-mr-4"
+              aria-label="Cerrar"
+              onClick={alCerrar}
+            >
+              <X aria-hidden className="size-5" />
+            </Button>
+          </div>
+        }
       />
-      <LoEntendido key={ultima?.id} nueva={nueva} hoy={hoy} alCorregir={corregir} />
       <UltimaApuntada
-        ultima={ultima}
-        ahora={ahora}
-        alDeshacer={deshacer}
-        alCambiarLaHora={cambiarLaHora}
+        ultima={apuntado.ultima}
+        ahora={apuntado.ahora}
+        alDeshacer={apuntado.deshacer}
+        alCambiarLaHora={apuntado.cambiarLaHora}
       />
-      <Button type="submit">Apuntar</Button>
     </form>
   );
 }

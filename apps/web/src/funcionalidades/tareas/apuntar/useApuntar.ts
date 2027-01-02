@@ -23,6 +23,7 @@ export function useApuntar({
   const { apuntar, corregir: corregirTarea, quitar } = useCambiosDeTareas();
   const { aprendido, recordar } = useAprendido();
   const [frase, setFrase] = useState('');
+  const [descripcion, setDescripcion] = useState('');
   const [correcciones, setCorrecciones] = useState<Correcciones>({});
   const [faltaElTexto, setFaltaElTexto] = useState(false);
   const [apuntada, setApuntada] = useState<Tarea>();
@@ -46,8 +47,9 @@ export function useApuntar({
     if (nueva.departamento !== propuesto) {
       recordar(aprender(nueva.texto, nueva.departamento, aprendido));
     }
-    setApuntada(apuntar(nueva));
+    setApuntada(apuntar({ ...nueva, descripcion: descripcion.trim() }));
     setFrase('');
+    setDescripcion('');
     setCorrecciones({});
   };
 
@@ -55,6 +57,8 @@ export function useApuntar({
     ahora,
     hoy: ahora.dia,
     frase,
+    descripcion,
+    describir: setDescripcion,
     nueva,
     ultima,
     faltaElTexto,
