@@ -10,7 +10,7 @@ const NEGRO = [0, 0, 0];
 const BLANCO = [255, 255, 255];
 
 const utilidad = /@utility sobre-cristal \{([^]*?)\n\}/.exec(tema)?.[1] ?? '';
-const [soloEnClaro = '', soloEnOscuro = ''] = utilidad.split('@media');
+const [soloEnClaro = '', soloEnOscuro = ''] = utilidad.split(':root[');
 const enClaro = soloEnClaro + tema;
 const enOscuro = soloEnOscuro + enClaro;
 

@@ -185,7 +185,7 @@ prueba('a 360 px, ningún título de Configuración se parte', async ({ page }) 
   const cuenta = await crearCuenta();
   await page.context().addCookies([prepararCookieDeSesion(cuenta)]);
   await page.goto('/configuracion');
-  await comprobarElTitulo(page, 'Seguridad');
+  await comprobarElTitulo(page, 'Configuración');
   await page.goto('/configuracion/contrasena');
   await comprobarElTitulo(page, 'Cambia tu contraseña');
   await page.goto('/configuracion/movil');

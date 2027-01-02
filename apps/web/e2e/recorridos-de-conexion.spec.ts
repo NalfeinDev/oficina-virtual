@@ -49,7 +49,7 @@ pruebaConSesion(
 
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Reintentar' }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'Seguridad' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Configuración' })).toBeVisible();
     await expect(page).toHaveURL('/configuracion');
     if (browserName === 'chromium') {
       expect(await page.evaluate(() => 'sigueSiendoLaMisma' in window)).toBe(true);
@@ -78,7 +78,7 @@ pruebaConSesion(
     await page.unroute('/');
     volver();
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Seguridad' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Configuración' })).toBeVisible();
     await expect(page).toHaveURL('/configuracion');
     if (browserName === 'chromium') {
       expect(await page.evaluate(() => 'sigueSiendoLaMisma' in window)).toBe(true);

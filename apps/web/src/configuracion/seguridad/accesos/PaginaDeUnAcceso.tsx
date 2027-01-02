@@ -17,7 +17,7 @@ export function PaginaDeUnAcceso() {
   return (
     <MarcoDeAjustes
       titulo={acceso?.dispositivo ?? 'Dispositivo'}
-      volver={{ a: seguridad, texto: 'Volver a Seguridad' }}
+      volver={{ a: seguridad, texto: 'Volver a Configuración' }}
     >
       {error && <FalloDeLaLista error={error} />}
       {!acceso && !error && <output className="px-4 text-base">Un momento…</output>}

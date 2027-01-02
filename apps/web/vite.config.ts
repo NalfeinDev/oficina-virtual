@@ -9,6 +9,7 @@ import { type HtmlTagDescriptor, loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 import { PUERTO_WEB } from './puerto-de-desarrollo.js';
+import { aplicarTema } from './src/arranque/aplicar-tema.js';
 import {
   leerColoresDelArranque,
   pintarAntesDeLosEstilos,
@@ -23,6 +24,8 @@ const ESTILO_DEL_ARRANQUE = redactarEstiloDelArranque(
   TEMA,
   leerEstilos('src/arranque/arranque.css'),
 );
+const LARGO_DE_LA_HUELLA = 8;
+const GUION_DEL_TEMA = prepararGuionDelTema();
 const CABECERAS_DE_LO_COMPILADO = {
   ...CABECERAS,
   'Content-Security-Policy': redactarPoliticaDeContenido(
@@ -43,6 +46,7 @@ export default defineConfig(({ command, mode }) => {
       tailwindcss(),
       ponerNombreEnElTitulo(),
       pintarDesdeElPrimerInstante(),
+      servirElGuionDelTema(),
     ],
     server: {
       port: PUERTO_WEB,
@@ -86,8 +90,8 @@ function pintarDesdeElPrimerInstante(): Plugin {
         return {
           html: pintarAntesDeLosEstilos(html),
           tags: [
-            colorearNavegador('light', claro.pared),
-            colorearNavegador('dark', oscuro.pared),
+            colorearNavegador(claro.pared, oscuro.pared),
+            { tag: 'script', attrs: { src: `/${GUION_DEL_TEMA.nombre}` }, injectTo: 'head' },
             { tag: 'style', children: ESTILO_DEL_ARRANQUE, injectTo: 'head' },
           ],
         };
@@ -100,9 +104,35 @@ function leerEstilos(archivo: string): string {
   return readFileSync(new URL(archivo, import.meta.url), 'utf8');
 }
 
-function colorearNavegador(esquema: 'light' | 'dark', content: string): HtmlTagDescriptor {
-  const media = `(prefers-color-scheme: ${esquema})`;
-  return { tag: 'meta', attrs: { name: 'theme-color', media, content }, injectTo: 'head' };
+function colorearNavegador(claro: string, oscuro: string): HtmlTagDescriptor {
+  const attrs = {
+    name: 'theme-color',
+    content: claro,
+    'data-claro': claro,
+    'data-oscuro': oscuro,
+  };
+  return { tag: 'meta', attrs, injectTo: 'head' };
+}
+
+function prepararGuionDelTema() {
+  const codigo = `(${aplicarTema.toString()})();`;
+  const huella = createHash('sha256').update(codigo).digest('hex').slice(0, LARGO_DE_LA_HUELLA);
+  return { codigo, nombre: `assets/tema-${huella}.js` };
+}
+
+function servirElGuionDelTema(): Plugin {
+  const { codigo, nombre } = GUION_DEL_TEMA;
+  return {
+    name: 'servir-el-guion-del-tema',
+    configureServer: ({ middlewares }) => {
+      middlewares.use(`/${nombre}`, (_peticion, respuesta) => {
+        respuesta.setHeader('Content-Type', 'text/javascript').end(codigo);
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: nombre, source: codigo });
+    },
+  };
 }
 
 function leerDireccionDeLaApi(modo: string): string {

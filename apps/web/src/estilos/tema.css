@@ -4,6 +4,7 @@
 @import '@fontsource/nunito/latin-700.css';
 @import '@fontsource/nunito/latin-800.css';
 
+@custom-variant dark (&:where([data-tema='oscuro'], [data-tema='oscuro'] *));
 @custom-variant justo (@media (max-height: 50rem));
 @custom-variant tactil (@media (hover: none) and (pointer: coarse));
 @custom-variant bajo (@media (max-height: 30rem));
@@ -196,7 +197,7 @@
   --color-campo: #fffdf9;
   --color-campo-encima: #f6f2fd;
 
-  @media (prefers-color-scheme: dark) {
+  :root[data-tema='oscuro'] & {
     --color-pared: #2a2f4a;
     --color-superficie: #383a5a;
     --color-campo: #1c1d33;

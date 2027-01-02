@@ -22,7 +22,10 @@ export function ApuntarRapido({ hayPanel, ...ventana }: PropiedadesApuntarRapido
   return (
     <>
       {!hayPanel && (
-        <BotonDeApuntar className="fixed right-margen bottom-margen z-20" alPulsar={abrir} />
+        <BotonDeApuntar
+          className="sobre-cristal fixed right-margen bottom-margen z-20"
+          alPulsar={abrir}
+        />
       )}
       {seHaAbierto && (
         <Suspense>
