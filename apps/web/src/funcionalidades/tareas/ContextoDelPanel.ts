@@ -11,7 +11,6 @@ interface DatosDelPanel {
   chocan?: ReadonlySet<string>;
   soloSeApuntaAqui?: boolean;
   alMarcar: (tarea: Tarea) => void;
-  alApuntar: () => void;
 }
 
 export const ContextoDelPanel = createContext<DatosDelPanel>({
@@ -20,5 +19,4 @@ export const ContextoDelPanel = createContext<DatosDelPanel>({
   hora: '',
   celebrando: undefined,
   alMarcar: () => {},
-  alApuntar: () => {},
 });

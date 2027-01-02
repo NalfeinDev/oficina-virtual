@@ -13,9 +13,9 @@ export function ListaQueSeDesplaza({ children }: { children: ReactNode }) {
       ref={lista}
       data-arriba={hayArriba || undefined}
       data-abajo={hayAbajo || undefined}
-      className="barra-al-pasar se-desvanece -mx-4 max-h-60 min-h-0 overflow-y-auto overscroll-contain px-4"
+      className="barra-al-pasar se-desvanece -mx-4 flex flex-col px-4 lateral:min-h-44 lateral:grow lateral:basis-0 lateral:overflow-y-auto lateral:group-has-data-[caja=abierta]/dia:min-h-0"
     >
-      <div>{children}</div>
+      <div className="flex shrink-0 grow flex-col">{children}</div>
     </div>
   );
 }

@@ -1,10 +1,7 @@
 import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
-import { redactarDeCuando } from '../../../compartido/fechas/redactar-dia';
-import { nombrarEnUnaFrase } from '../contar-tarea';
-import type { ElDia, TareaConDia } from '../datos/repartir';
-import { FRASES_DE_LOS_AGENTES } from '../vacio/frases';
+import type { ElDia } from '../datos/repartir';
 
 const SALUDOS = [
   { hasta: '06:00', saludo: 'Buenas noches' },
@@ -31,47 +28,22 @@ export function saludar(hora: string, departamento: Departamento): string {
   return `${saludo}, soy ${FICHAS_DE_DEPARTAMENTOS[departamento].avatar}`;
 }
 
-const ES_FEMENINA = /^la /i;
-
-export function resumirHoy(
-  { pendientes, pasadas, cuantasHechas }: ElDia,
-  departamento: Departamento,
-  hoy: string,
-) {
-  const [primera] = pendientes;
-  if (!primera && pasadas.length > 0) return contarLoPendiente(pasadas, departamento, hoy);
-  if (!primera) return FRASES_DE_LOS_AGENTES[departamento][cuantasHechas ? 'todoHecho' : 'hoy'];
-
-  const cual = nombrarEnUnaFrase(primera, departamento);
-  const quedaUna = pendientes.length === 1;
-  const quedan = escribirCuantas(pendientes.length);
-  if (cuantasHechas === 0) {
-    return quedaUna
-      ? `Hoy tienes una cosa: ${cual}.`
-      : `Hoy tienes ${quedan} cosas. La primera, ${cual}.`;
+export function resumirHoy({ pendientes, pasadas, cuantasHechas }: ElDia): string {
+  if (pendientes.length === 0) {
+    if (pasadas.length > 0) return contarLoPendiente(pasadas.length);
+    return cuantasHechas > 0 ? 'Lo de hoy, todo hecho.' : 'Hoy no tienes nada apuntado.';
   }
-  const llevas = `Ya llevas ${escribirCuantas(cuantasHechas)}`;
-  return quedaUna
-    ? `${llevas}. Solo te queda ${cual}.`
-    : `${llevas} y te quedan ${quedan}. Lo siguiente, ${cual}.`;
+  if (cuantasHechas === 0) return `Hoy tienes ${escribirCosas(pendientes.length)}.`;
+  const quedan = pendientes.length === 1 ? 'queda' : 'quedan';
+  return `Ya llevas ${escribirCuantas(cuantasHechas)} y te ${quedan} ${escribirCuantas(pendientes.length)}.`;
 }
 
 export function escribirCosas(cuantas: number): string {
   return `${escribirCuantas(cuantas)} ${cuantas === 1 ? 'cosa' : 'cosas'}`;
 }
 
-function contarLoPendiente(
-  pasadas: TareaConDia[],
-  departamento: Departamento,
-  hoy: string,
-): string {
-  const [una, ...otras] = pasadas;
-  if (!una || otras.length > 0) {
-    return `Solo quedan ${escribirCosas(pasadas.length)} de otros días. ¿Las ponemos hoy?`;
-  }
-  const cual = nombrarEnUnaFrase(una, departamento);
-  const pregunta = ES_FEMENINA.test(cual) ? '¿La ponemos hoy?' : '¿Lo ponemos hoy?';
-  return `Solo queda ${cual}, que era ${redactarDeCuando(una.dia, hoy)}. ${pregunta}`;
+function contarLoPendiente(cuantas: number): string {
+  return `${cuantas === 1 ? 'Queda' : 'Quedan'} ${escribirCosas(cuantas)} de otros días.`;
 }
 
 function escribirCuantas(cuantas: number): string {

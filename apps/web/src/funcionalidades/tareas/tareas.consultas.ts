@@ -57,7 +57,10 @@ export function useCambiosDeTareas() {
       return tarea;
     },
     quitar: (id: string) => cambiar((tareas) => tareas.filter((tarea) => tarea.id !== id)),
-    completar: (id: string) => cambiar((tareas) => completar(tareas, id, leerAhora().dia)),
+    completar: (id: string) => {
+      const { dia, hora } = leerAhora();
+      cambiar((tareas) => completar(tareas, id, dia, dia, hora));
+    },
     deshacer: (id: string) => cambiar((tareas) => deshacer(tareas, id)),
     corregir: (id: string, cambio: Cambio, alcance: Alcance = 'todas') =>
       cambiarConVuelta((tareas) =>

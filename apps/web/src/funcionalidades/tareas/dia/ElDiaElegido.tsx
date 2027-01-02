@@ -1,67 +1,101 @@
 import { use, useState } from 'react';
 
+import { Button } from '../../../compartido/interfaz/button';
+import { useCabeDeLado } from '../../../compartido/movimiento/useCabeDeLado';
 import { ApuntarEnElPanel } from '../apuntar/ApuntarEnElPanel';
 import { ContextoDelPanel } from '../ContextoDelPanel';
-import { pedirElDia } from '../datos/repartir';
-import { ListaDeTareas } from '../lista/ListaDeTareas';
+import { pedirElDia, pedirLasDeAlgunDia } from '../datos/repartir';
+import { ListaQueSeDesplaza } from '../lista/ListaQueSeDesplaza';
+import { ContextoDeMover } from '../mover/ContextoDeMover';
 import type { Tarea } from '../tarea';
-import { Vacio } from '../vacio/Vacio';
 import { Bloque } from './Bloque';
-import { type Abierto, ListaDelDia } from './ListaDelDia';
-import { LoHecho } from './LoHecho';
+import { LoDelDia } from './LoDelDia';
 import { LoPendiente } from './LoPendiente';
 import { LoSiguiente } from './LoSiguiente';
+import { OtrasPendientes } from './OtrasPendientes';
+import { SinNadaPorHacer } from './SinNadaPorHacer';
+import { TituloDelDia } from './TituloDelDia';
 
 interface PropiedadesElDiaElegido {
   tareas: Tarea[];
   dia: string;
-  esColumna?: boolean;
+  idDelTitulo?: string;
 }
 
-export function ElDiaElegido({ tareas, dia, esColumna = false }: PropiedadesElDiaElegido) {
+export function ElDiaElegido({ tareas, dia, idDelTitulo }: PropiedadesElDiaElegido) {
   const { departamento, hoy, hora, celebrando, soloSeApuntaAqui = false } = use(ContextoDelPanel);
-  const elDia = pedirElDia(tareas, dia, { dia: hoy, hora }, celebrando);
-  const { pendientes, pasadas, hechas, cuantasHechas } = elDia;
-  const [elegido, setElegido] = useState<{ dia: string; que: Abierto }>();
+  const { alPasarAHoy } = use(ContextoDeMover);
+  const esColumna = useCabeDeLado();
+  const [diaConPendientes, setDiaConPendientes] = useState<string>();
+  const { pendientes, pasadas, hechas, cuantasHechas } = pedirElDia(
+    tareas,
+    dia,
+    { dia: hoy, hora },
+    celebrando,
+  );
   const [siguiente, ...despues] = pendientes;
-  const deEntrada = dia < hoy && cuantasHechas > 0 ? 'hecho' : undefined;
-  const abierto = elegido?.dia === dia ? elegido.que : deEntrada;
-  const estaVacio = !siguiente && pasadas.length === 0 && cuantasHechas === 0;
-  const enlazar = (que: Abierto) => ({
-    estaAbierto: abierto === que,
-    alAlternar: () => setElegido({ dia, que: abierto === que ? undefined : que }),
-    esColumna,
-  });
+  const yaPaso = dia < hoy;
+  const total = pendientes.length + hechas.length + (yaPaso ? pasadas.length : 0);
+  const conPendientes = !yaPaso && pasadas.length > 0;
+  const estanAbiertas = conPendientes && diaConPendientes === dia;
+  const titulo = (
+    <TituloDelDia
+      {...(idDelTitulo && { id: idDelTitulo })}
+      dia={dia}
+      hechas={cuantasHechas}
+      total={total}
+    />
+  );
 
   return (
     <>
-      {dia >= hoy && (
+      {idDelTitulo && titulo}
+      {!yaPaso && (
         <ApuntarEnElPanel departamento={departamento} dia={dia} esSoloDeAqui={soloSeApuntaAqui} />
       )}
-      {siguiente && (
-        <Bloque titulo={dia === hoy ? 'Lo siguiente' : 'Lo primero'}>
-          <LoSiguiente key={siguiente.id} tarea={siguiente} />
+      {!idDelTitulo && titulo}
+      {siguiente && <LoSiguiente key={siguiente.id} tarea={siguiente} />}
+      {esColumna && estanAbiertas ? (
+        <Bloque titulo="De otros días" className="lateral:shrink-0 lateral:grow">
+          <ListaQueSeDesplaza>
+            <OtrasPendientes tareas={pasadas} />
+          </ListaQueSeDesplaza>
         </Bloque>
-      )}
-      {esColumna && <ListaDelDia {...elDia} abierto={abierto} despues={despues} />}
-      {!esColumna && despues.length > 0 && (
-        <Bloque titulo="Después">
-          <ListaDeTareas tareas={despues} />
-        </Bloque>
-      )}
-      {pasadas.length > 0 && <LoPendiente {...enlazar('pendiente')} tareas={pasadas} />}
-      {cuantasHechas > 0 && (
-        <LoHecho
-          {...enlazar('hecho')}
-          tareas={hechas}
-          cuantas={cuantasHechas}
-          total={pendientes.length + hechas.length}
-          esDeHoy={dia === hoy}
+      ) : (
+        <LoDelDia
+          key={`${departamento} ${dia}`}
+          listas={{
+            porHacer: yaPaso ? pasadas : despues,
+            hechas,
+            algunDia: pedirLasDeAlgunDia(tareas, celebrando),
+          }}
+          cuantas={{
+            porHacer: (yaPaso ? pasadas : pendientes).filter(({ hechaEl }) => !hechaEl).length,
+            hechas: cuantasHechas,
+            algunDia: pedirLasDeAlgunDia(tareas).length,
+          }}
+          siNoQuedaNada={
+            <SinNadaPorHacer dia={dia} quedaUna={siguiente !== undefined} hayHechas={total > 0} />
+          }
         />
       )}
-      {estaVacio && dia > hoy && <Vacio hueco="diaLibre" />}
-      {estaVacio && dia < hoy && (
-        <p className="text-base leading-6">Ese día no dejaste nada apuntado.</p>
+      {conPendientes && (
+        <LoPendiente
+          tareas={pasadas}
+          estaAbierto={estanAbiertas}
+          seDespliegaDentro={!esColumna}
+          alAlternar={() => setDiaConPendientes(estanAbiertas ? undefined : dia)}
+        />
+      )}
+      {yaPaso && pasadas.length > 0 && (
+        <Button
+          variant="contorno"
+          size="opcion"
+          className="self-start"
+          onClick={() => alPasarAHoy(pasadas)}
+        >
+          Pasar a hoy
+        </Button>
       )}
     </>
   );

@@ -13,7 +13,7 @@ export function Bloque({ titulo, accion, className, children }: PropiedadesBloqu
 
   return (
     <section aria-labelledby={id} className={cn('flex flex-col gap-2', className)}>
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between lateral:h-8">
         <h2 id={id} className="text-lg leading-6 font-extrabold">
           {titulo}
         </h2>

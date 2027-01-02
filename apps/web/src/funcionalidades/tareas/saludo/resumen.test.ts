@@ -1,24 +1,22 @@
-import type { Departamento } from '@oficina/contratos/departamentos/departamento';
 import { describe, expect, it } from 'vitest';
 
 import { crearTarea } from '../datos/cambios';
-import { FRASES_DE_LOS_AGENTES } from '../vacio/frases';
 import { escribirCosas, resumirHoy, saludar } from './resumen';
 
 const HOY = '2027-01-02';
 
-const crear = (texto: string, departamento: Departamento = 'hogar', hora?: string) =>
+const crear = (texto: string) =>
   crearTarea({
     texto,
-    departamento,
+    departamento: 'hogar',
     dia: HOY,
-    hora,
+    hora: undefined,
     duracion: undefined,
     repeticion: undefined,
   });
 
 const resumir = (pendientes: ReturnType<typeof crear>[], cuantasHechas = 0) =>
-  resumirHoy({ pendientes, cuantasHechas, pasadas: [], hechas: [] }, 'coordinacion', HOY);
+  resumirHoy({ pendientes, cuantasHechas, pasadas: [], hechas: [] });
 
 describe('el saludo', () => {
   it.each([
@@ -41,44 +39,27 @@ describe('el resumen del día', () => {
   const plantas = crear('Regar las plantas');
   const cinco = [plantas, ...Array.from({ length: 4 }, () => crear('Otra'))];
 
-  it('cuenta lo que hay y dice lo primero', () => {
-    expect(resumir(cinco)).toBe('Hoy tienes cinco cosas. La primera, regar las plantas.');
-    expect(resumir([plantas])).toBe('Hoy tienes una cosa: regar las plantas.');
+  it('cuenta lo que hay, sin nombrarlo', () => {
+    expect(resumir(cinco)).toBe('Hoy tienes cinco cosas.');
+    expect(resumir([plantas])).toBe('Hoy tienes una cosa.');
   });
 
   it('a medias, dice lo que lleva y lo que queda', () => {
-    expect(resumir(cinco, 2)).toBe(
-      'Ya llevas dos y te quedan cinco. Lo siguiente, regar las plantas.',
-    );
-    expect(resumir([plantas], 11)).toBe('Ya llevas 11. Solo te queda regar las plantas.');
+    expect(resumir(cinco, 2)).toBe('Ya llevas dos y te quedan cinco.');
+    expect(resumir([plantas], 11)).toBe('Ya llevas 11 y te queda una.');
   });
 
   it('vacío y terminado no dicen lo mismo', () => {
-    expect(resumir([])).toBe(FRASES_DE_LOS_AGENTES.coordinacion.hoy);
-    expect(resumir([], 3)).toBe(FRASES_DE_LOS_AGENTES.coordinacion.todoHecho);
+    expect(resumir([])).toBe('Hoy no tienes nada apuntado.');
+    expect(resumir([], 3)).toBe('Lo de hoy, todo hecho.');
   });
 
   it.each([
-    ['salud', '17:00', 'la cita con Emma'],
-    ['gastos', undefined, 'algo con Leo'],
-  ] as const)('de %s no cuenta el detalle', (departamento, hora, dicho) => {
-    expect(resumir([crear('Lo privado', departamento, hora)])).toBe(
-      `Hoy tienes una cosa: ${dicho}.`,
-    );
-  });
-
-  it.each([
-    [['La caldera'], 'Solo queda la caldera, que era del jueves. ¿La ponemos hoy?'],
-    [['Comprar pan'], 'Solo queda comprar pan, que era del jueves. ¿Lo ponemos hoy?'],
-    [['Uno', 'Dos'], 'Solo quedan dos cosas de otros días. ¿Las ponemos hoy?'],
+    [['La caldera'], 'Queda una cosa de otros días.'],
+    [['Uno', 'Dos'], 'Quedan dos cosas de otros días.'],
   ])('si solo falta lo de otros días (%s), lo dice', (textos, frase) => {
     const pasadas = textos.map((texto) => ({ ...crear(texto), dia: '2026-12-31' }));
-    const dia = { pendientes: [], cuantasHechas: 3, pasadas, hechas: [] };
-    expect(resumirHoy(dia, 'hogar', HOY)).toBe(frase);
-  });
-
-  it.each(['PEC de inglés', 'Pluto al veterinario'])('«%s» conserva su mayúscula', (texto) => {
-    expect(resumir([crear(texto)])).toBe(`Hoy tienes una cosa: ${texto}.`);
+    expect(resumirHoy({ pendientes: [], cuantasHechas: 3, pasadas, hechas: [] })).toBe(frase);
   });
 });
 

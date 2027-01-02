@@ -27,7 +27,7 @@ export function MarcoDeAjustes({ titulo, volver, accion, children }: Propiedades
         >
           <header className="flex flex-wrap items-center gap-2">
             <EnlaceDeVolver {...volver} />
-            <div className="min-w-0 flex-1 text-pagina font-extrabold max-md:line-clamp-2 max-md:wrap-anywhere md:truncate">
+            <div className="min-w-0 flex-1 text-pagina font-extrabold max-md:line-clamp-2 max-md:text-xl max-md:wrap-anywhere md:truncate">
               <TituloConFoco>{titulo}</TituloConFoco>
             </div>
             {accion}

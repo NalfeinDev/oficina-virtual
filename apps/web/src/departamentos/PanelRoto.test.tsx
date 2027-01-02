@@ -18,7 +18,7 @@ it('si falla lo de dentro, lo cuenta Kiro y el panel se puede cerrar o reintenta
   render(
     <ConConsultas>
       <MemoryRouter>
-        <PanelDeDepartamento elegido="salud" alApuntar={vi.fn<() => void>()} alCerrar={alCerrar} />
+        <PanelDeDepartamento elegido="salud" alCerrar={alCerrar} />
       </MemoryRouter>
     </ConConsultas>,
   );

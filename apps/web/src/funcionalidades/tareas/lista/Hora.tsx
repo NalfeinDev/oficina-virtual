@@ -3,7 +3,9 @@ import { BotonDeCuando } from '../mover/BotonDeCuando';
 import type { Tarea } from '../tarea';
 
 export function Hora({ tarea }: { tarea: Tarea }) {
-  const { hora, duracion } = tarea;
+  const { hechaEl, hechaALas } = tarea;
+  const hora = hechaEl ? hechaALas : tarea.hora;
+  const duracion = hechaEl ? undefined : tarea.duracion;
 
   return (
     <BotonDeCuando

@@ -10,8 +10,8 @@ export function Saludo({ departamento }: { departamento: Departamento }) {
   return (
     <>
       <span className="block text-lg leading-6 font-extrabold">{saludar(hora, departamento)}</span>{' '}
-      <span className="block text-base leading-6">
-        {resumirHoy(pedirElDia(tareas, hoy, { dia: hoy, hora }), departamento, hoy)}
+      <span className="block text-base leading-6 lateral:text-sm lateral:leading-6">
+        {resumirHoy(pedirElDia(tareas, hoy, { dia: hoy, hora }))}
       </span>
     </>
   );

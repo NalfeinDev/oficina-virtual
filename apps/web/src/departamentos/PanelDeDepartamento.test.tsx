@@ -3,13 +3,11 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { FICHAS_DE_DEPARTAMENTOS } from '../compartido/departamentos/departamentos';
 import { ConConsultas } from '../pruebas/con-consultas';
 import { PanelDeDepartamento } from './PanelDeDepartamento';
-
-const alApuntar = vi.fn<() => void>();
 
 function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
   const [elegido, setElegido] = useState<Departamento | undefined>(alEmpezar);
@@ -24,11 +22,7 @@ function Oficina({ alEmpezar }: { alEmpezar?: Departamento }) {
         </button>
         {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- hace de escena */}
         <div role="application" tabIndex={0} onPointerUp={() => setElegido('hogar')} />
-        <PanelDeDepartamento
-          elegido={elegido}
-          alApuntar={alApuntar}
-          alCerrar={() => setElegido(undefined)}
-        />
+        <PanelDeDepartamento elegido={elegido} alCerrar={() => setElegido(undefined)} />
       </ConConsultas>
     </MemoryRouter>
   );
@@ -141,11 +135,4 @@ it('si cambia el departamento con el foco ya dentro del panel, el foco no se mue
 
   expect(buscarPanel()).toHaveAccessibleName('Gastos y ahorro');
   expect(cerrar).toHaveFocus();
-});
-
-it('el botón de apuntar va dentro, al pie', async () => {
-  render(<Oficina alEmpezar="salud" />);
-  await userEvent.click(screen.getByRole('button', { name: 'Apuntar' }));
-
-  expect(alApuntar).toHaveBeenCalledOnce();
 });

@@ -1,94 +1,57 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { coger, llevarA, soltarEn } from '../../../pruebas/arrastrar';
-import { ConConsultas } from '../../../pruebas/con-consultas';
 import { ObservadorQuieto } from '../../../pruebas/observador-quieto';
-import { crearTarea } from '../datos/cambios';
-import { crearTareasInventadas } from '../datos/inventadas';
+import { crear, HOY, MEDIODIA, pintarTareas } from '../../../pruebas/tareas-de-prueba';
 import { MS_ENTRE_PASOS } from '../lista/useBajarAlArrastrar';
-import { PaginaDelMes } from '../mes/PaginaDelMes';
 import { contarLineas } from '../mes/useLineasPorCasilla';
 
-vi.mock(import('../datos/inventadas'));
-
-const HOY = '2027-01-02';
-
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${HOY}T11:00:00Z`) });
+  vi.useFakeTimers({ toFake: ['Date'], now: MEDIODIA });
 });
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
-const crear = (texto: string, dia = HOY) =>
-  crearTarea({
-    texto,
-    departamento: 'hogar',
-    dia,
-    hora: undefined,
-    duracion: undefined,
-    repeticion: undefined,
-  });
-
-function pintar({ esBaja }: { esBaja: boolean }) {
+function pintar() {
   vi.stubGlobal('matchMedia', (consulta: string) =>
-    Object.assign(new EventTarget(), {
-      matches: consulta.includes('min-width') || (esBaja && consulta.includes('max-height')),
-    }),
+    Object.assign(new EventTarget(), { matches: consulta.includes('min-width') }),
   );
-  vi.mocked(crearTareasInventadas).mockReturnValue([
-    crear('Regar'),
-    crear('Barrer'),
-    { ...crear('Fregar'), hechaEl: HOY },
-    crear('Caldera', '2026-12-31'),
-    crear('Carta', '2027-01-01'),
-  ]);
-  render(
-    <ConConsultas>
-      <MemoryRouter>
-        <PaginaDelMes />
-      </MemoryRouter>
-    </ConConsultas>,
-  );
-  return userEvent.setup();
+  return pintarTareas(
+    [
+      crear('Regar'),
+      crear('Barrer'),
+      crear('Fregar', { hechaEl: HOY }),
+      crear('Caldera', { dia: '2026-12-31' }),
+      crear('Carta', { dia: '2027-01-01' }),
+    ],
+    { direccion: '/calendario' },
+  ).usuaria;
 }
 
 const buscarBloque = (name: string) => within(screen.getByRole('region', { name }));
 const buscarLaLista = () => {
   const lista = screen
-    .getByRole('region', { name: 'Después' })
-    .querySelector<HTMLElement>('.overflow-y-auto');
+    .getByRole('region', { name: 'Las tareas del día' })
+    .querySelector<HTMLElement>('.se-desvanece');
   if (!lista) throw new Error('No hay lista');
   return lista;
 };
 
-it('lo hecho y lo de otros días se ven en el sitio de la lista, no debajo', async () => {
-  const usuaria = pintar({ esBaja: false });
-  await usuaria.click(screen.getByRole('button', { name: /^Llevas 1 de 3/ }));
-  expect(buscarBloque('Lo hecho').getByRole('checkbox')).toBeChecked();
-  expect(screen.queryByRole('region', { name: 'Después' })).toBeNull();
-
+it('lo de otros días se ve en el sitio de la lista, no debajo', async () => {
+  const usuaria = pintar();
   await usuaria.click(screen.getByRole('button', { name: /^Tienes 2 cosas/ }));
   expect(buscarBloque('De otros días').getByRole('button', { name: 'Caldera' })).toBeVisible();
+  expect(screen.queryByRole('region', { name: 'Las tareas del día' })).toBeNull();
 
   await usuaria.click(screen.getByRole('button', { name: /^Tienes 2 cosas/ }));
-  expect(buscarBloque('Después').getByRole('button', { name: 'Barrer' })).toBeVisible();
-});
-
-it('con poca altura, lo pendiente va en una línea', () => {
-  pintar({ esBaja: true });
-  const tarjeta = buscarBloque('Pendiente de otros días');
-  expect(tarjeta.getByRole('button', { name: 'Pasar a hoy' })).toBeVisible();
-  expect(tarjeta.getByText('+1')).toBeVisible();
-  expect(tarjeta.queryByRole('button', { name: 'Otro día' })).toBeNull();
+  expect(buscarBloque('Las tareas del día').getByRole('button', { name: 'Barrer' })).toBeVisible();
 });
 
 it('el fundido dice si queda algo por ver arriba o abajo', () => {
-  pintar({ esBaja: false });
+  pintar();
   const lista = buscarLaLista();
   Object.defineProperties(lista, {
     scrollHeight: { value: 400 },
@@ -105,7 +68,7 @@ it('el fundido dice si queda algo por ver arriba o abajo', () => {
 });
 
 it('al arrastrar cerca del borde, la lista se mueve sola', async () => {
-  pintar({ esBaja: false });
+  pintar();
   const lista = buscarLaLista();
   const mover = vi.fn<(destino: ScrollToOptions) => void>();
   Object.assign(lista, { scrollBy: mover });
@@ -150,7 +113,7 @@ it('la casilla enseña las que caben según lo que mida el mes', () => {
       }
     },
   );
-  pintar({ esBaja: false });
+  pintar();
   vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(300);
   act(() => {
     for (const avisar of observadores) avisar([], new ObservadorQuieto());

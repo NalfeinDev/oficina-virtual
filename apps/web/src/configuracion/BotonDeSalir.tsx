@@ -9,8 +9,13 @@ export function BotonDeSalir() {
 
   return (
     <>
-      <Button variant="ligero" estaCargando={estaCerrando} onClick={cerrar}>
-        {!estaCerrando && <LogOut aria-hidden className="size-5 max-[380px]:hidden" />}
+      <Button
+        variant="ligero"
+        estaCargando={estaCerrando}
+        className="max-md:-mr-2 max-md:px-2"
+        onClick={cerrar}
+      >
+        {!estaCerrando && <LogOut aria-hidden className="size-5 max-md:hidden" />}
         {estaCerrando ? 'Cerrando…' : 'Cerrar sesión'}
       </Button>
       <div className="basis-full px-4 empty:hidden">

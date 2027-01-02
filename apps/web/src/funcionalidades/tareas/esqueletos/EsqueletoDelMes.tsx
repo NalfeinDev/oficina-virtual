@@ -14,11 +14,11 @@ export function EsqueletoDelMes() {
     <SobreLaOficina>
       <MarcoDelMes
         alLado={
-          <div className="flex flex-col gap-6 overflow-hidden rounded-base bg-superficie p-4 lateral:max-h-full lateral:w-ancho-panel lateral:shrink-0 lateral:self-start lateral:justo:gap-4">
+          <div className="flex flex-col gap-6 overflow-hidden rounded-base bg-superficie p-4 lateral:w-ancho-panel lateral:shrink-0 lateral:gap-4">
             <span className="flex h-6 items-center">
               <Hueco className="h-4 w-1/2" />
             </span>
-            <EsqueletoDelDia />
+            <EsqueletoDelDia conTitulo />
           </div>
         }
       >

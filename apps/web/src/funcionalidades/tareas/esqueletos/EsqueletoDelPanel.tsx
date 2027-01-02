@@ -8,10 +8,10 @@ const DIAS = [0, 1, 2, 3, 4, 5, 6];
 
 export function EsqueletoDelPanel({ departamento }: { departamento: Departamento }) {
   return (
-    <div className="flex flex-col gap-6 p-4 md:p-6">
+    <div className="flex flex-col gap-6 p-4 max-lateral:md:p-6 lateral:gap-4">
       {tieneSemana(departamento) && (
         <div className="flex flex-col gap-2">
-          <span className="flex h-11 items-center justify-between">
+          <span className="flex h-11 lateral:h-8 items-center justify-between">
             <Hueco className="h-4 w-28" />
             <Hueco className="h-4 w-24" />
           </span>

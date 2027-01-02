@@ -4,8 +4,8 @@ import { redactarDeCuando } from '../../../compartido/fechas/redactar-dia';
 import { Button } from '../../../compartido/interfaz/button';
 import { ContextoDelPanel } from '../ContextoDelPanel';
 import type { TareaConDia } from '../datos/repartir';
-import { NombreQueAbre } from '../ficha/NombreQueAbre';
 import { ContextoDeMover } from '../mover/ContextoDeMover';
+import { LineaPendiente } from './LineaPendiente';
 
 export function OtrasPendientes({ tareas }: { tareas: TareaConDia[] }) {
   const { hoy } = use(ContextoDelPanel);
@@ -18,11 +18,12 @@ export function OtrasPendientes({ tareas }: { tareas: TareaConDia[] }) {
           .slice(0, -1)
           .toReversed()
           .map((tarea) => (
-            <li key={tarea.id} data-tarea={tarea.id} className="relative py-2">
-              <NombreQueAbre tarea={tarea} className="text-base after:rounded-pequenio" />
-              <span className="text-sm leading-5 text-tinta-suave">
-                {redactarDeCuando(tarea.dia, hoy)}
-              </span>
+            <li key={tarea.id} className="py-2">
+              <LineaPendiente tarea={tarea}>
+                <span className="text-sm leading-5 text-tinta-suave">
+                  {redactarDeCuando(tarea.dia, hoy)}
+                </span>
+              </LineaPendiente>
             </li>
           ))}
       </ul>
