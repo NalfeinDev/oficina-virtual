@@ -28,6 +28,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm verificar
+      - name: Guardar trazas e imágenes si falla
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fallos-en-chromium
+          path: apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 3
 
   recorridos:
     name: Recorridos en ${{ matrix.navegador }}
@@ -48,6 +56,14 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:recorridos '${{ matrix.navegador }}*'
+      - name: Guardar trazas e imágenes si falla
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fallos-en-${{ matrix.navegador }}
+          path: apps/web/test-results
+          if-no-files-found: ignore
+          retention-days: 3
 
   secretos:
     name: Secretos en el historial
