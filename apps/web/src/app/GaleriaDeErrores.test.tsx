@@ -32,6 +32,7 @@ it('en la versión publicada no hay galería', async () => {
   expect(publicas.map(({ path }) => path)).toEqual([undefined, undefined, '*']);
   expect(sinSesion?.children?.map(({ path }) => path)).toEqual([
     '/entrar',
+    '/sesion-caducada',
     '/alta',
     '/contrasena-olvidada',
     '/restablecer',

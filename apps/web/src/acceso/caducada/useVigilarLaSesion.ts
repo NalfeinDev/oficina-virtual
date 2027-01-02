@@ -8,8 +8,7 @@ import {
   escucharALasDemasPestanas,
 } from '../../funcionalidades/sesion/pestanas';
 import { useGuardadoDeLaSesion } from '../../funcionalidades/sesion/sesion.consultas';
-import { escribirDireccionDeVuelta } from '../entrar/direccion-de-vuelta';
-import { HA_CERRADO_LA_SESION } from '../entrar/usePasoDeEntrar';
+import { prepararSesionCaducada } from '../entrar/direccion-de-vuelta';
 import { useMirarSiSigueAbierta } from './useMirarSiSigueAbierta';
 
 export function useVigilarLaSesion(correo: string) {
@@ -32,8 +31,8 @@ export function useVigilarLaSesion(correo: string) {
       setHaCaducado(true);
     });
 
-  const irAEntrar = async (destino: To, state?: unknown) => {
-    await irA(destino, { replace: true, state });
+  const irAEntrar = async (destino: To) => {
+    await irA(destino, { replace: true });
     vaciar();
     terminar(false);
   };
@@ -52,8 +51,7 @@ export function useVigilarLaSesion(correo: string) {
     } catch (error) {
       if (tieneCodigo(error, 'SIN_SESION')) return esperarAQueEntre();
       if (!tieneCodigo(error, 'SESION_CERRADA')) throw error;
-      const search = escribirDireccionDeVuelta(pathname);
-      await irAEntrar({ pathname: '/entrar', search }, HA_CERRADO_LA_SESION);
+      await irAEntrar(prepararSesionCaducada(pathname));
       return false;
     }
   };

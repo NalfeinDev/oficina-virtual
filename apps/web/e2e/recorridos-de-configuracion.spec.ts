@@ -1,7 +1,7 @@
 import { type Browser, expect, type Page } from '@playwright/test';
 
 import { buscarFallosDeAccesibilidad } from './apoyo/accesibilidad.js';
-import { volverALaPestana } from './apoyo/caducidad.js';
+import { seHaCerradoLaSesion, volverALaPestana } from './apoyo/caducidad.js';
 import { calcularCodigo, calcularCodigoSiguiente } from './apoyo/codigos.js';
 import { crearCuenta, prepararCookieDeSesion } from './apoyo/cuenta.js';
 import { CONTRASENA, CORREO } from './apoyo/datos-inventados.js';
@@ -92,8 +92,8 @@ prueba(
     await expect(page.getByRole('alertdialog')).toBeHidden();
     await expect(accesos(page).getByRole('listitem')).toHaveCount(1);
     await volverALaPestana(otra);
-    await expect(otra).toHaveURL('/entrar');
-    await expect(otra.getByRole('alert')).toContainText('Esta sesión se ha cerrado desde otro');
+    await expect(otra).toHaveURL('/sesion-caducada');
+    await expect(seHaCerradoLaSesion(otra)).toBeVisible();
     await escribirContrasena(otra);
     await expect(otra.getByLabel('Código de 6 cifras')).toBeVisible();
     await otra.context().close();
@@ -114,8 +114,8 @@ prueba('cerrar todos los demás deja solo el actual', async ({ page, browser }) 
   await expect(accesos(page)).toContainText('Este dispositivo');
   await expect(page.getByRole('button', { name: 'Cerrar todos los demás' })).toBeHidden();
   await otra.reload();
-  await expect(otra).toHaveURL('/entrar');
-  await expect(otra.getByRole('alert')).toContainText('Esta sesión se ha cerrado desde otro');
+  await expect(otra).toHaveURL('/sesion-caducada');
+  await expect(seHaCerradoLaSesion(otra)).toBeVisible();
   await otra.context().close();
 });
 
@@ -134,7 +134,7 @@ prueba(
 
     await otra.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
-    await expect(otra.getByRole('alert')).toContainText('Esta sesión se ha cerrado desde otro');
+    await expect(seHaCerradoLaSesion(otra)).toBeVisible();
     await expect(accesos(otra)).toBeHidden();
     await otra.context().close();
   },
@@ -199,7 +199,7 @@ prueba(
     await revisar(page);
     await buzon.esperarAsunto('La contraseña de tu oficina ha cambiado');
     await otra.reload();
-    await expect(otra).toHaveURL('/entrar');
+    await expect(otra).toHaveURL('/sesion-caducada');
     await otra.context().close();
   },
 );

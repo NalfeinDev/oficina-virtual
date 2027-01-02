@@ -4,14 +4,21 @@ import { useFormularioDelCodigo } from '../entrar/useFormularioDelCodigo';
 
 interface PropiedadesVolverConElCodigo {
   alEntrar: () => void;
-  volverALaContrasena: (porqueHaCaducado: boolean) => void;
+  alGastarUnCodigo: () => void;
+  alCaducar: () => void;
+  alVolver: () => void;
 }
 
-export function VolverConElCodigo({ alEntrar, volverALaContrasena }: PropiedadesVolverConElCodigo) {
+export function VolverConElCodigo({
+  alEntrar,
+  alGastarUnCodigo,
+  alCaducar,
+  alVolver,
+}: PropiedadesVolverConElCodigo) {
   const formulario = useFormularioDelCodigo({
     irALaOficina: alEntrar,
-    contarQueHaUsadoUnCodigo: alEntrar,
-    avisarDeQueHaCaducado: () => volverALaContrasena(true),
+    contarQueHaUsadoUnCodigo: alGastarUnCodigo,
+    avisarDeQueHaCaducado: alCaducar,
   });
 
   return (
@@ -19,7 +26,7 @@ export function VolverConElCodigo({ alEntrar, volverALaContrasena }: Propiedades
       <p className="text-center text-lg leading-6 font-bold">
         {FRASES_DEL_CODIGO[formulario.medio]}
       </p>
-      <FormularioDelCodigo formulario={formulario} alVolver={() => volverALaContrasena(false)} />
+      <FormularioDelCodigo formulario={formulario} alVolver={alVolver} />
     </>
   );
 }

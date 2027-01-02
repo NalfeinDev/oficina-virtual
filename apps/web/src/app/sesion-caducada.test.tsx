@@ -320,29 +320,135 @@ describe('cuando no es ella, o la ha cerrado ella', () => {
     await waitFor(() => expect(oidos).toEqual(['ha-salido']));
     expect(document.body).not.toHaveTextContent(SESION.correo);
   });
+});
 
-  it('si la sesión se ha cerrado, va a la entrada y se explica, sin tarjeta', async () => {
+const UN_ACCESO = '/configuracion/accesos/0198f3a2-7c1e-7d3a-9b2f-4a5b6c7d8e9f';
+const seExplicaQueSeHaCerrado = () =>
+  screen.findByRole('heading', { level: 1, name: /^Esta sesión se ha cerrado desde otro sitio/ });
+
+async function entrarDeNuevo() {
+  await userEvent.type(screen.getByLabelText('Correo'), SESION.correo);
+  await userEvent.type(screen.getByLabelText('Contraseña'), `${CONTRASENA}{Enter}`);
+}
+
+describe('cuando la cierran desde otro dispositivo', () => {
+  it.each(['/gastos', '/configuracion', '/configuracion/codigos', UN_ACCESO])(
+    'abrir %s lleva a la pantalla de sesión caducada, y al entrar se queda ahí',
+    async (direccion) => {
+      simularSesion(fallarCon('SESION_CERRADA'));
+      const { enrutador } = pintarRutas(direccion);
+
+      expect(await seExplicaQueSeHaCerrado()).toBeVisible();
+      expect(enrutador.state.location.pathname).toBe('/sesion-caducada');
+      expect(screen.getByLabelText('Correo')).toHaveValue('');
+      dejarEntrar();
+      await entrarDeNuevo();
+
+      await waitFor(() => expect(enrutador.state.location.pathname).toBe(direccion));
+    },
+  );
+
+  it.each(['?volver=//malo.example', '?volver=/entrar', '?volver=/marketing'])(
+    'con %s, al entrar va a la oficina',
+    async (busqueda) => {
+      const { enrutador } = pintarRutas(`/sesion-caducada${busqueda}`);
+      await seExplicaQueSeHaCerrado();
+      dejarEntrar();
+      await entrarDeNuevo();
+
+      await waitFor(() => expect(enrutador.state.location.pathname).toBe('/'));
+    },
+  );
+
+  it('cualquier petición lleva también ahí, sin tarjeta encima', async () => {
     const { enrutador, clienteDeConsultas } = pintarRutas('/configuracion');
     await esperarALosAccesos(clienteDeConsultas);
     simularSesion(fallarCon('SESION_CERRADA'));
 
     act(() => void clienteDeConsultas.invalidateQueries());
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Esta sesión se ha cerrado desde otro sitio, al cambiar la contraseña o por varios fallos',
-    );
+    expect(await seExplicaQueSeHaCerrado()).toBeVisible();
     expect(enrutador.state.location).toMatchObject({
-      pathname: '/entrar',
+      pathname: '/sesion-caducada',
       search: '?volver=%2Fconfiguracion',
     });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('también se explica al abrir la oficina de nuevo', async () => {
-    simularSesion(fallarCon('SESION_CERRADA'));
-    pintarRutas('/');
+  it('si toca el código lo pide ahí mismo, y «Volver» enseña otra vez la contraseña', async () => {
+    simularEnvio('/entrar', responderCon({ siguiente: 'codigo' }));
+    simularEnvio('/codigo', () => {
+      simularSesion();
+      return responderVacio();
+    });
+    const { enrutador } = pintarRutas('/sesion-caducada?volver=/configuracion');
+    await seExplicaQueSeHaCerrado();
+    await entrarDeNuevo();
+    await userEvent.click(await screen.findByRole('button', { name: 'Volver' }));
+    await userEvent.type(await screen.findByLabelText('Contraseña'), `${CONTRASENA}{Enter}`);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Esta sesión se ha cerrado');
+    await userEvent.type(await screen.findByLabelText('Código de 6 cifras'), '123456');
+
+    await waitFor(() => expect(enrutador.state.location.pathname).toBe('/configuracion'));
+  });
+
+  it('con un código de recuperación dice cuántos quedan y después vuelve', async () => {
+    simularEnvio('/entrar', responderCon({ siguiente: 'codigo' }));
+    simularEnvio('/codigo', () => {
+      simularSesion();
+      return responderVacio();
+    });
+    const { enrutador } = pintarRutas('/sesion-caducada?volver=/configuracion');
+    await seExplicaQueSeHaCerrado();
+    await entrarDeNuevo();
+    await userEvent.click(await screen.findByRole('button', { name: 'No tengo el móvil' }));
+    await userEvent.type(screen.getByLabelText('Código de recuperación'), 'abcd-1234-wxyz{Enter}');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir a la oficina' }));
+
+    await waitFor(() => expect(enrutador.state.location.pathname).toBe('/configuracion'));
+  });
+
+  it('si el código tarda demasiado, vuelve a la contraseña y lo explica', async () => {
+    simularEnvio('/entrar', responderCon({ siguiente: 'codigo' }));
+    simularEnvio('/codigo', fallarCon('PASO_CADUCADO'));
+    const { enrutador } = pintarRutas('/sesion-caducada?volver=/gastos');
+    await seExplicaQueSeHaCerrado();
+    await entrarDeNuevo();
+
+    await userEvent.type(await screen.findByLabelText('Código de 6 cifras'), '123456');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ha pasado un rato');
+    expect(enrutador.state.location).toMatchObject({
+      pathname: '/sesion-caducada',
+      search: '?volver=/gastos',
+    });
+  });
+
+  it('si no puede entrar lo dice ahí mismo, y se puede recuperar la contraseña', async () => {
+    simularEnvio('/entrar', fallarCon('CREDENCIALES_NO_VALIDAS'));
+    pintarRutas('/sesion-caducada');
+    await seExplicaQueSeHaCerrado();
+
+    await entrarDeNuevo();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('CREDENCIALES_NO_VALIDAS');
+    expect(screen.getByRole('link', { name: 'He olvidado la contraseña' })).toHaveAttribute(
+      'href',
+      '/contrasena-olvidada',
+    );
+  });
+
+  it('si además pulsa «Cerrar sesión», ve la entrada normal', async () => {
+    const { enrutador } = pintarRutas('/configuracion');
+    const cerrar = await screen.findByRole('button', { name: 'Cerrar sesión' });
+    simularSesion(fallarCon('SESION_CERRADA'));
+    simularEnvio('/salir', fallarCon('SESION_CERRADA'));
+
+    await userEvent.click(cerrar);
+
+    expect(await screen.findByText('Tu oficina te espera')).toBeVisible();
+    expect(enrutador.state.location).toMatchObject({ pathname: '/entrar', search: '' });
   });
 });
 
@@ -379,8 +485,8 @@ describe('sin tocar nada', () => {
 
     volverALaPestana();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Esta sesión se ha cerrado');
-    expect(enrutador.state.location.pathname).toBe('/entrar');
+    expect(await seExplicaQueSeHaCerrado()).toBeVisible();
+    expect(enrutador.state.location.pathname).toBe('/sesion-caducada');
     await waitFor(() => expect(clienteDeConsultas.getQueryCache().getAll()).toEqual([]));
     expect(document.body).not.toHaveTextContent(SESION.correo);
   });

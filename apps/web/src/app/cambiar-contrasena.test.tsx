@@ -223,7 +223,7 @@ describe('el diálogo', () => {
     expect((await enElDialogo()).getByRole('button', { name: 'Confirmar' })).toBeEnabled();
   });
 
-  it('si la sesión ya no vale, va a entrar', async () => {
+  it('si la sesión ya no vale, va a la pantalla de sesión caducada', async () => {
     simularEnvio('/identificar-de-nuevo', () => {
       simularSesion(fallarCon('SESION_CERRADA'));
       return fallarCon('SESION_CERRADA')();
@@ -232,7 +232,7 @@ describe('el diálogo', () => {
 
     await identificarse();
 
-    await waitFor(() => expect(enrutador.state.location.pathname).toBe('/entrar'));
+    await waitFor(() => expect(enrutador.state.location.pathname).toBe('/sesion-caducada'));
   });
 });
 
@@ -332,7 +332,7 @@ describe('el cambio', () => {
     expect(await campoNuevo()).toHaveValue(NUEVA);
   });
 
-  it('si la sesión ya no vale, va a entrar', async () => {
+  it('si la sesión ya no vale, va a la pantalla de sesión caducada', async () => {
     simularCambio(() => {
       simularSesion(fallarCon('SESION_CERRADA'));
       return fallarCon('SESION_CERRADA')();
@@ -340,7 +340,7 @@ describe('el cambio', () => {
 
     const { enrutador } = await escribirLaNueva();
 
-    await waitFor(() => expect(enrutador.state.location.pathname).toBe('/entrar'));
+    await waitFor(() => expect(enrutador.state.location.pathname).toBe('/sesion-caducada'));
   });
 
   it('cancelar vuelve a Configuración', async () => {
