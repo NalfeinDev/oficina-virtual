@@ -1,8 +1,8 @@
+import { contarDiasEntre, leerDia } from './dias';
+
 const ZONA = 'Europe/Madrid';
-const MS_DE_UN_DIA = 24 * 60 * 60_000;
 const DIAS_QUE_SE_CUENTAN = 6;
 
-const PARTES_DEL_DIA = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA });
 const HORA = new Intl.DateTimeFormat('es-ES', {
   timeZone: ZONA,
   hour: 'numeric',
@@ -48,9 +48,5 @@ function redactarDia(fecha: Date, ahora: Date): string {
 }
 
 function contarDias(desde: Date, hasta: Date): number {
-  return (Date.parse(leerDia(hasta)) - Date.parse(leerDia(desde))) / MS_DE_UN_DIA;
-}
-
-function leerDia(fecha: Date): string {
-  return PARTES_DEL_DIA.format(fecha);
+  return contarDiasEntre(leerDia(desde), leerDia(hasta));
 }
