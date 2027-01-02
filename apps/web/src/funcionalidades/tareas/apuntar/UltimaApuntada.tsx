@@ -1,69 +1,78 @@
-import { useState } from 'react';
+import { type RefObject, useRef } from 'react';
 
-import { FICHAS_DE_DEPARTAMENTOS } from '../../../compartido/departamentos/departamentos';
 import type { Momento } from '../../../compartido/fechas/dias';
-import { redactarTramo } from '../../../compartido/fechas/horas';
-import { redactarDiaCorto } from '../../../compartido/fechas/redactar-dia';
+import { ponerArticulo } from '../../../compartido/fechas/horas';
 import { Button } from '../../../compartido/interfaz/button';
-import { AvisoDeChoque } from '../choques/AvisoDeChoque';
-import { buscarChoque } from '../choques/choques';
+import { preguntarPorElChoque } from '../contar-tarea';
+import { medirALoAnchoDelPanel } from '../mover/buscar-donde-pegarla';
+import { Cajita } from '../mover/Cajita';
 import type { Tarea } from '../tarea';
-import { useTareas } from '../tareas.consultas';
+import { contarLoApuntado } from './contar-lo-apuntado';
+import { useChoqueDeLaUltima } from './useChoqueDeLaUltima';
+
+const PEQUENIO =
+  'relative min-h-8 rounded-pequenio px-1 text-sm after:absolute after:-inset-y-2 after:inset-x-0';
 
 interface PropiedadesUltimaApuntada {
-  ultima: Tarea | undefined;
+  ultima: Tarea;
   ahora: Momento;
+  junto: RefObject<HTMLElement | null>;
   alDeshacer: (tarea: Tarea) => void;
   alCambiarLaHora: (tarea: Tarea, hora: string) => void;
+  alAcabar: () => void;
 }
 
 export function UltimaApuntada({
   ultima,
   ahora,
+  junto,
   alDeshacer,
   alCambiarLaHora,
+  alAcabar,
 }: PropiedadesUltimaApuntada) {
-  const tareas = useTareas();
-  const [aceptada, setAceptada] = useState<string>();
-  const choque =
-    ultima && ultima.id !== aceptada ? buscarChoque(tareas, ultima.id, ahora) : undefined;
+  const caja = useRef<HTMLDivElement>(null);
+  const { choque, dejarlaIgual } = useChoqueDeLaUltima(ultima, ahora);
+  const mejorHora = choque?.mejorHora;
 
   return (
-    <>
-      <div className="flex items-center justify-between gap-2 empty:hidden">
-        <output className="min-w-0 text-base leading-6">
-          {ultima && contar(ultima, ahora.dia)}
-        </output>
-        {ultima && (
+    <Cajita
+      ref={caja}
+      espera={choque !== undefined}
+      paso={`${ultima.id} ${ultima.hora}`}
+      buscarAncla={() => (junto.current ? medirALoAnchoDelPanel(junto.current) : new DOMRect())}
+      alCerrar={alAcabar}
+    >
+      <output className="leading-6 font-bold">{contarLoApuntado(ultima, ahora.dia)}</output>
+      {choque && (
+        <p role="alert" className="leading-6">
+          {preguntarPorElChoque(choque.con, mejorHora)}
+        </p>
+      )}
+      <div className="-mr-2 flex flex-wrap items-center">
+        {mejorHora && (
           <Button
-            variant="ligero"
-            size="accion"
-            className="-mr-4"
-            onClick={() => alDeshacer(ultima)}
+            variant="compacto"
+            size="opcion"
+            className={`${PEQUENIO} px-2`}
+            onClick={() => alCambiarLaHora(ultima, mejorHora)}
           >
-            Deshacer
+            A {ponerArticulo(mejorHora)}
           </Button>
         )}
+        {choque && (
+          <Button variant="ligero" size="enLista" className={PEQUENIO} onClick={dejarlaIgual}>
+            Dejarla
+          </Button>
+        )}
+        <Button
+          variant="ligero"
+          size="enLista"
+          className={`${PEQUENIO} first:-ml-1`}
+          onClick={() => alDeshacer(ultima)}
+        >
+          Deshacer
+        </Button>
       </div>
-      {ultima && choque && (
-        <AvisoDeChoque
-          choque={choque}
-          tarea={ultima}
-          hoy={ahora.dia}
-          alDejarla={() => setAceptada(ultima.id)}
-          alCambiarLaHora={(hora) => alCambiarLaHora(ultima, hora)}
-        />
-      )}
-    </>
+    </Cajita>
   );
-}
-
-function contar({ departamento, dia, hora, duracion }: Tarea, hoy: string): string {
-  const cuando = [
-    dia ? redactarDiaCorto(dia, hoy) : 'Algún día',
-    hora && redactarTramo(hora, duracion),
-  ]
-    .filter(Boolean)
-    .join(', ');
-  return `Apuntado con ${FICHAS_DE_DEPARTAMENTOS[departamento].avatar}. ${cuando}.`;
 }

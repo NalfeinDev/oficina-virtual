@@ -83,6 +83,7 @@ export function OficinaEn3D({
       <div
         className={cn(
           'sobre-cristal absolute bottom-margen left-margen flex gap-2 transition-[translate] duration-900 ease-camara motion-reduce:transition-none',
+          !elegido && 'max-[65rem]:bottom-22',
           elegido && 'max-lateral:-translate-y-[calc(var(--spacing-alto-panel)+1rem)]',
         )}
       >

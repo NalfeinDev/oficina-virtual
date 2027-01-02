@@ -1,5 +1,5 @@
 import { NOMBRE_APLICACION } from '@oficina/contratos/comun/nombre-aplicacion';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
 import { PanelDeDepartamento } from '../departamentos/PanelDeDepartamento';
 import { AvisoDeConexion } from '../funcionalidades/conexion/AvisoDeConexion';
@@ -12,7 +12,6 @@ import { useDepartamentoDeLaDireccion } from './useDepartamentoDeLaDireccion';
 
 export function PaginaOficina() {
   const { elegido, claveDelViaje, elegir, existe } = useDepartamentoDeLaDireccion();
-  const [estaApuntando, setEstaApuntando] = useState(false);
   useEffect(() => esperarAQueAcabeLaCarga(adelantarLoHabitual), []);
   if (!existe) return <PaginaQueNoExiste />;
 
@@ -20,16 +19,8 @@ export function PaginaOficina() {
     <main>
       <h1 className="sr-only">{NOMBRE_APLICACION}</h1>
       <OficinaVista elegido={elegido} claveDelViaje={claveDelViaje} alElegir={elegir} />
-      <ApuntarRapido
-        estaAbierto={estaApuntando}
-        hayPanel={elegido !== undefined}
-        alAbrirOCerrar={setEstaApuntando}
-      />
-      <PanelDeDepartamento
-        elegido={elegido}
-        alApuntar={() => setEstaApuntando(true)}
-        alCerrar={() => elegir(undefined)}
-      />
+      <ApuntarRapido hayPanel={elegido !== undefined} />
+      <PanelDeDepartamento elegido={elegido} alCerrar={() => elegir(undefined)} />
       <AvisoDeConexion />
       <FundidoDesdeLaOscuridad />
     </main>

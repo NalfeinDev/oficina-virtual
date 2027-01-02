@@ -1,4 +1,7 @@
+import { cn } from 'cn';
+
 import { Button } from '../../compartido/interfaz/button';
+import { FLOTA } from '../../compartido/interfaz/flota';
 
 export const ID_DE_LA_AYUDA = 'teclas-de-la-oficina';
 
@@ -7,6 +10,7 @@ const TECLAS = [
   ['+ y −', 'Acercar y alejar'],
   ['Mayús + ← o →', 'Girar'],
   ['Inicio o Esc', 'Ver toda la oficina'],
+  ['N', 'Apuntar algo, desde cualquier sitio'],
 ] as const;
 
 export function AyudaDeTeclas() {
@@ -18,7 +22,10 @@ export function AyudaDeTeclas() {
       <div
         id={ID_DE_LA_AYUDA}
         popover="auto"
-        className="fixed top-auto right-auto bottom-18 left-margen rounded-base bg-superficie max-w-[calc(100vw-2rem)] p-6 text-base text-tinta shadow-superficie"
+        className={cn(
+          FLOTA,
+          'fixed top-auto right-auto bottom-18 left-margen max-w-[calc(100vw-2rem)] p-6 max-[65rem]:bottom-40',
+        )}
       >
         <p className="mb-2">Con la oficina seleccionada (clic o tabulador):</p>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">

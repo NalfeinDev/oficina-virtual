@@ -1,16 +1,16 @@
-import type { ComponentProps } from 'react';
+import type { Ref } from 'react';
 
 import { MarcoDelCampo } from '../../../compartido/formularios/MarcoDelCampo';
 
 const LARGO_MAXIMO = 200;
 
-interface PropiedadesLineaDeApuntar extends Pick<
-  ComponentProps<'input'>,
-  'ref' | 'value' | 'className'
-> {
+interface PropiedadesLineaDeApuntar {
+  ref: Ref<HTMLInputElement>;
   etiqueta: string;
   ejemplo: string;
+  value: string;
   faltaElTexto: boolean;
+  onClick?: () => void;
   alEscribir: (frase: string) => void;
 }
 
@@ -30,13 +30,13 @@ export function LineaDeApuntar({
         <input
           {...enlaces}
           {...campo}
-          data-foco-inicial
-          placeholder={`Por ejemplo: ${ejemplo}`}
+          data-slot="linea-de-apuntar"
+          placeholder={ejemplo}
           maxLength={LARGO_MAXIMO}
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="done"
-          className="min-h-toque w-full bg-transparent text-xl outline-none placeholder:text-lg placeholder:text-tinta-suave"
+          className="-my-4 h-14 w-full min-w-0 bg-transparent text-lg outline-none placeholder:text-ejemplo"
           onChange={({ target }) => alEscribir(target.value)}
         />
       )}

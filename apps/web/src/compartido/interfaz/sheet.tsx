@@ -17,7 +17,7 @@ export function SheetContent({ className, ...props }: SheetPrimitive.Popup.Props
         className={cn(
           'fixed z-50 flex flex-col overflow-hidden bg-superficie text-tinta shadow-superficie outline-tinta transition-[translate,opacity] duration-900 ease-camara focus-visible:outline-3 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none',
           'inset-0 data-ending-style:translate-y-full data-starting-style:translate-y-full',
-          'lateral:top-margen lateral:right-margen lateral:bottom-auto lateral:left-auto lateral:rounded-base lateral:max-h-[calc(100dvh-2rem)] lateral:data-ending-style:translate-x-full lateral:data-ending-style:translate-y-0 lateral:data-starting-style:translate-x-full lateral:data-starting-style:translate-y-0',
+          'lateral:top-margen lateral:right-margen lateral:bottom-margen lateral:left-auto lateral:rounded-base lateral:data-ending-style:translate-x-full lateral:data-ending-style:translate-y-0 lateral:data-starting-style:translate-x-full lateral:data-starting-style:translate-y-0',
           className,
         )}
         {...props}

@@ -1,47 +1,36 @@
-import { pedirElLunesQueViene, sumarDias } from '../../../compartido/fechas/dias';
-import type { Correcciones } from '../datos/corregir';
-import { ElegirHoras } from '../horas/ElegirHoras';
+import { sumarDias } from '../../../compartido/fechas/dias';
 import { MesPequenio } from '../mes/MesPequenio';
-import type { Cuando } from '../tarea';
-import { Opcion, Opciones } from './Opciones';
+import { Opciones } from './Opciones';
 
 interface PropiedadesElegirDia {
-  actual: Cuando;
+  elegido: string | undefined;
   hoy: string;
-  alElegirDia: (dia: string | undefined) => void;
-  alElegirHoras: (cambio: Correcciones) => void;
+  alElegir: (dia: string | undefined) => void;
 }
 
-export function ElegirDia({ actual, hoy, alElegirDia, alElegirHoras }: PropiedadesElegirDia) {
-  const { dia, hora, duracion } = actual;
+export function ElegirDia({ elegido, hoy, alElegir }: PropiedadesElegirDia) {
   const accesos = [
     ['Hoy', hoy],
     ['Mañana', sumarDias(hoy, 1)],
-    ['La semana que viene', pedirElLunesQueViene(hoy)],
+    ['Algún día', undefined],
   ] as const;
 
   return (
     <div className="flex flex-col gap-2">
       <Opciones etiqueta="Día">
-        {accesos.map(([nombre, opcion]) => (
-          <Opcion
+        {accesos.map(([nombre, dia]) => (
+          <button
             key={nombre}
-            estaElegida={dia === opcion}
-            className="grow px-2"
-            alPulsar={() => alElegirDia(opcion)}
+            type="button"
+            aria-pressed={elegido === dia}
+            className="relative min-h-8 cursor-pointer rounded-minimo bg-principal/15 px-2 text-base font-medium text-tinta outline-principal transition-colors after:absolute after:-inset-x-1 after:-inset-y-2 hover:bg-principal/25 focus-visible:outline-3 focus-visible:outline-offset-2 aria-pressed:bg-principal aria-pressed:text-superficie motion-reduce:transition-none"
+            onClick={() => alElegir(dia)}
           >
             {nombre}
-          </Opcion>
+          </button>
         ))}
       </Opciones>
-      <MesPequenio elegido={dia} hoy={hoy} alElegir={alElegirDia} />
-      <Opciones etiqueta="Sin día">
-        <Opcion estaElegida={!dia} alPulsar={() => alElegirDia(undefined)}>
-          Algún día
-        </Opcion>
-      </Opciones>
-      <hr className="my-2 border-borde-campo/30" />
-      <ElegirHoras hora={hora} duracion={duracion} alElegir={alElegirHoras} />
+      <MesPequenio elegido={elegido} hoy={hoy} alElegir={alElegir} />
     </div>
   );
 }

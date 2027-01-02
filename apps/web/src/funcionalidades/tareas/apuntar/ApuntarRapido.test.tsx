@@ -1,66 +1,68 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buscarRetratos } from '../../../pruebas/buscar-retratos';
-import { ConConsultas } from '../../../pruebas/con-consultas';
-import { PanelDeTareas } from '../PanelDeTareas';
+import { ConTareas, MEDIODIA } from '../../../pruebas/tareas-de-prueba';
+import { MS_DEL_AVISO } from '../mover/AvisoDeMover';
 import { ApuntarRapido } from './ApuntarRapido';
-
-vi.mock(import('../datos/inventadas'), () => ({ crearTareasInventadas: () => [] }));
+import { PREGUNTA } from './barra';
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-02T11:00:00Z') });
+  vi.useFakeTimers({ toFake: ['Date'], now: MEDIODIA });
 });
 afterEach(() => {
   vi.useRealTimers();
 });
 
-function Oficina() {
-  const [estaAbierto, setEstaAbierto] = useState(false);
+function Oficina({ hayPanel = false }) {
   return (
     <MemoryRouter>
-      <ConConsultas>
+      <ConTareas>
         <input aria-label="Otro campo" />
-        <ApuntarRapido estaAbierto={estaAbierto} hayPanel={false} alAbrirOCerrar={setEstaAbierto} />
-        <PanelDeTareas departamento="coordinacion" alApuntar={() => setEstaAbierto(true)} />
-      </ConConsultas>
+        <ApuntarRapido hayPanel={hayPanel} />
+      </ConTareas>
     </MemoryRouter>
   );
 }
 
+const buscarReposo = () => screen.getByRole('button', { name: PREGUNTA });
 const buscarCampo = () => screen.getByRole('textbox', { name: 'Qué hay que hacer y cuándo' });
-const buscarGlobo = () => within(screen.getByRole('dialog', { name: 'Apuntar' }));
+const buscarBarra = () => {
+  const barra = document.querySelector<HTMLElement>('[data-slot="barra"]');
+  if (!barra) throw new Error('No está la barra');
+  return barra;
+};
 const buscarPieza = (nombre: string) =>
   screen.getByRole('button', { name: new RegExp(`^${nombre}: `) });
 const leerPiezas = () =>
   ['Con', 'Día', 'Hora', 'Repetir'].map((nombre) =>
     buscarPieza(nombre).getAttribute('aria-label')?.replace(`${nombre}: `, ''),
   );
+const buscarDescripcion = () => screen.getByRole('textbox', { name: 'Descripción' });
 
 async function abrirYEscribir(frase = '') {
   const usuaria = userEvent.setup();
   render(<Oficina />);
-  await usuaria.click(screen.getByRole('button', { name: 'Apuntar' }));
+  await usuaria.click(buscarReposo());
   await waitFor(() => expect(buscarCampo()).toHaveFocus());
   if (frase) await usuaria.keyboard(frase);
   return usuaria;
 }
 
 describe('mientras escribe', () => {
-  it('enseña lo que ha entendido y la cara del agente', async () => {
+  it('enseña lo que ha entendido, con la cara de su agente', async () => {
     await abrirYEscribir('dentista el martes a las 5');
 
-    expect(leerPiezas()).toEqual(['Emma', 'Mar 5 ene', '17:00', 'Una vez']);
-    expect(buscarRetratos(screen.getByRole('dialog'))).toEqual(['emma']);
+    expect(leerPiezas()).toEqual(['Emma', 'Mar 5 ene', '17:00', 'Una sola vez.']);
+    expect(buscarRetratos(buscarPieza('Con'))).toEqual(['emma']);
   });
 
-  it('sin escribir nada es de Kiro y no tiene día', async () => {
+  it('sin escribir nada es de Kiro y para hoy', async () => {
     await abrirYEscribir();
 
-    expect(leerPiezas()).toEqual(['Kiro', 'Algún día', 'Sin hora', 'Una vez']);
+    expect(leerPiezas()).toEqual(['Kiro', 'Hoy', 'Sin hora', 'Una sola vez.']);
   });
 
   it('no deja que el navegador mande el texto a su corrector', async () => {
@@ -68,80 +70,98 @@ describe('mientras escribe', () => {
 
     expect(buscarCampo()).toHaveAttribute('spellcheck', 'false');
   });
-});
 
-async function corregir(pieza: string, opcion: string) {
-  const usuaria = await abrirYEscribir('dentista el martes a las 5');
-  await usuaria.click(buscarPieza(pieza));
-  await usuaria.click(buscarGlobo().getByRole('button', { name: opcion }));
-  expect(buscarPieza(pieza)).toHaveFocus();
-  expect(buscarPieza(pieza)).toHaveAttribute('aria-expanded', 'false');
-}
+  it('el ejemplo se distingue de algo escrito', async () => {
+    await abrirYEscribir();
+    expect(buscarCampo()).toHaveAttribute('placeholder', 'Por ejemplo: dentista a las 5');
+  });
+});
 
 describe('se corrige con un toque', () => {
   it.each([
-    ['Con', 'Leo, Gastos y ahorro', ['Leo', 'Mar 5 ene', '17:00', 'Una vez']],
-    ['Día', 'Mañana', ['Emma', 'Mañana', '17:00', 'Una vez']],
-    ['Día', 'Algún día', ['Emma', 'Algún día', 'Sin hora', 'Una vez']],
-    ['Repetir', 'Cada semana', ['Emma', 'Mar 5 ene', '17:00', 'Cada semana']],
+    ['Con', 'Leo, Gastos y ahorro', ['Leo', 'Mar 5 ene', '17:00', 'Una sola vez.']],
+    ['Día', 'Mañana', ['Emma', 'Mañana', '17:00', 'Una sola vez.']],
+    ['Día', 'Algún día', ['Emma', 'Algún día', 'Sin hora', 'Una sola vez.']],
+    ['Hora', 'Quitar la hora', ['Emma', 'Mar 5 ene', 'Sin hora', 'Una sola vez.']],
   ])('%s → %s', async (pieza, opcion, quedan) => {
-    await corregir(pieza, opcion);
+    const usuaria = await abrirYEscribir('dentista el martes a las 5');
+    await usuaria.click(buscarPieza(pieza));
+    await usuaria.click(screen.getByRole('button', { name: opcion }));
 
     expect(leerPiezas()).toEqual(quedan);
+    expect(buscarPieza(pieza)).toHaveFocus();
   });
 
-  it('se puede elegir otro día y otra hora', async () => {
+  it('otra hora se escribe, y al volver se ve en su etiqueta', async () => {
     const usuaria = await abrirYEscribir('dentista');
     await usuaria.click(buscarPieza('Hora'));
+    await usuaria.click(screen.getByRole('button', { name: 'Otra' }));
     await usuaria.type(screen.getByRole('combobox', { name: 'Inicio' }), '1815{Enter}');
-    expect(leerPiezas()).toEqual(['Emma', 'Hoy', '18:15', 'Una vez']);
+    expect(leerPiezas()).toEqual(['Emma', 'Hoy', '18:15', 'Una sola vez.']);
+  });
 
+  it('el día también se elige en el mes', async () => {
+    const usuaria = await abrirYEscribir('dentista');
     await usuaria.click(buscarPieza('Día'));
     await usuaria.click(screen.getByRole('button', { name: 'Mes siguiente' }));
     await usuaria.click(screen.getByRole('gridcell', { name: /^Lunes 1 de febrero/ }));
-    expect(leerPiezas()).toEqual(['Emma', 'Lun 1 feb', '18:15', 'Una vez']);
-
-    await usuaria.click(buscarPieza('Día'));
-    await usuaria.click(buscarGlobo().getByRole('button', { name: 'Algún día' }));
-    expect(leerPiezas()).toEqual(['Emma', 'Algún día', 'Sin hora', 'Una vez']);
+    expect(leerPiezas()).toEqual(['Emma', 'Lun 1 feb', 'Sin hora', 'Una sola vez.']);
   });
 
-  it('el fin se elige de la lista, con su duración, y se mueve con el inicio', async () => {
+  it('el fin se pone con la duración o de la lista, y se mueve con el inicio', async () => {
     const usuaria = await abrirYEscribir('dentista mañana a las 5');
     await usuaria.click(buscarPieza('Hora'));
-    const fin = screen.getByRole('combobox', { name: 'Fin' });
-    await usuaria.click(fin);
-    await usuaria.click(screen.getByRole('option', { name: '18:00 (1 h)' }));
-    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 17:00 a 18:00');
-
-    const inicio = screen.getByRole('combobox', { name: 'Inicio' });
-    await usuaria.clear(inicio);
-    await usuaria.type(inicio, '19');
-    await usuaria.tab();
-    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 19:00 a 20:00');
+    await usuaria.click(screen.getByRole('button', { name: '¿Hasta qué hora?' }));
+    await usuaria.click(screen.getByRole('option', { name: '18:00' }));
+    expect(screen.getByRole('button', { name: 'Fin: 18:00' })).toBeVisible();
 
     await usuaria.click(screen.getByRole('button', { name: '1 h' }));
-    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 19:00');
+    expect(screen.queryByRole('button', { name: /^Fin/ })).toBeNull();
     await usuaria.click(screen.getByRole('button', { name: '30 min' }));
+    await usuaria.click(screen.getByRole('button', { name: 'Inicio: 17:00' }));
+    const inicio = screen.getByRole('combobox', { name: 'Inicio' });
+    await usuaria.clear(inicio);
+    await usuaria.type(inicio, '19{Enter}');
     expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 19:00 a 19:30');
-    await usuaria.click(screen.getByRole('button', { name: 'Sin hora' }));
-    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: Sin hora');
-    expect(fin).toBeDisabled();
   });
 
   it.each([
-    ['Inicio', 'a ratos', 'Escríbela así: 17:30.'],
-    ['Fin', '16:00', 'Tiene que ser después de las 17:00.'],
-    ['Fin', '17:00', 'Tiene que ser después de las 17:00.'],
-  ])('en %s, «%s» no vale y lo explica', async (campo, escrito, error) => {
+    ['Inicio: 17:00', 'a ratos', 'Escríbela así: 17:30.'],
+    ['Fin: 18:00', '16:00', 'Tiene que ser después de las 17:00.'],
+    ['Fin: 18:00', 'a ratos', 'Escríbela así: 17:30.'],
+  ])('en «%s», «%s» no vale y lo explica', async (cual, escrito, error) => {
     const usuaria = await abrirYEscribir('dentista mañana de 5 a 6');
     await usuaria.click(buscarPieza('Hora'));
-    const entrada = screen.getByRole('combobox', { name: campo });
-    await usuaria.clear(entrada);
-    await usuaria.type(entrada, `${escrito}{Enter}`);
-
+    await usuaria.click(screen.getByRole('button', { name: cual }));
+    const campo = screen.getByRole('combobox');
+    await usuaria.clear(campo);
+    await usuaria.type(campo, `${escrito}{Enter}`);
     expect(screen.getByText(error)).toBeVisible();
+
+    await usuaria.keyboard('{Escape}{Escape}');
     expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 17:00 a 18:00');
+  });
+
+  it('el fin también se escribe; y vaciar el inicio no cambia nada', async () => {
+    const usuaria = await abrirYEscribir('dentista mañana a la 1');
+    await usuaria.click(buscarPieza('Hora'));
+    await usuaria.click(screen.getByRole('button', { name: '¿Hasta qué hora?' }));
+    await usuaria.type(screen.getByRole('combobox', { name: 'Fin' }), '14:15{Enter}');
+    expect(screen.getByRole('button', { name: 'Fin: 14:15' })).toBeVisible();
+
+    await usuaria.click(screen.getByRole('button', { name: 'Inicio: 13:00' }));
+    await usuaria.clear(screen.getByRole('combobox', { name: 'Inicio' }));
+    await usuaria.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: 'Inicio: 13:00' })).toBeVisible();
+  });
+
+  it('al vaciar el fin, se quita', async () => {
+    const usuaria = await abrirYEscribir('dentista mañana de 5 a 6');
+    await usuaria.click(buscarPieza('Hora'));
+    await usuaria.click(screen.getByRole('button', { name: 'Fin: 18:00' }));
+    await usuaria.clear(screen.getByRole('combobox', { name: 'Fin' }));
+    await usuaria.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: '¿Hasta qué hora?' })).toBeVisible();
   });
 
   it.each([
@@ -150,80 +170,109 @@ describe('se corrige con un toque', () => {
   ])('si escribe una hora de madrugada, pregunta: %s', async (respuesta, hora) => {
     const usuaria = await abrirYEscribir('dentista mañana a las 10');
     await usuaria.click(buscarPieza('Hora'));
+    await usuaria.click(screen.getByRole('button', { name: 'Inicio: 10:00' }));
     const inicio = screen.getByRole('combobox', { name: 'Inicio' });
     await usuaria.clear(inicio);
     await usuaria.type(inicio, '5{Enter}');
     expect(screen.getByText('¿De la mañana o de la tarde?')).toBeVisible();
-    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 10:00');
 
     await usuaria.click(screen.getByRole('button', { name: respuesta }));
     expect(buscarPieza('Hora')).toHaveAccessibleName(`Hora: ${hora}`);
-    expect(screen.queryByText('¿De la mañana o de la tarde?')).toBeNull();
   });
 
-  it('al vaciar el inicio, se queda sin hora; con Esc, como estaba', async () => {
-    const usuaria = await abrirYEscribir('dentista mañana a las 10');
-    await usuaria.click(buscarPieza('Hora'));
-    const inicio = screen.getByRole('combobox', { name: 'Inicio' });
-    await usuaria.type(inicio, '{Backspace}{Escape}{Escape}');
-    expect(inicio).toHaveValue('10:00');
-    await usuaria.clear(inicio);
-    await usuaria.tab();
-    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: Sin hora');
-  });
-
-  it('al vaciar el fin, se quita', async () => {
-    const usuaria = await abrirYEscribir('dentista mañana de 5 a 6');
-    await usuaria.click(buscarPieza('Hora'));
-    await usuaria.clear(screen.getByRole('combobox', { name: 'Fin' }));
-    await usuaria.tab();
-
-    expect(buscarPieza('Hora')).toHaveAccessibleName('Hora: 17:00');
-  });
-
-  it('lo que se repite puede volver a ser una vez', async () => {
-    const usuaria = await abrirYEscribir('regar cada semana');
+  it('cada cuánto se repite, qué días y hasta cuándo', async () => {
+    const usuaria = await abrirYEscribir('regar');
     await usuaria.click(buscarPieza('Repetir'));
-    await usuaria.click(screen.getByRole('button', { name: 'Una vez' }));
+    await usuaria.click(screen.getByRole('button', { name: 'Semana' }));
+    await usuaria.click(screen.getByRole('button', { name: 'lunes' }));
+    expect(screen.getByText('Todos los lunes y sábados')).toBeVisible();
+    await usuaria.click(screen.getByRole('button', { name: 'sábados' }));
+    await usuaria.click(screen.getByRole('button', { name: 'lunes' }));
+    expect(screen.getByText('Todos los lunes')).toBeVisible();
 
-    expect(leerPiezas()).toEqual(['Vera', 'Hoy', 'Sin hora', 'Una vez']);
+    await usuaria.click(screen.getByRole('button', { name: /^Hasta/ }));
+    await usuaria.click(screen.getByRole('gridcell', { name: /^Domingo 31 de enero/ }));
+    expect(screen.getByText('Todos los lunes, hasta el 31 de enero')).toBeVisible();
+    await usuaria.click(screen.getByRole('button', { name: /^Hasta/ }));
+    await usuaria.click(screen.getByRole('button', { name: 'Sin fin' }));
+    expect(screen.getByText('Todos los lunes')).toBeVisible();
+
+    await usuaria.click(screen.getByRole('button', { name: 'Mes' }));
+    await usuaria.click(screen.getByRole('button', { name: 'El primer lunes' }));
+    expect(screen.getByText('El primer lunes de cada mes')).toBeVisible();
+    await usuaria.click(screen.getByRole('button', { name: 'No' }));
+    expect(screen.getByText('Una sola vez.')).toBeVisible();
   });
 
-  it('una pieza se cierra al volver a tocarla', async () => {
-    const usuaria = await abrirYEscribir();
+  it('Esc en un selector vuelve a las etiquetas, sin cerrar la barra', async () => {
+    const usuaria = await abrirYEscribir('regar');
     await usuaria.click(buscarPieza('Con'));
-    expect(screen.getByRole('group', { name: 'Con quién' })).toBeVisible();
-
-    await usuaria.click(buscarPieza('Con'));
-    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Día: / })).toBeNull();
+    await usuaria.keyboard('{Escape}');
+    expect(buscarPieza('Con')).toHaveFocus();
+    expect(buscarBarra()).toHaveAttribute('data-abierta');
   });
 });
+
+function dejarPasarElAviso() {
+  act(() => {
+    vi.advanceTimersByTime(MS_DEL_AVISO);
+  });
+}
 
 describe('al dar a Enter', () => {
   it('la apunta, lo dice y queda listo para otra', async () => {
     const usuaria = await abrirYEscribir('regar las plantas hoy');
-    await usuaria.click(buscarPieza('Con'));
+    await usuaria.type(buscarDescripcion(), 'Poca agua{Enter}y sol');
+    expect(buscarDescripcion()).toHaveValue('Poca agua\ny sol');
     await usuaria.type(buscarCampo(), '{Enter}');
 
-    expect(screen.getByText('Apuntado con Vera. Hoy.')).toBeVisible();
-    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.getByText('Apuntado para hoy, con Vera')).toBeVisible();
     expect(buscarCampo()).toHaveValue('');
+    expect(buscarDescripcion()).toHaveValue('');
     expect(buscarCampo()).toHaveFocus();
 
-    await usuaria.keyboard('pensar en el verano{Enter}');
-    expect(screen.getByText('Apuntado con Kiro. Algún día.')).toBeVisible();
-
-    await usuaria.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(screen.getByRole('button', { name: /^Hecha: Regar las plantas/ })).toBeVisible();
+    await usuaria.keyboard('pensar en el verano algún día{Enter}');
+    expect(screen.getByText('Apuntado para algún día, con Kiro')).toBeVisible();
   });
 
   it('se puede deshacer', async () => {
     const usuaria = await abrirYEscribir('regar las plantas hoy{Enter}');
-
     await usuaria.click(screen.getByRole('button', { name: 'Deshacer' }));
-    await usuaria.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByText(/^Apuntado/)).toBeNull();
+  });
 
-    expect(screen.queryByRole('button', { name: /^Hecha/ })).toBeNull();
+  it('también con el botón', async () => {
+    const usuaria = await abrirYEscribir('regar las plantas hoy');
+    await usuaria.click(screen.getByRole('button', { name: 'Apuntar' }));
+    expect(screen.getByText('Apuntado para hoy, con Vera')).toBeVisible();
+  });
+
+  it('el aviso espera mientras se mira, y después se va solo', async () => {
+    await abrirYEscribir('regar hoy');
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Apuntar' }));
+    const deshacer = screen.getByRole('button', { name: 'Deshacer' });
+
+    fireEvent.pointerEnter(deshacer);
+    fireEvent.focus(deshacer);
+    dejarPasarElAviso();
+    expect(screen.getByText(/^Apuntado/)).toBeVisible();
+
+    fireEvent.blur(deshacer);
+    fireEvent.pointerEnter(deshacer);
+    fireEvent.pointerLeave(deshacer);
+    dejarPasarElAviso();
+    expect(screen.queryByText(/^Apuntado/)).toBeNull();
+  });
+
+  it('si choca con otra, lo dice ahí mismo y propone otra hora', async () => {
+    const usuaria = await abrirYEscribir('regar de 17:00 a 18:00{Enter}');
+    await usuaria.keyboard('barrer de 17:30 a 18:30{Enter}');
+    expect(screen.getByRole('alert')).toHaveTextContent('De 17:00 a 18:00 ya tienes «Regar».');
+
+    await usuaria.click(screen.getByRole('button', { name: 'Mejor a las 18:00' }));
+    expect(screen.getByText('Apuntado para hoy, con Vera')).toBeVisible();
   });
 
   it('si solo hay fecha, pide el texto sin borrar lo escrito', async () => {
@@ -248,46 +297,46 @@ describe('al dar a Enter', () => {
   });
 });
 
-const buscarDialogo = () => screen.queryByRole('dialog');
+describe('abrir y cerrar', () => {
+  it('con el teclado del móvil a la vista, se pone encima', async () => {
+    const visible = Object.assign(new EventTarget(), { scale: 1, height: 500, offsetTop: 0 });
+    vi.stubGlobal('visualViewport', visible);
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
+    await abrirYEscribir();
+    expect(buscarBarra().parentElement).toHaveStyle({ bottom: '308px' });
+    vi.restoreAllMocks();
+  });
 
-const buscarDescripcion = () => screen.getByRole('textbox', { name: 'Descripción' });
+  it('se encoge con Esc y conserva lo escrito', async () => {
+    const usuaria = await abrirYEscribir('regar');
+    await usuaria.keyboard('{Escape}');
+    expect(buscarBarra()).not.toHaveAttribute('data-abierta');
+    expect(buscarCampo()).toHaveValue('regar');
 
-describe('la descripción', () => {
-  it('es opcional, salta de línea con Enter y se guarda con la tarea', async () => {
-    const usuaria = await abrirYEscribir('regar las plantas hoy');
-    expect(buscarDescripcion()).toHaveAttribute('maxlength', '500');
-    await usuaria.type(buscarDescripcion(), 'Poca agua{Enter}y sol');
-    expect(buscarDescripcion()).toHaveValue('Poca agua\ny sol');
+    await usuaria.click(buscarCampo());
+    expect(buscarBarra()).toHaveAttribute('data-abierta');
+  });
+
+  it('se encoge al pulsar fuera, pero no en lo suyo', async () => {
+    const usuaria = await abrirYEscribir('regar');
+    await usuaria.click(buscarDescripcion());
+    expect(buscarBarra()).toHaveAttribute('data-abierta');
+    await usuaria.click(screen.getByLabelText('Otro campo'));
+    expect(buscarBarra()).not.toHaveAttribute('data-abierta');
 
     await usuaria.type(buscarCampo(), '{Enter}');
-    expect(buscarDescripcion()).toHaveValue('');
-    await usuaria.click(screen.getByRole('button', { name: 'Cerrar' }));
-    expect(screen.getByText('Poca agua')).toBeVisible();
+    expect(buscarBarra()).toHaveAttribute('data-abierta');
   });
 
-  it('también se puede apuntar con el botón', async () => {
-    const usuaria = await abrirYEscribir('regar las plantas hoy');
-    await usuaria.click(buscarGlobo().getByRole('button', { name: 'Apuntar' }));
-    expect(screen.getByText('Apuntado con Vera. Hoy.')).toBeVisible();
+  it('con un panel abierto no estorba', async () => {
+    const usuaria = userEvent.setup();
+    const { rerender } = render(<Oficina />);
+    await usuaria.click(buscarReposo());
+    await waitFor(() => expect(buscarCampo()).toHaveFocus());
+    rerender(<Oficina hayPanel />);
+    expect(buscarBarra()).not.toHaveAttribute('data-abierta');
+    expect(buscarBarra().parentElement).toHaveClass('hidden');
   });
-});
-
-it('el ejemplo se distingue de algo escrito', async () => {
-  await abrirYEscribir();
-  expect(buscarCampo()).toHaveAttribute('placeholder', 'Por ejemplo: dentista mañana a las 5');
-});
-
-it('se cierra con Esc o volviendo a pulsar el botón, sin perder lo escrito', async () => {
-  const usuaria = await abrirYEscribir('regar');
-  await usuaria.keyboard('{Escape}');
-  await waitFor(() => expect(buscarDialogo()).toBeNull());
-  const boton = screen.getByRole('button', { name: 'Apuntar' });
-  await waitFor(() => expect(boton).toHaveFocus());
-
-  await usuaria.click(boton);
-  expect(buscarCampo()).toHaveValue('regar');
-  await usuaria.click(boton);
-  await waitFor(() => expect(buscarDialogo()).toBeNull());
 });
 
 describe('la tecla N', () => {
@@ -301,13 +350,15 @@ describe('la tecla N', () => {
     expect(buscarCampo()).toHaveValue('n');
   });
 
-  it('no hace nada mientras se escribe ni con Control', async () => {
-    render(<Oficina />);
+  it('no hace nada mientras se escribe, con Control ni con un panel abierto', async () => {
+    const { rerender } = render(<Oficina />);
     await userEvent.type(screen.getByLabelText('Otro campo'), 'n');
-    expect(buscarDialogo()).toBeNull();
-
     screen.getByLabelText('Otro campo').blur();
     await userEvent.keyboard('{Control>}n{/Control}m');
-    expect(buscarDialogo()).toBeNull();
+    expect(buscarReposo()).toBeVisible();
+
+    rerender(<Oficina hayPanel />);
+    await userEvent.keyboard('n');
+    expect(screen.queryByRole('textbox', { name: 'Qué hay que hacer y cuándo' })).toBeNull();
   });
 });

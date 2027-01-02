@@ -1,39 +1,29 @@
 import { Suspense, useState } from 'react';
 
-import { GloboDeApuntarAparte } from '../aparte';
-import { BotonDeApuntar } from './BotonDeApuntar';
+import { BarraAparte } from '../aparte';
+import { BarraEnReposo } from './BarraEnReposo';
 import { useTeclaDeApuntar } from './useTeclaDeApuntar';
 
-interface PropiedadesApuntarRapido {
-  estaAbierto: boolean;
-  hayPanel: boolean;
-  alAbrirOCerrar: (estaAbierto: boolean) => void;
-}
-
-export function ApuntarRapido({ estaAbierto, hayPanel, alAbrirOCerrar }: PropiedadesApuntarRapido) {
-  const [boton, setBoton] = useState<HTMLElement | null>(null);
+export function ApuntarRapido({ hayPanel }: { hayPanel: boolean }) {
+  const [estaAbierta, setEstaAbierta] = useState(false);
   const [seHaAbierto, setSeHaAbierto] = useState(false);
-  useTeclaDeApuntar(() => alAbrirOCerrar(true));
-  if (estaAbierto && !seHaAbierto) setSeHaAbierto(true);
+  const abrir = () => {
+    setSeHaAbierto(true);
+    setEstaAbierta(true);
+  };
+  useTeclaDeApuntar(() => {
+    if (!hayPanel) abrir();
+  });
+  if (hayPanel && estaAbierta) setEstaAbierta(false);
+  if (!seHaAbierto) return !hayPanel && <BarraEnReposo alPulsar={abrir} />;
 
   return (
-    <>
-      {!hayPanel && (
-        <BotonDeApuntar
-          ref={setBoton}
-          className="sobre-cristal fixed right-margen bottom-margen z-20"
-          alPulsar={() => alAbrirOCerrar(!estaAbierto)}
-        />
-      )}
-      {seHaAbierto && (
-        <Suspense>
-          <GloboDeApuntarAparte
-            estaAbierto={estaAbierto}
-            origen={boton}
-            alCerrar={() => alAbrirOCerrar(false)}
-          />
-        </Suspense>
-      )}
-    </>
+    <Suspense fallback={!hayPanel && <BarraEnReposo alPulsar={abrir} />}>
+      <BarraAparte
+        estaAbierta={estaAbierta}
+        estaOculta={hayPanel}
+        alAbrirOCerrar={setEstaAbierta}
+      />
+    </Suspense>
   );
 }

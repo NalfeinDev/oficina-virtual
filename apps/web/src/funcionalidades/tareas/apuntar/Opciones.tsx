@@ -1,10 +1,17 @@
+import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
 import { Button } from '../../../compartido/interfaz/button';
 
-export function Opciones({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+interface PropiedadesOpciones {
+  etiqueta: string;
+  className?: string;
+  children: ReactNode;
+}
+
+export function Opciones({ etiqueta, className, children }: PropiedadesOpciones) {
   return (
-    <fieldset aria-label={etiqueta} className="flex flex-wrap gap-2">
+    <fieldset aria-label={etiqueta} className={cn('flex flex-wrap gap-2', className)}>
       {children}
     </fieldset>
   );
